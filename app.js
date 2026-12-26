@@ -199,13 +199,6 @@ $('notesUpload').onchange=async e=>{
  finally{busy=false;$('notesUpload').value=''}
 }
 const payload=()=>({kind:kind.value,template:t.value,raw:dirty?t.value:raw,values:v,title:title.value})
-$('login').onclick=()=>{
- const button=$('login')
- button.disabled=true
- button.textContent='Saindo…'
- // Navegação direta: o Worker expira o cookie HttpOnly antes de voltar ao login.
- location.assign('/logout')
-}
 $('generate').onclick=guard(async()=>{
  if(dirty)scan()
  check()
