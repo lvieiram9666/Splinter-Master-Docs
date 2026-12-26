@@ -1,0 +1,20 @@
+# Keep backend code and project configuration out of public static assets
+server.js
+worker.js
+quota.js
+model.js
+detect.js
+drive.js
+app.test.js
+Dockerfile
+README.md
+env.example
+package.json
+package-lock.json
+bun.lock
+bun.lockb
+wrangler.jsonc
+.github/
+.git/
+.wrangler/
+node_modules/
