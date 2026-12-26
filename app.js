@@ -1,6 +1,7 @@
 import {detect} from './detect.js'
-import {models,fields,fill,tex} from './model.js'
-const $=id=>document.getElementById(id),t=$('template'),kind=$('kind'),title=$('title'),info=$('info')
+import {fields,fill,tex} from './model.js'
+import {buildDocumentName,safeDocumentFilename} from './nomenclature.js'
+const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
 function message(m){info.textContent=m}
 async function api(path,b,timeoutMs=0){
@@ -27,6 +28,96 @@ function check(){
  if(!me.email)throw Error('Entre com sua conta para continuar.')
  if(!me.ai)throw Error('A chave de IA ainda não foi configurada no servidor.')
 }
+const NOMENCLATURE_STORAGE_KEY='splinter:nomenclature:v1'
+function createNomenclatureId(){
+ return globalThis.crypto?.randomUUID?.()||('part-'+Date.now()+'-'+Math.random().toString(36).slice(2))
+}
+function readNomenclature(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(NOMENCLATURE_STORAGE_KEY)||'[]')
+  if(!Array.isArray(saved))return []
+  return saved.map(part=>({
+   id:String(part?.id||createNomenclatureId()),
+   name:String(part?.name||'').slice(0,60),
+   elements:Array.isArray(part?.elements)?part.elements.map(element=>({
+    id:String(element?.id||createNomenclatureId()),
+    value:String(typeof element==='string'?element:(element?.value||'')).slice(0,80)
+   })): []
+  }))
+ }catch{return []}
+}
+let nomenclatureParts=readNomenclature()
+function updateDocumentName(){
+ title.value=buildDocumentName(titleBase.value,nomenclatureParts)
+ document.title=title.value+' — Splinter Master Docs'
+}
+function saveNomenclature(){
+ try{localStorage.setItem(NOMENCLATURE_STORAGE_KEY,JSON.stringify(nomenclatureParts))}catch{}
+ updateDocumentName()
+}
+function updateNomenclatureToggle(){
+ const open=!$('nomenclaturePanel').hidden
+ $('toggleNomenclature').textContent=open?'Ocultar nomenclatura':(nomenclatureParts.length?'Editar nomenclatura padrão':'Criar nomenclatura padrão')
+ $('toggleNomenclature').setAttribute('aria-expanded',String(open))
+}
+function renderNomenclature(){
+ const container=$('nomenclatureParts')
+ container.replaceChildren()
+ $('nomenclatureEmpty').hidden=nomenclatureParts.length>0
+ nomenclatureParts.forEach((part,index)=>{
+  const card=document.createElement('article')
+  card.className='nomenclature-part'
+  const heading=document.createElement('div')
+  heading.className='nomenclature-part-heading'
+  const number=document.createElement('strong')
+  number.textContent='Parte '+(index+1)
+  heading.append(number)
+  const removePart=document.createElement('button')
+  removePart.type='button';removePart.className='nomenclature-remove';removePart.textContent='Remover parte'
+  removePart.onclick=()=>{nomenclatureParts=nomenclatureParts.filter(item=>item.id!==part.id);saveNomenclature();renderNomenclature()}
+  heading.append(removePart)
+  const nameLabel=document.createElement('label')
+  nameLabel.textContent='Nome da parte'
+  const nameInput=document.createElement('input')
+  nameInput.type='text';nameInput.maxLength=60;nameInput.placeholder='Ex.: Setor';nameInput.value=part.name
+  nameInput.setAttribute('aria-label','Nome da parte '+(index+1))
+  nameInput.oninput=()=>{part.name=nameInput.value;saveNomenclature()}
+  nameLabel.append(nameInput);card.append(heading,nameLabel)
+  const elements=document.createElement('div')
+  elements.className='nomenclature-elements'
+  part.elements.forEach((element,elementIndex)=>{
+   const row=document.createElement('div')
+   row.className='nomenclature-element'
+   const input=document.createElement('input')
+   input.type='text';input.maxLength=80;input.placeholder='Elemento opcional (ex.: Financeiro)';input.value=element.value
+   input.setAttribute('aria-label','Elemento '+(elementIndex+1)+' da parte '+(index+1))
+   input.oninput=()=>{element.value=input.value;saveNomenclature()}
+   const remove=document.createElement('button')
+   remove.type='button';remove.className='nomenclature-remove';remove.textContent='Remover'
+   remove.setAttribute('aria-label','Remover elemento '+(elementIndex+1))
+   remove.onclick=()=>{part.elements=part.elements.filter(item=>item.id!==element.id);saveNomenclature();renderNomenclature()}
+   row.append(input,remove);elements.append(row)
+  })
+  const addElement=document.createElement('button')
+  addElement.type='button';addElement.className='nomenclature-add-element';addElement.textContent='+ Adicionar elemento'
+  addElement.onclick=()=>{part.elements.push({id:createNomenclatureId(),value:''});saveNomenclature();renderNomenclature()}
+  card.append(elements,addElement)
+  container.append(card)
+ })
+ updateNomenclatureToggle()
+ updateDocumentName()
+}
+$('toggleNomenclature').onclick=()=>{
+ $('nomenclaturePanel').hidden=!$('nomenclaturePanel').hidden
+ updateNomenclatureToggle()
+}
+$('addNomenclaturePart').onclick=()=>{
+ nomenclatureParts.push({id:createNomenclatureId(),name:'',elements:[]})
+ saveNomenclature();renderNomenclature()
+}
+titleBase.addEventListener('input',updateDocumentName)
+$('nomenclaturePanel').hidden=nomenclatureParts.length===0
+renderNomenclature()
 function preview(){
  const heading=$('docHeading');if(heading)heading.textContent=title.value||'Novo documento'
  const paper=$('paper');paper.replaceChildren()
@@ -67,18 +158,13 @@ $('scan').onclick=()=>{if(dirty)scan();mode(false)}
 $('edit').onclick=$('scan').onclick
 $('source').onclick=()=>mode(true)
 function load(text,name){
- t.value=text;title.value=name;v={};$('undo').hidden=true;scan();mode(!fields(t.value).length)
+ t.value=text;v={};$('undo').hidden=true;scan();mode(!fields(t.value).length)
  $('templateStatus').textContent='Template carregado: '+name
 }
-load(models.POP,'Novo procedimento')
+load('# {{titulo}}\n\n## Conteúdo\n{{conteudo}}','Modelo inicial')
 $('templateStatus').textContent='Modelo inicial carregado. Você pode substituí-lo por um arquivo do computador.'
-let current=kind.value
 function replace(){return !Object.values(v).some(Boolean)||confirm('Substituir o template e os campos atuais?')}
-kind.onchange=()=>{
- if(!replace()){kind.value=current;return}
- current=kind.value;load(models[current]||'# {{titulo}}\n\n{{texto}}',current);message('')
-}
-t.oninput=()=>{dirty=true;$('found').textContent='Volte aos campos para detectar alterações.';id='';current=kind.value='Personalizado';$('undo').hidden=true;render()}
+t.oninput=()=>{dirty=true;$('found').textContent='Volte aos campos para detectar alterações.';id='';$('undo').hidden=true;render()}
 title.addEventListener('input',preview)
 
 async function readLocalDocument(file){
@@ -120,7 +206,7 @@ $('templateUpload').onchange=async e=>{
   if(!replace())return
   const text=await readLocalDocument(file)
   if(!text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
-  current=kind.value='Personalizado';load(text,file.name.replace(/\.[^.]+$/,''))
+  load(text,file.name.replace(/\.[^.]+$/,''))
   message('Template importado do computador. O arquivo original permanece local.')
  }catch(err){message(err.message||'Falha ao ler o template.')}
  finally{$('templateUpload').value=''}
@@ -198,7 +284,7 @@ $('notesUpload').onchange=async e=>{
  }catch(err){$('notesStatus').textContent='Não foi possível adicionar este material.';message(err.message||'Falha ao processar arquivo.')}
  finally{busy=false;$('notesUpload').value=''}
 }
-const payload=()=>({kind:kind.value,template:t.value,raw:dirty?t.value:raw,values:v,title:title.value})
+const payload=()=>({template:t.value,raw:dirty?t.value:raw,values:v,title:title.value})
 $('generate').onclick=guard(async()=>{
  if(dirty)scan()
  check()
@@ -217,18 +303,18 @@ $('pdf').onclick=()=>{if(dirty)scan();window.print()}
 $('saveLocal').onclick=guard(async()=>{
  if(dirty)scan()
  const blob=new Blob([fill(t.value,v)],{type:'text/plain;charset=utf-8'}),a=document.createElement('a')
- a.download=(title.value||'documento').replace(/[\\/:*?"<>|]/g,'-')+'.txt';a.href=URL.createObjectURL(blob);a.click()
+ a.download=safeDocumentFilename(title.value)+'.txt';a.href=URL.createObjectURL(blob);a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),1000);message('Arquivo de texto exportado.')
 })
 $('tex').onclick=()=>{
  if(dirty)scan()
- const a=document.createElement('a');a.download=(title.value||'documento')+'.tex'
+ const a=document.createElement('a');a.download=safeDocumentFilename(title.value)+'.tex'
  a.href=URL.createObjectURL(new Blob([tex(t.value,v)],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 status()
 try{
  me=await api('me',null,15000);me.loaded=true;status()
  const saved=sessionStorage.getItem('draft')
- if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');current=kind.value=d.kind;load(d.raw??d.template,d.title);v=d.values;render();$('notes').value=d.notes||''}
+ if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');load(d.raw??d.template,'Rascunho recuperado');titleBase.value=d.titleBase||'';if(!d.titleBase&&d.title&&d.title!=='Novo documento')titleBase.value=d.title;saveNomenclature();v=d.values||{};render();$('notes').value=d.notes||''}
  message(me.email?'Conta conectada. Adicione um template e, opcionalmente, anotações ou mídia.':'Entre com seu e-mail para usar o editor.')
 }catch(e){me={loaded:true,email:null,ai:false,left:null};status();message(e.message)}
