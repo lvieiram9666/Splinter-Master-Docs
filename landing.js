@@ -11,7 +11,7 @@ try{
 }catch{}
 const params=new URLSearchParams(location.search);
 const error=params.get('erro'),loginState=params.get('login');
-const notice=error==='google'?'O login Google ainda não foi configurado neste ambiente.':error==='login'?'Não foi possível concluir o login. Tente novamente.':loginState==='required'?'Entre com sua conta para acessar o editor.':loginState==='expired'?'Sua sessão expirou. Entre novamente para continuar.':'';
+const notice=error==='login'?'Não foi possível concluir o login. Tente novamente.':loginState==='required'?'Entre com sua conta para acessar o editor.':loginState==='expired'?'Sua sessão expirou. Entre novamente para continuar.':'';
 if(notice){
  const box=document.createElement('div');
  box.className='login-notice';box.setAttribute('role','alert');box.textContent=notice;
