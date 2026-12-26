@@ -46,7 +46,8 @@ function supabase(env, path, options = {}) {
   }
   return fetch(env.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + path, {
     ...options,
-    headers
+    headers,
+    signal: options.signal || AbortSignal.timeout(10000)
   });
 }
 async function dbJson(env, path, options) {
@@ -167,7 +168,12 @@ async function getSession(env, id) {
   return rows?.[0] || null;
 }
 async function deleteSession(env, id) {
-  if (id) await supabase(env, 'app_sessions?session_id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+  if (!id) return;
+  const response = await supabase(env, 'app_sessions?session_id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error('Supabase (' + response.status + '): ' + body.slice(0, 300));
+  }
 }
 async function googleToken(env, session) {
   if (!session?.payload?.access) fail('Conecte uma conta Google para usar o Google Drive.', 403);
@@ -260,6 +266,23 @@ export default {
 
     const sid = cookie(request);
     const cookieHeader = id => 'sid=' + id + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + (secure ? '; Secure' : '');
+
+    // Logout must not depend on a successful session lookup. Always expire the
+    // browser cookie, even when Supabase is temporarily unavailable.
+    if (request.method === 'POST' && path === '/logout') {
+      const requestOrigin = request.headers.get('origin');
+      if (requestOrigin && requestOrigin !== origin) return json({ error: 'Origem inválida.' }, 403);
+      try {
+        await deleteSession(env, sid);
+      } catch (error) {
+        console.error('Could not delete server session during logout', {
+          status: error?.status || null,
+          detail: String(error?.message || error).slice(0, 300)
+        });
+      }
+      const clearCookie = 'sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT' + (secure ? '; Secure' : '');
+      return json({ ok: true }, 200, { 'set-cookie': clearCookie });
+    }
 
     if (request.method === 'GET' && path === '/entrar') {
       if (!env.ASSETS) return json({ error: 'Página de acesso indisponível.' }, 404);
@@ -378,10 +401,6 @@ export default {
         }
         const auth = await authRequest(env, 'token?grant_type=password', { email, password }, SUPABASE_PUBLISHABLE_KEY);
         return await startEmailSession(env, auth.user, cookieHeader);
-      }
-      if (path === '/logout') {
-        await deleteSession(env, sid);
-        return json({}, 200, { 'set-cookie': 'sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (secure ? '; Secure' : '') });
       }
       if (!active) fail('Entre novamente para continuar.', 401);
       if (path === '/picker') {
