@@ -7,7 +7,7 @@ export function buildDocumentName(base = '', parts = []) {
     }
   }
   const name = segments
-    .map(value => String(value ?? '').replace(/[\\u0000-\\u001f]/g, ' ').replace(/\\s+/g, ' ').trim())
+    .map(value => String(value ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .join(' - ')
     .slice(0, 180);
@@ -16,9 +16,9 @@ export function buildDocumentName(base = '', parts = []) {
 
 export function safeDocumentFilename(value) {
   return String(value || 'Novo documento')
-    .replace(/[\\u0000-\\u001f]/g, '')
-    .replace(/[\\\\/:*?"<>|]/g, '-')
-    .replace(/\\s+/g, ' ')
+    .replace(/[\u0000-\u001f]/g, '')
+    .replace(/[\\\/:*?"<>|]/g, '-')
+    .replace(/\s+/g, ' ')
     .trim()
     .replace(/[. ]+$/g, '')
     .slice(0, 150) || 'documento';
