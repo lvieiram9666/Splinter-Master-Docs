@@ -165,7 +165,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.file-btn, .drive-btn {
+.file-btn {
   min-height: 104px;
   border: 1px dashed #c9c5dd;
   border-radius: 11px;
@@ -180,30 +180,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   cursor: pointer;
   transition: .15s ease;
 }
-.file-btn:hover, .drive-btn:hover {
+.file-btn:hover {
   border-color: #9078cf;
   background: #f7f4ff;
 }
-.file-btn strong, .drive-btn strong { font-size: 14px; font-weight: 700; }
-.file-btn small, .drive-btn small { color: #777d90; font-size: 12px; }
+.file-btn strong { font-size: 14px; font-weight: 700; }
+.file-btn small { color: #777d90; font-size: 12px; }
 .file-btn input, .notes-file input {
   position: absolute;
   width: 1px;
   height: 1px;
   opacity: 0;
   pointer-events: none;
-}
-.drive-btn strong b {
-  display: inline-grid;
-  place-items: center;
-  width: 23px;
-  height: 23px;
-  margin-right: 5px;
-  border: 1px solid #e0e4ed;
-  border-radius: 6px;
-  background: white;
-  color: #4285f4;
-  font-weight: 800;
 }
 .source-status {
   min-height: 22px;
