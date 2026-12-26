@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "splintermasterdocs",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/login", "/callback", "/me", "/logout", "/picker", "/transcribe", "/ai", "/save", "/open", "/health"],
+    "not_found_handling": "404",
+    "exclude": ["/server.js", "/quota.js", "/Dockerfile", "/README.md", "/env.example", "/package.json", "/wrangler.jsonc", "/worker.js", "/.github/**", "/.git/**", "/node_modules/**"]
+  }
+}
