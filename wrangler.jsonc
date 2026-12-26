@@ -20,7 +20,8 @@
       "/save",
       "/open",
       "/health",
-      "/editor"
+      "/editor",
+      "/editor.html"
     ],
     "not_found_handling": "404",
     "exclude": [
