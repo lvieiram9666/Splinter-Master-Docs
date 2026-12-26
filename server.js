@@ -8,7 +8,7 @@ const E=process.env, origin=E.ORIGIN||'http://localhost:3000', secure=origin.sta
 if(new URL(origin).origin!==origin||(!secure&&!['localhost','127.0.0.1'].includes(new URL(origin).hostname)))throw Error('Revise ORIGIN e HTTPS')
 const q=quota(E.DB||'usage.sqlite'), sessions=new Map(), callback=origin+'/callback'
 const google=!!(E.GOOGLE_CLIENT_ID&&E.GOOGLE_CLIENT_SECRET)
-const assets=new Map(['index.html','app.js','detect.js','model.js','style.css','logo.svg'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]))
+const assets=new Map(['index.html','editor.html','app.js','landing.js','detect.js','model.js','style.css','editor.css','logo.svg'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]))
 setInterval(()=>{for(const [k,v] of sessions)if(v.exp<Date.now())sessions.delete(k)},60000).unref()
 function fail(message,status=400){throw Object.assign(Error(message),{status})}
 async function request(url,options,label){
@@ -62,14 +62,16 @@ http.createServer(async(req,res)=>{
  }
  try{
  if(req.method==='GET'){
- const file=p==='/'?'/index.html':p
+ const file=p==='/'?'/index.html':p==='/editor'?'/editor.html':p
+ if((p==='/editor'||p==='/editor.html')&&(!s?.uid||s.exp<Date.now()))return redirect('/?login=required')
  if(assets.has(file)){
  res.setHeader('Content-Type',(file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html')+'; charset=utf-8')
  return res.end(assets.get(file))
  }
- if(p==='/login'&&google){
- const state=randomUUID()
- session({state},600)
+ if(p==='/login'){
+ if(!google)return redirect('/?erro=google')
+ const state=randomUUID(),requested=url.searchParams.get('next')||'/editor',next=/^\/(?!\/)/.test(requested)?requested:'/editor'
+ session({state,next},600)
  return redirect('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:E.GOOGLE_CLIENT_ID,redirect_uri:callback,response_type:'code',scope:'openid email https://www.googleapis.com/auth/drive.file',state,prompt:'select_account'}))
  }
  if(p==='/callback'){
@@ -79,12 +81,34 @@ http.createServer(async(req,res)=>{
  const user=await request('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+token.access_token}},'Conta Google')
  if(!user.sub||!user.email_verified)fail('Conta sem verificação.')
  session({uid:user.sub,email:user.email,token:token.access_token},Math.min(3500,token.expires_in-30))
- return redirect('/')
+ return redirect(s.next||'/editor')
  }
  }
  const active=s?.uid&&s.exp>Date.now()
  if(p==='/me'&&req.method==='GET')return json({google,ai:!!E.AI_KEY,email:active?s.email:null,left:active?q.left(s.uid):null,picker:!!(E.GOOGLE_APP_ID&&E.GOOGLE_PICKER_KEY)})
- if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')fail('Origem inválida.',403)
+ if(req.method!=='POST'||req.headers.origin!==origin)fail('Origem inválida.',403)
+ if(p==='/transcribe'){
+ if(!active)fail('Entre com o Google novamente.',401)
+ if(!E.AI_KEY)fail('Configure AI_KEY no servidor.')
+ const contentType=req.headers['content-type']||''
+ if(!contentType.startsWith('multipart/form-data;'))fail('Envie um arquivo de áudio válido.',415)
+ const chunks=[];let size=0
+ for await(const chunk of req){size+=chunk.length;if(size>26*1024*1024)fail('O arquivo de áudio deve ter até 25 MB.',413);chunks.push(chunk)}
+ const incoming=new Request('http://localhost/transcribe',{method:'POST',headers:{'content-type':contentType},body:Buffer.concat(chunks)})
+ const form=await incoming.formData(),file=form.get('file')
+ if(!file||typeof file.arrayBuffer!=='function'||! /\.(?:mp3|wav|m4a|aac|ogg|webm|mpga)$/i.test(file.name||''))fail('Formato de áudio não suportado.',415)
+ if(file.size>25*1024*1024)fail('O áudio deve ter até 25 MB.',413)
+ const bytes=Buffer.from(await file.arrayBuffer())
+ const safeName=String(file.name||'audio.webm').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,120)
+ const audioForm=new FormData()
+ audioForm.append('file',new Blob([bytes],{type:file.type||'audio/webm'}),safeName)
+ audioForm.append('model',E.AI_TRANSCRIPTION_MODEL||'whisper-1')
+ audioForm.append('response_format','json')
+ const result=await q.use(s.uid,()=>request(E.AI_TRANSCRIPTION_URL||'https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+E.AI_KEY},body:audioForm},'Transcrição de áudio'))
+ if(typeof result.text!=='string'||!result.text.trim())fail('A transcrição não retornou texto. Tente outro arquivo.',502)
+ return json({text:result.text,left:q.left(s.uid)})
+ }
+ if((req.headers['content-type']||'').split(';')[0]!=='application/json')fail('Envie dados JSON.',415)
  if(!active)fail('Entre com o Google novamente.',401)
  if(p==='/logout'){session({},0);return json({})}
  if(p==='/picker')return json({token:s.token,key:E.GOOGLE_PICKER_KEY,app:E.GOOGLE_APP_ID})
@@ -98,7 +122,8 @@ http.createServer(async(req,res)=>{
  const keys=validate(b)
  if(p==='/ai'){
  if(!E.AI_KEY)fail('Configure a IA no servidor.')
- if(typeof b.notes!=='string'||!b.notes.trim()||b.notes.length>20000)fail('Informe notas de até 20 mil caracteres.')
+ if(typeof b.notes!=='string'||b.notes.length>20000)fail('As anotações devem ter até 20 mil caracteres.')
+ if(!b.notes.trim()&&!keys.some(k=>String(b.values[k]||'').trim()))fail('Adicione anotações ou preencha ao menos um campo antes de usar a IA.')
  const values=await q.use(s.uid,()=>generate(b,keys))
  return json({values,left:q.left(s.uid)})
  }
