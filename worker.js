@@ -142,6 +142,7 @@ export default {
     const url = new URL(request.url), path = url.pathname, origin = url.origin;
     const secure = url.protocol === 'https:';
     if (path === '/health') return json({ ok: true });
+    if (request.method === 'GET' && path === '/editor') return Response.redirect(origin + '/editor.html', 302);
     if (request.method === 'GET' && !['/login', '/callback', '/me', '/picker'].includes(path)) {
       if (env.ASSETS) return env.ASSETS.fetch(request);
       return json({ error: 'Asset não encontrado.' }, 404);
@@ -161,7 +162,7 @@ export default {
           scope: 'openid email https://www.googleapis.com/auth/drive.file',
           state, access_type: 'offline', prompt: 'consent select_account'
         });
-        return Response.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + params, 302);
+        return new Response(null, { status: 302, headers: { location: 'https://accounts.google.com/o/oauth2/v2/auth?' + params, 'set-cookie': 'sid=' + id + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=600' + (secure ? '; Secure' : ''), 'cache-control': 'no-store' } });
       }
       if (request.method === 'GET' && path === '/callback') {
         if (!session?.payload?.state || session.payload.state !== url.searchParams.get('state') || !url.searchParams.get('code')) return Response.redirect(origin + '/?erro=login', 302);
