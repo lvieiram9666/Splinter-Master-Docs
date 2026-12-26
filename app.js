@@ -86,9 +86,9 @@ async function readLocalDocument(file){
     lastY=y;
    }
    if(currentLine.trim())lines.push(currentLine.trim());
-   pages.push(lines.join('\\n'));
+   pages.push(lines.join('\n'));
   }
-  return pages.join('\\n\\n');
+  return pages.join('\n\n');
  }
  if(ext==='html'||ext==='htm'){
   const parsed=new DOMParser().parseFromString(await file.text(),'text/html');
@@ -105,7 +105,7 @@ $('upload').onchange=async e=>{
   const text=await readLocalDocument(f);
   if(!text.trim())throw Error('Não foi possível extrair texto. PDFs digitalizados como imagem precisam de reconhecimento de texto (OCR).');
   current=kind.value='Personalizado';
-  load(text,f.name.replace(/\\.[^.]+$/,''));
+  load(text,f.name.replace(/\.[^.]+$/,''));
   message('Documento importado localmente. O arquivo original permanece no seu computador.');
  }catch(err){message(err.message||'Não foi possível ler este arquivo.');}
  finally{$('upload').value='';}
