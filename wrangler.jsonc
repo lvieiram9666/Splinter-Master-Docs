@@ -23,23 +23,6 @@
       "/editor",
       "/editor.html"
     ],
-    "not_found_handling": "404",
-    "exclude": [
-      "/server.js",
-      "/quota.js",
-      "/Dockerfile",
-      "/README.md",
-      "/env.example",
-      "/package.json",
-      "/wrangler.jsonc",
-      "/worker.js",
-      "/.github/**",
-      "/.git/**",
-      "/node_modules/**",
-      "/drive.js",
-      "/app.test.js",
-      "/node_modules/**",
-      "/.git/**"
-    ]
+    "not_found_handling": "404-page"
   }
 }
