@@ -60,3 +60,33 @@ test('editor and login routes never redirect in a browser without a session',asy
  }
  assert.deepEqual(served,['/login.html','/login.html','/login.html'])
 })
+
+test('logout clears the browser cookie even when Supabase cannot delete the session',async()=>{
+ const originalFetch=globalThis.fetch
+ let calls=0
+ globalThis.fetch=async()=>{
+  calls++
+  return new Response('temporarily unavailable',{status:503})
+ }
+ try{
+  const response=await worker.fetch(new Request('https://splinter.example/logout',{
+   method:'POST',
+   headers:{
+    origin:'https://splinter.example',
+    cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb',
+    'content-type':'application/json'
+   },
+   body:'{}'
+  }),{
+   SUPABASE_URL:'https://project.supabase.co',
+   SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test'
+  })
+  assert.equal(response.status,200)
+  assert.equal(calls,1)
+  assert.match(response.headers.get('set-cookie')||'',/Max-Age=0/)
+  assert.match(response.headers.get('set-cookie')||'',/Expires=Thu, 01 Jan 1970/)
+  assert.deepEqual(await response.json(),{ok:true})
+ }finally{
+  globalThis.fetch=originalFetch
+ }
+})
