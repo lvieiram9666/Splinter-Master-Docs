@@ -105,6 +105,19 @@ async function profileForEmail(env, user) {
   return created[0];
 }
 
+async function signupAllowed(env, request) {
+  if (!env.SESSION_ENCRYPTION_KEY) throw new Error('Configure SESSION_ENCRYPTION_KEY nos secrets do Worker.');
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + env.SESSION_ENCRYPTION_KEY));
+  const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  const response = await supabase(env, 'rpc/allow_signup_attempt', {
+    method: 'POST', body: JSON.stringify({ p_fingerprint: fingerprint })
+  });
+  const raw = await response.text();
+  if (!response.ok) throw new Error('Supabase RPC allow_signup_attempt (' + response.status + '): ' + raw.slice(0, 300));
+  return raw.trim() === 'true';
+}
+
 async function startEmailSession(env, user, cookieHeader) {
   const profile = await profileForEmail(env, user);
   const id = randomId();
@@ -296,6 +309,7 @@ export default {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Informe um e-mail válido.');
         if (password.length < 8 || password.length > 128) fail('A senha precisa ter entre 8 e 128 caracteres.');
         if (path === '/email/register') {
+          if (!(await signupAllowed(env, request))) fail('Muitas tentativas de cadastro neste acesso. Tente novamente em uma hora.', 429);
           await authRequest(env, 'admin/users', {
             email, password, email_confirm: true,
             user_metadata: fullName ? { full_name: fullName } : {}
