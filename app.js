@@ -4,9 +4,13 @@ const $=id=>document.getElementById(id),t=$('template'),kind=$('kind'),title=$('
 let v={},previous,id='',me={},busy=false
 function message(m){info.textContent=m}
 async function api(path,b){
- const r=await fetch('/'+path,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{})
- const data=await r.json()
- if(r.status===401){location.replace('/?login=expired');throw Error('Sua sessão expirou. Entre novamente.')}
+ const r=await fetch('/'+path,{
+  ...(b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}),
+  credentials:'same-origin',
+  cache:'no-store'
+ })
+ const data=await r.json().catch(()=>({}))
+ if(r.status===401){location.replace('/entrar?login=expired');throw Error('Sua sessão expirou. Entre novamente.')}
  if(!r.ok)throw Error(data.error||'Não foi possível concluir a operação.')
  return data
 }
@@ -14,12 +18,12 @@ function guard(fn){return async()=>{if(busy)return;busy=true
  try{await fn()}catch(e){message(e.message)}finally{busy=false;$('generate').disabled=me.left===0||!me.ai}}
 }
 function status(){
- $('quota').textContent=me.email?me.email+' · '+me.left+'/2 ações de IA hoje':'Conta conectada'
+ $('quota').textContent=me.email?me.email+' · '+(Number.isInteger(me.left)?me.left+'/2 ações de IA hoje':'limite de IA indisponível'):'Conta conectada'
  $('login').textContent=me.email?'Sair':'Entrar'
  $('generate').disabled=me.left===0||!me.ai
 }
 function check(){
- if(!me.email)throw Error('Entre com uma conta Google para continuar.')
+ if(!me.email)throw Error('Entre com sua conta para continuar.')
  if(!me.ai)throw Error('A chave de IA ainda não foi configurada no servidor.')
 }
 function preview(){
@@ -255,5 +259,5 @@ try{
  me=await api('me');status()
  const saved=sessionStorage.getItem('draft')
  if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');current=kind.value=d.kind;load(d.raw??d.template,d.title,d.id);v=d.values;render();$('notes').value=d.notes||''}
- message(me.email?'Sessão conectada. Adicione um template e, opcionalmente, anotações ou mídia.':'Entre com o Google para usar o editor.')
+ message(me.email?'Conta conectada. Adicione um template e, opcionalmente, anotações ou mídia.':'Entre com sua conta para usar o editor.')
 }catch(e){message(e.message)}
