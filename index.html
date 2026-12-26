@@ -1,12 +1,138 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SolMar Docs</title><link rel="stylesheet" href="/style.css">
-<header><b><i>≋</i> SolMar <em>Docs</em></b><span id="quota"></span><button id="login">Entrar com Google</button></header>
-<main><aside>
-<label for="title">Nome do documento</label><input id="title" value="Novo procedimento">
-<div class="row"><select aria-label="Modelo" id="kind"><option value="POP">Procedimento (POP)</option><option>Ata</option><option>Relatório</option><option>Personalizado</option></select><button id="drive">Abrir do Drive</button></div>
-<nav><button class="on" id="edit">Campos</button><button id="source">Modelo</button></nav>
-<p id="found" aria-live="polite"></p><div id="inputs"></div>
-<section id="code" hidden><p>Use Nome: *, *Nome* ou {{Nome}}. Também detectamos rótulos vazios e linhas em branco após títulos. Use # para título e ## para seção. Alterar o modelo cria um documento simples, sem o layout do Drive.</p><textarea id="template" rows="12" aria-label="Modelo de texto"></textarea><button id="scan">Detectar campos</button> <button id="restore" hidden>Restaurar original</button><label>Importar modelo de texto <input type="file" id="upload" accept=".txt,.md"></label></section>
-<section class="ai"><strong>✦ Assistente de escrita</strong><textarea id="notes" rows="4" maxlength="20000" placeholder="Cole suas anotações ou a transcrição da reunião…" aria-label="Anotações"></textarea><small>Ao gerar, o modelo, os campos e as notas serão enviados à IA. Revise o resultado antes de salvar.</small>
-<button id="generate" class="primary">Preencher com IA</button><button hidden id="undo">Desfazer geração</button></section>
-</aside><article><div class="bar"><strong>Prévia</strong><button id="tex">Baixar .tex</button><button id="pdf">PDF</button><button class="primary" id="save">Salvar no Drive</button></div>
-<div id="info" role="status"></div><div id="paper"></div><p id="hint"></p></article></main><script type="module" src="/app.js"></script></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111022">
+  <meta name="description" content="Splinter Master Docs — seu espaço para criar, organizar e transformar documentos.">
+  <title>Splinter Master Docs</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Splinter Master Docs — início">
+      <img src="/logo.svg" alt="" class="brand-mark">
+      <span class="brand-name">SPLINTER <b>MASTER DOCS</b></span>
+    </a>
+    <nav class="top-nav" aria-label="Navegação principal">
+      <a class="active" href="#workspace">Workspace</a>
+      <a href="#editor">Editor</a>
+      <a href="#preview">Prévia</a>
+    </nav>
+    <div class="top-actions">
+      <span id="quota" class="quota">Edição local</span>
+      <button id="login" class="login-button">Entrar com Google</button>
+    </div>
+  </header>
+
+  <div class="app-layout" id="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-caption">SEU ESPAÇO</div>
+      <a class="sidebar-link selected" href="#workspace"><span class="side-icon">⌂</span> Visão geral</a>
+      <a class="sidebar-link" href="#editor"><span class="side-icon">▤</span> Editor de documentos</a>
+      <a class="sidebar-link" href="#preview"><span class="side-icon">◫</span> Pré-visualização</a>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-caption">ADICIONAR DOCUMENTO</div>
+      <label class="dropzone" for="upload">
+        <span class="drop-icon">↑</span>
+        <strong>Enviar do computador</strong>
+        <span>PDF, Word ou texto</span>
+        <input id="upload" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm">
+      </label>
+      <button id="drive" class="drive-button"><span class="drive-symbol">G</span><span><b>Conectar ao Google Drive</b><small>Importar um Google Docs</small></span><span class="arrow">↗</span></button>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-caption">COMECE POR UM MODELO</div>
+      <label for="kind" class="side-label">Tipo de documento</label>
+      <select id="kind" aria-label="Tipo de documento">
+        <option value="POP">Procedimento (POP)</option>
+        <option>Ata</option>
+        <option>Relatório</option>
+        <option>Personalizado</option>
+      </select>
+      <div class="sidebar-note">
+        <span class="note-orb">✦</span>
+        <div><b>Seu conteúdo, suas regras.</b><small>Revise cada campo antes de exportar ou salvar.</small></div>
+      </div>
+      <div class="sidebar-footer"><span class="online-dot"></span> Ambiente de documentos</div>
+    </aside>
+
+    <main class="main-content">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> DOCUMENTOS • CRIAR • ORGANIZAR</div>
+          <h1>SEUS DOCUMENTOS,<br><span>EM OUTRO NÍVEL.</span></h1>
+          <p>Seu espaço para transformar ideias, arquivos e anotações em documentos prontos para usar.</p>
+          <a class="hero-link" href="#editor">Abrir editor <span>→</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-glow"></div>
+          <div class="art-ring ring-one"></div><div class="art-ring ring-two"></div>
+          <div class="doc-float doc-back"><i></i><i></i><i></i><i></i></div>
+          <div class="doc-float doc-front"><span class="doc-chip">DOC</span><b></b><i></i><i></i><i></i><div class="doc-lines"></div></div>
+          <img src="/logo.svg" alt="" class="hero-mascot">
+          <span class="spark spark-one">✦</span><span class="spark spark-two">✧</span><span class="spark spark-three">✦</span>
+        </div>
+        <div class="hero-grid"></div>
+      </section>
+
+      <div class="section-heading">
+        <div><div class="eyebrow">PAINEL DE CRIAÇÃO</div><h2>Workspace</h2></div>
+        <span class="section-status"><span class="online-dot"></span> Pronto para criar</span>
+      </div>
+
+      <section class="editor-grid" id="editor">
+        <section class="editor-panel">
+          <div class="panel-heading">
+            <div><span class="panel-kicker">01 / CONTEÚDO</span><h2>Editor inteligente</h2></div>
+            <span class="panel-icon">✎</span>
+          </div>
+          <label for="title">Nome do documento</label>
+          <input id="title" value="Novo procedimento" autocomplete="off">
+          <nav class="editor-tabs" aria-label="Modo de edição">
+            <button class="on" id="edit">Campos</button>
+            <button id="source">Estrutura do modelo</button>
+          </nav>
+          <p id="found" class="found-message" aria-live="polite"></p>
+          <div id="inputs" class="field-list"></div>
+          <section id="code" hidden>
+            <p class="helper-copy">Use Nome: *, *Nome* ou {{Nome}}. Também reconhecemos lacunas como _____ e seções vazias. Use # para título e ## para seção.</p>
+            <textarea id="template" rows="12" aria-label="Estrutura do modelo"></textarea>
+            <div class="inline-actions"><button id="scan" class="secondary-button">Detectar campos</button><button id="restore" class="quiet-button" hidden>Restaurar original</button></div>
+          </section>
+          <section class="ai-card">
+            <div class="ai-heading"><span class="ai-star">✦</span><div><b>Assistente de escrita</b><small>Transforme anotações em conteúdo</small></div></div>
+            <textarea id="notes" rows="4" maxlength="20000" placeholder="Cole anotações, tópicos ou a transcrição da reunião…" aria-label="Anotações para a IA"></textarea>
+            <p>O modelo, os campos e as notas são enviados à IA somente quando você solicita o preenchimento.</p>
+            <button id="generate" class="primary-button"><span>✦</span> Preencher com IA</button>
+            <button hidden id="undo" class="quiet-button undo-button">Desfazer geração</button>
+          </section>
+          <div id="info" class="status-message" role="status"></div>
+        </section>
+
+        <article class="preview-panel" id="preview">
+          <div class="preview-toolbar">
+            <div class="preview-title"><span class="preview-file-icon">▤</span><div><b id="docHeading">Novo documento</b><small>PRÉ-VISUALIZAÇÃO DO DOCUMENTO</small></div></div>
+            <div class="preview-actions">
+              <button id="saveLocal" class="secondary-button">Baixar texto</button>
+              <button id="tex" class="secondary-button">.tex</button>
+              <button id="pdf" class="secondary-button">PDF</button>
+              <button id="save" class="primary-button">Salvar no Drive</button>
+            </div>
+          </div>
+          <div class="paper-stage">
+            <div class="paper-topline"><span>DOCUMENTO / PREVIEW</span><span class="paper-live"><i></i> AO VIVO</span></div>
+            <div id="paper" class="paper"></div>
+            <p id="hint" class="preview-hint"></p>
+          </div>
+          <div class="preview-footer"><span>✦ SPLINTER MASTER DOCS</span><span>Revise o conteúdo antes de compartilhar.</span></div>
+        </article>
+      </section>
+      <footer class="page-footer"><span>Splinter Master Docs</span><span>Seu espaço para criar melhor.</span></footer>
+    </main>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

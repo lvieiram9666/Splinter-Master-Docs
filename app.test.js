@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {quota,day} from './quota.js'
-import {fields,fill,tex} from './public/model.js'
+import {fields,fill,tex} from './model.js'
 test('campos repetidos, acentos, lacunas e escape TeX',()=>{
  assert.deepEqual(fields('{{ação}} {{ação}} {{Setor 1}}'),['ação','Setor 1'])
  assert.equal(fill('{{x}} - {{y}}',{x:'A'}),'A - [INFORMAR]')
@@ -18,9 +18,9 @@ test('duas reservas simultâneas e isolamento por usuário',async()=>{
  await assert.rejects(q.use('b',async()=>{throw Error()}))
  assert.equal(q.left('b'),2)
 })
-import {detect} from './public/detect.js'
+import {detect} from './detect.js'
 import {plan,extract} from './drive.js'
-import {models} from './public/model.js'
+import {models} from './model.js'
 test('asteriscos distintos e campos nomeados',()=>{
  assert.equal(detect('Nome: * Data: *\n*Cargo*\n*Autor\nNome: *').template,'Nome: {{Nome}} Data: {{Data}}\n{{Cargo}}\n{{Autor}}\nNome: {{Nome 2}}')
 })

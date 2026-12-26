@@ -61,7 +61,55 @@ let current=kind.value
 function replace(){return !Object.values(v).some(Boolean)||confirm('Substituir o modelo e os campos atuais?')}
 kind.onchange=()=>{if(!replace()){kind.value=current;return}current=kind.value;load(models[current]||'# {{titulo}}\n\n{{texto}}',current);message('')}
 t.oninput=()=>{dirty=true;$('found').textContent='Volte a Campos para detectar as alterações.';id='';current=kind.value='Personalizado';$('undo').hidden=true;render()}
-$('upload').onchange=async e=>{const f=e.target.files[0];if(f&&replace()){current=kind.value='Personalizado';load(await f.text(),f.name)}}
+async function readLocalDocument(file){
+ const ext=file.name.toLowerCase().split('.').pop();
+ if(ext==='docx'){
+  message('Lendo documento Word no navegador…');
+  const mammoth=await import('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm');
+  const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  return result.value;
+ }
+ if(ext==='pdf'){
+  message('Extraindo texto do PDF no navegador…');
+  const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+  const pages=[];
+  for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+   const page=await pdf.getPage(pageNumber),content=await page.getTextContent();
+   const lines=[];let currentLine='',lastY=null;
+   for(const item of content.items){
+    if(!item.str)continue;
+    const y=item.transform?.[5]??0;
+    if(lastY!==null&&Math.abs(y-lastY)>3){lines.push(currentLine.trim());currentLine='';}
+    currentLine+=(currentLine?' ':'')+item.str;
+    lastY=y;
+   }
+   if(currentLine.trim())lines.push(currentLine.trim());
+   pages.push(lines.join('\\n'));
+  }
+  return pages.join('\\n\\n');
+ }
+ if(ext==='html'||ext==='htm'){
+  const parsed=new DOMParser().parseFromString(await file.text(),'text/html');
+  parsed.querySelectorAll('script,style,noscript').forEach(el=>el.remove());
+  return parsed.body.innerText||parsed.body.textContent||'';
+ }
+ return file.text();
+}
+$('upload').onchange=async e=>{
+ const f=e.target.files[0];
+ if(!f)return;
+ try{
+  if(!replace())return;
+  const text=await readLocalDocument(f);
+  if(!text.trim())throw Error('Não foi possível extrair texto. PDFs digitalizados como imagem precisam de reconhecimento de texto (OCR).');
+  current=kind.value='Personalizado';
+  load(text,f.name.replace(/\\.[^.]+$/,''));
+  message('Documento importado localmente. O arquivo original permanece no seu computador.');
+ }catch(err){message(err.message||'Não foi possível ler este arquivo.');}
+ finally{$('upload').value='';}
+}
 const payload=()=>({id,kind:kind.value,template:t.value,raw:dirty?t.value:raw,values:v,title:title.value})
 $('login').onclick=guard(async()=>{
  if(me.email){await api('logout',{});location.replace('/');return}
@@ -84,6 +132,16 @@ $('generate').onclick=guard(async()=>{
 })
 $('undo').onclick=()=>{v=previous;render();$('undo').hidden=true;message('Geração desfeita.')}
 $('pdf').onclick=()=>{if(dirty)scan();window.print()}
+$('saveLocal').onclick=guard(async()=>{
+ if(dirty)scan();
+ const content=fill(t.value,v);
+ const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
+ const a=document.createElement('a');
+ a.download=(title.value||'documento').replace(/[\\/:*?"<>|]/g,'-')+'.txt';
+ a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ message('Arquivo de texto exportado para o seu computador.');
+})
+title.addEventListener('input',()=>{$('docHeading').textContent=title.value||'Novo documento'})
 $('tex').onclick=()=>{
  if(dirty)scan()
  const a=document.createElement('a');a.download=(title.value||'documento')+'.tex'
@@ -119,5 +177,5 @@ try{
  me=await api('me');status()
  const saved=sessionStorage.getItem('draft')
  if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');current=kind.value=d.kind;load(d.raw??d.template,d.title,d.id);v=d.values;render();$('notes').value=d.notes}
- message(location.search?'Login não concluído. Confira as permissões.':!me.google?'Modo local · Configure o servidor para ativar IA e Drive.':me.email?'A cota renova à meia-noite de Brasília.':'Entre com o Google para usar a IA e o Drive.')
+ message(location.search?'Login não concluído. Confira as permissões.':!me.google?'Edição local disponível · Configure o servidor para ativar IA e Drive.':me.email?'A cota renova à meia-noite de Brasília.':'Edite localmente ou entre com Google para usar IA e Drive.')
 }catch(e){message(e.message)}
