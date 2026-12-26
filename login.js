@@ -12,7 +12,8 @@ const loginState = new URLSearchParams(location.search).get('login');
 const loginNotices = {
   required: 'Entre na sua conta para abrir o editor.',
   expired: 'Sua sessão expirou. Entre novamente para continuar.',
-  'session-error': 'Não foi possível validar sua sessão. Entre novamente.'
+  'session-error': 'Não foi possível validar sua sessão. Entre novamente.',
+  logout: 'Você saiu da sua conta.'
 };
 if (loginNotices[loginState]) {
   message.textContent = loginNotices[loginState];
