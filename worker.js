@@ -366,6 +366,7 @@ export default {
       if (path === '/me' && request.method === 'GET') {
         // A falha na consulta de quota não deve bloquear o carregamento da conta/editor.
         let count = null;
+        let displayName = session?.payload?.name || null;
         if (active) {
           try {
             count = await left(env, session.user_id);
@@ -375,12 +376,28 @@ export default {
               detail: String(error?.message || error).slice(0, 300)
             });
           }
+          // Existing sessions may predate name storage in the session payload.
+          if (!displayName) {
+            try {
+              const profiles = await dbJson(env, 'profiles?id=eq.' + encodeURIComponent(session.user_id) + '&select=full_name&limit=1');
+              displayName = profiles?.[0]?.full_name || null;
+              if (displayName) {
+                session.payload = { ...(session.payload || {}), name: displayName };
+                await saveSession(env, session.session_id, session.payload, Date.parse(session.expires_at), session.user_id, session.email);
+              }
+            } catch (error) {
+              console.error('Could not load account display name', {
+                status: error?.status || null,
+                detail: String(error?.message || error).slice(0, 300)
+              });
+            }
+          }
         }
         return json({
           google: !!env.GOOGLE_CLIENT_ID,
           ai: !!env.AI_KEY,
           email: active ? session.email : null,
-          name: active ? (session.payload?.name || null) : null,
+          name: active ? displayName : null,
           left: count,
           picker: !!(env.GOOGLE_APP_ID && env.GOOGLE_PICKER_KEY && session?.payload?.access)
         });
