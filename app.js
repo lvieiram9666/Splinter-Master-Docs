@@ -208,7 +208,7 @@ $('login').onclick=async()=>{
  }catch(e){
   message('Não foi possível confirmar a saída no servidor: '+e.message)
  }finally{
-  location.replace('/entrar?logout=1')
+  location.replace('/entrar?login=logout')
  }
 }
 $('generate').onclick=guard(async()=>{
