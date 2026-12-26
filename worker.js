@@ -30,14 +30,22 @@ async function unseal(value, secret) {
 }
 function supabase(env, path, options = {}) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY nos secrets do Worker.');
+  const apiKey = env.SUPABASE_SERVICE_ROLE_KEY.trim();
+  const headers = {
+    apikey: apiKey,
+    'content-type': 'application/json',
+    ...(options.headers || {})
+  };
+  // New Supabase secret keys are not JWTs: send them only as apikey.
+  // Legacy service_role keys are JWTs and still need Authorization: Bearer.
+  if (!apiKey.startsWith('sb_secret_')) {
+    headers.authorization = 'Bearer ' + apiKey;
+  } else {
+    delete headers.authorization;
+  }
   return fetch(env.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + path, {
     ...options,
-    headers: {
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-      authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY,
-      'content-type': 'application/json',
-      ...(options.headers || {})
-    }
+    headers
   });
 }
 async function dbJson(env, path, options) {
