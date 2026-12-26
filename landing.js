@@ -6,7 +6,7 @@ try{
  if(data.email){
   login.textContent='Minha conta';
   login.href='/editor';
-  for(const link of actions){link.textContent='Abrir meu workspace →';link.href='/editor';}
+  for(const link of actions){link.textContent='Abrir meu workspace';link.href='/editor';}
  }
 }catch{}
 const params=new URLSearchParams(location.search);
