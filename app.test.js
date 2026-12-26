@@ -90,3 +90,22 @@ test('logout clears the browser cookie even when Supabase cannot delete the sess
   globalThis.fetch=originalFetch
  }
 })
+
+
+test('logout by browser navigation expires the cookie and returns to login',async()=>{
+ const originalFetch=globalThis.fetch
+ globalThis.fetch=async()=>new Response('temporarily unavailable',{status:503})
+ try{
+  const response=await worker.fetch(new Request('https://splinter.example/logout',{
+   headers:{cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb'}
+  }),{
+   SUPABASE_URL:'https://project.supabase.co',
+   SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test'
+  })
+  assert.equal(response.status,302)
+  assert.equal(response.headers.get('location'),'https://splinter.example/entrar?login=logout')
+  assert.match(response.headers.get('set-cookie')||'',/Max-Age=0/)
+ }finally{
+  globalThis.fetch=originalFetch
+ }
+})
