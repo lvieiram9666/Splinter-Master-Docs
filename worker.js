@@ -143,14 +143,27 @@ export default {
     const secure = url.protocol === 'https:';
     if (path === '/health') return json({ ok: true });
     if (request.method === 'GET' && path === '/editor') return Response.redirect(origin + '/editor.html', 302);
-    if (request.method === 'GET' && path === '/editor.html' && !session?.user_id) return Response.redirect(origin + '/?login=required', 302);
+
+    const sid = cookie(request);
+    const cookieHeader = id => 'sid=' + id + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + (secure ? '; Secure' : '');
+
+    if (request.method === 'GET' && path === '/editor.html') {
+      try {
+        const pageSession = await getSession(env, sid);
+        if (!pageSession?.user_id) return Response.redirect(origin + '/?login=required', 302);
+        if (env.ASSETS) return env.ASSETS.fetch(request);
+        return json({ error: 'Asset não encontrado.' }, 404);
+      } catch {
+        return json({ error: 'Não foi possível validar sua sessão. Tente novamente.' }, 502);
+      }
+    }
+
     if (request.method === 'GET' && !['/login', '/callback', '/me', '/picker'].includes(path)) {
       if (env.ASSETS) return env.ASSETS.fetch(request);
       return json({ error: 'Asset não encontrado.' }, 404);
     }
-    const sid = cookie(request);
+
     let session = await getSession(env, sid);
-    const cookieHeader = id => 'sid=' + id + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + (secure ? '; Secure' : '');
     try {
       if (request.method === 'GET' && path === '/login') {
         if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return Response.redirect(origin + '/?erro=google', 302);
