@@ -99,7 +99,7 @@ test('logout by browser navigation expires the cookie and returns to login',asyn
 })
 
 
-test('legacy Google login routes return to email login without a Supabase lookup',async()=>{
+test('retired login routes return to email login without a Supabase lookup',async()=>{
  const originalFetch=globalThis.fetch
  let calls=0
  globalThis.fetch=async()=>{calls++;throw Error('unexpected database request')}
