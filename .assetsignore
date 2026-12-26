@@ -2,8 +2,6 @@
 server.js
 worker.js
 quota.js
-model.js
-detect.js
 drive.js
 app.test.js
 Dockerfile
