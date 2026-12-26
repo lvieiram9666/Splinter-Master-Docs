@@ -19,7 +19,7 @@ function guard(fn){return async()=>{if(busy)return;busy=true
  try{await fn()}catch(e){message(e.message)}finally{busy=false;$('generate').disabled=me.left===0||!me.ai}}
 }
 function status(){
- $('quota').textContent=me.email?me.email+' · '+(Number.isInteger(me.left)?me.left+'/2 ações de IA hoje':'limite de IA indisponível'):(me.loaded?'Não foi possível carregar a conta':'Verificando conta…')
+ $('quota').textContent=me.email?(me.name||me.email)+' · '+me.email+' · '+(Number.isInteger(me.left)?me.left+'/2 ações de IA hoje':'limite de IA indisponível'):(me.loaded?'Não foi possível carregar a conta':'Verificando conta…')
  $('login').textContent='Sair'
  $('generate').disabled=me.left===0||!me.ai
 }
@@ -199,17 +199,12 @@ $('notesUpload').onchange=async e=>{
  finally{busy=false;$('notesUpload').value=''}
 }
 const payload=()=>({id,kind:kind.value,template:t.value,raw:dirty?t.value:raw,values:v,title:title.value})
-$('login').onclick=async()=>{
+$('login').onclick=()=>{
  const button=$('login')
  button.disabled=true
  button.textContent='Saindo…'
- try{
-  await api('logout',{},12000)
- }catch(e){
-  message('Não foi possível confirmar a saída no servidor: '+e.message)
- }finally{
-  location.replace('/entrar?login=logout')
- }
+ // Navegação direta: o Worker expira o cookie HttpOnly antes de voltar ao login.
+ location.assign('/logout')
 }
 $('generate').onclick=guard(async()=>{
  if(dirty)scan()
