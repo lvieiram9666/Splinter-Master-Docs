@@ -272,11 +272,15 @@ export default {
     if (request.method === 'GET' && path === '/editor.html') {
       try {
         const pageSession = await getSession(env, sid);
-        if (!pageSession?.user_id) return Response.redirect(origin + '/?login=required', 302);
+        if (!pageSession?.user_id) return Response.redirect(origin + '/entrar?login=required', 302);
         if (env.ASSETS) return env.ASSETS.fetch(request);
-        return json({ error: 'Asset não encontrado.' }, 404);
-      } catch {
-        return json({ error: 'Não foi possível validar sua sessão. Tente novamente.' }, 502);
+        return json({ error: 'Editor indisponível no momento.' }, 503);
+      } catch (error) {
+        console.error('Splinter editor session validation failed', {
+          status: error?.status || null,
+          detail: String(error?.message || error).slice(0, 300)
+        });
+        return Response.redirect(origin + '/entrar?login=session-error', 302);
       }
     }
 
@@ -326,8 +330,25 @@ export default {
       }
       const active = !!session?.user_id;
       if (path === '/me' && request.method === 'GET') {
-        const count = active ? await left(env, session.user_id) : null;
-        return json({ google: !!env.GOOGLE_CLIENT_ID, ai: !!env.AI_KEY, email: active ? session.email : null, left: count, picker: !!(env.GOOGLE_APP_ID && env.GOOGLE_PICKER_KEY && session?.payload?.access) });
+        // A falha na consulta de quota não deve bloquear o carregamento da conta/editor.
+        let count = null;
+        if (active) {
+          try {
+            count = await left(env, session.user_id);
+          } catch (error) {
+            console.error('Could not load AI usage for active session', {
+              status: error?.status || null,
+              detail: String(error?.message || error).slice(0, 300)
+            });
+          }
+        }
+        return json({
+          google: !!env.GOOGLE_CLIENT_ID,
+          ai: !!env.AI_KEY,
+          email: active ? session.email : null,
+          left: count,
+          picker: !!(env.GOOGLE_APP_ID && env.GOOGLE_PICKER_KEY && session?.payload?.access)
+        });
       }
       if (request.method === 'POST' && request.headers.get('origin') !== origin) fail('Origem inválida.', 403);
       if (request.method !== 'POST') fail('Método não permitido.', 405);
