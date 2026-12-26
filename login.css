@@ -26,11 +26,6 @@ button,input{font:inherit}
 .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:26px 0 18px;padding:4px;border-radius:8px;background:#f1f0ec}
 .auth-tabs button{height:40px;border:0;border-radius:6px;background:transparent;color:#62676c;font-weight:700;cursor:pointer}
 .auth-tabs button.active{background:#fff;color:var(--ink);box-shadow:0 1px 5px rgba(32,35,42,.1)}
-.google-button{min-height:48px;width:100%;display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid #d6d6d1;border-radius:7px;background:#fff;font-size:14px;font-weight:700;transition:border-color .15s,background .15s}
-.google-button:hover{border-color:#aaa8a0;background:#fafaf8}
-.google-mark{font:800 19px Arial,sans-serif;color:#4285f4}
-.separator{display:flex;align-items:center;gap:12px;margin:20px 0;color:#83878a;font-size:12px}
-.separator:before,.separator:after{content:"";height:1px;flex:1;background:#e6e5e0}
 .field{display:grid;gap:7px;margin:0 0 16px}
 .field[hidden]{display:none}
 .field label{font-size:13px;font-weight:700;color:#43484c}
