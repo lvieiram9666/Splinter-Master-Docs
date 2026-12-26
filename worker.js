@@ -74,6 +74,36 @@ async function authRequest(env, path, payload, apiKey) {
   return data;
 }
 
+async function profileForGoogle(env, user) {
+  if (!user?.sub || !user?.email) fail('O Google não retornou os dados da conta.', 502);
+  const email = String(user.email).trim().toLowerCase();
+  const existing = await dbJson(env, 'profiles?email=eq.' + encodeURIComponent(email) + '&select=id,google_sub&limit=1');
+  if (existing?.[0]) {
+    if (existing[0].google_sub && existing[0].google_sub !== user.sub) fail('Este e-mail já está vinculado a outra conta Google.', 409);
+    const updated = await dbJson(env, 'profiles?id=eq.' + encodeURIComponent(existing[0].id), {
+      method: 'PATCH', headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        google_sub: user.sub,
+        email,
+        full_name: user.name || null,
+        avatar_url: user.picture || null,
+        last_login_at: new Date().toISOString()
+      })
+    });
+    if (!updated?.[0]?.id) fail('Não foi possível atualizar o perfil Google.', 502);
+    return updated[0];
+  }
+  const created = await dbJson(env, 'profiles?on_conflict=google_sub', {
+    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({
+      google_sub: user.sub, email, full_name: user.name || null,
+      avatar_url: user.picture || null, last_login_at: new Date().toISOString()
+    })
+  });
+  if (!created?.[0]?.id) fail('Não foi possível criar o perfil Google.', 502);
+  return created[0];
+}
+
 async function profileForEmail(env, user) {
   if (!user?.id || !user?.email) fail('O Supabase não retornou os dados da conta.', 502);
   const email = String(user.email).trim().toLowerCase();
@@ -276,12 +306,7 @@ export default {
         const userResponse = await fetch(GOOGLE_USER, { headers: { authorization: 'Bearer ' + token.access_token } });
         const user = await userResponse.json();
         if (!user.sub || !user.email_verified) fail('Conta Google sem verificação.', 401);
-        const profiles = await dbJson(env, 'profiles?on_conflict=google_sub', {
-          method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-          body: JSON.stringify({ google_sub: user.sub, email: user.email, full_name: user.name || null, avatar_url: user.picture || null, last_login_at: new Date().toISOString() })
-        });
-        const profile = profiles?.[0];
-        if (!profile?.id) throw new Error('Não foi possível registrar o perfil no Supabase.');
+        const profile = await profileForGoogle(env, user);
         const id = randomId();
         const payload = {
           access: await seal(token.access_token, env.SESSION_ENCRYPTION_KEY),
