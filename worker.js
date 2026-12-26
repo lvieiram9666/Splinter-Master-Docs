@@ -152,7 +152,7 @@ async function signupAllowed(env, request) {
 async function startEmailSession(env, user, cookieHeader) {
   const profile = await profileForEmail(env, user);
   const id = randomId();
-  await saveSession(env, id, { provider: 'email' }, Date.now() + 30 * 86400000, profile.id, user.email);
+  await saveSession(env, id, { provider: 'email', name: profile.full_name || user.user_metadata?.full_name || user.user_metadata?.name || null }, Date.now() + 30 * 86400000, profile.id, user.email);
   return json({ ok: true }, 200, { 'set-cookie': cookieHeader(id) });
 }
 async function saveSession(env, id, payload, expires, userId = null, email = null) {
@@ -269,9 +269,9 @@ export default {
 
     // Logout must not depend on a successful session lookup. Always expire the
     // browser cookie, even when Supabase is temporarily unavailable.
-    if (request.method === 'POST' && path === '/logout') {
+    if ((request.method === 'POST' || request.method === 'GET') && path === '/logout') {
       const requestOrigin = request.headers.get('origin');
-      if (requestOrigin && requestOrigin !== origin) return json({ error: 'Origem inválida.' }, 403);
+      if (request.method === 'POST' && requestOrigin && requestOrigin !== origin) return json({ error: 'Origem inválida.' }, 403);
       try {
         await deleteSession(env, sid);
       } catch (error) {
@@ -281,6 +281,7 @@ export default {
         });
       }
       const clearCookie = 'sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT' + (secure ? '; Secure' : '');
+      if (request.method === 'GET') return new Response(null, { status: 302, headers: { location: origin + '/entrar?login=logout', 'set-cookie': clearCookie, 'cache-control': 'no-store' } });
       return json({ ok: true }, 200, { 'set-cookie': clearCookie });
     }
 
@@ -351,6 +352,7 @@ export default {
         const profile = await profileForGoogle(env, user);
         const id = randomId();
         const payload = {
+          name: user.name || profile.full_name || null,
           access: await seal(token.access_token, env.SESSION_ENCRYPTION_KEY),
           refresh: token.refresh_token ? await seal(token.refresh_token, env.SESSION_ENCRYPTION_KEY) : session.payload.refresh,
           token_expires: new Date(Date.now() + (token.expires_in || 3600) * 1000).toISOString()
@@ -378,6 +380,7 @@ export default {
           google: !!env.GOOGLE_CLIENT_ID,
           ai: !!env.AI_KEY,
           email: active ? session.email : null,
+          name: active ? (session.payload?.name || null) : null,
           left: count,
           picker: !!(env.GOOGLE_APP_ID && env.GOOGLE_PICKER_KEY && session?.payload?.access)
         });
