@@ -252,8 +252,6 @@ export default {
     const url = new URL(request.url), path = url.pathname, origin = url.origin;
     const secure = url.protocol === 'https:';
     if (path === '/health') return json({ ok: true });
-    if (request.method === 'GET' && path === '/editor') return Response.redirect(origin + '/editor.html', 302);
-
     if (request.method === 'GET' && (path === '/privacidade' || path === '/termos')) {
       if (!env.ASSETS) return json({ error: 'Página não encontrada.' }, 404);
       const assetPath = path === '/privacidade' ? '/privacidade.html' : '/termos.html';
@@ -269,19 +267,30 @@ export default {
       return env.ASSETS.fetch(new Request(target, { headers: request.headers }));
     }
 
-    if (request.method === 'GET' && path === '/editor.html') {
+    if (request.method === 'GET' && (path === '/editor' || path === '/editor.html')) {
+      if (!env.ASSETS) return json({ error: 'Editor indisponível no momento.' }, 503);
+      let pageSession = null;
       try {
-        const pageSession = await getSession(env, sid);
-        if (!pageSession?.user_id) return Response.redirect(origin + '/entrar?login=required', 302);
-        if (env.ASSETS) return env.ASSETS.fetch(request);
-        return json({ error: 'Editor indisponível no momento.' }, 503);
+        pageSession = await getSession(env, sid);
       } catch (error) {
         console.error('Splinter editor session validation failed', {
           status: error?.status || null,
           detail: String(error?.message || error).slice(0, 300)
         });
-        return Response.redirect(origin + '/entrar?login=session-error', 302);
       }
+
+      // Serve the appropriate page directly. Avoid redirecting between /editor and /entrar:
+      // a stale or inconsistent browser session must never create a redirect loop.
+      const assetPath = pageSession?.user_id ? '/editor.html' : '/login.html';
+      const assetUrl = new URL(assetPath, request.url);
+      const assetResponse = await env.ASSETS.fetch(new Request(assetUrl, { headers: request.headers }));
+      const headers = new Headers(assetResponse.headers);
+      headers.set('cache-control', 'no-store');
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers
+      });
     }
 
     if (request.method === 'GET' && !['/login', '/callback', '/me', '/picker', '/email/register', '/email/login'].includes(path)) {
