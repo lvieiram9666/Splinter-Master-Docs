@@ -2,10 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {quota,day} from './quota.js'
 import {fields,fill,tex} from './model.js'
+import {buildDocumentName,safeDocumentFilename} from './nomenclature.js'
 test('campos repetidos, acentos, lacunas e escape TeX',()=>{
  assert.deepEqual(fields('{{ação}} {{ação}} {{Setor 1}}'),['ação','Setor 1'])
  assert.equal(fill('{{x}} - {{y}}',{x:'A'}),'A - [INFORMAR]')
  assert.ok(tex('# {{x}}',{x:'A & B 10%'}).includes('A \\& B 10\\%'))
+})
+test('nomenclatura junta somente partes e elementos preenchidos',()=>{
+ assert.equal(buildDocumentName('',[
+  {name:'Setor',elements:[{value:'Financeiro'},{value:''}]},
+  {name:'Ano',elements:[{value:'2026'}]},
+  {name:'',elements:[{value:'Confidencial'}]}
+ ]),'Setor - Financeiro - Ano - 2026 - Confidencial')
+ assert.equal(buildDocumentName('Relatório',[]),'Relatório')
+ assert.equal(buildDocumentName('',[{name:'',elements:[{value:''}]}]),'Novo documento')
+})
+test('nome exportado é seguro para arquivos locais',()=>{
+ assert.equal(safeDocumentFilename('Setor/Financeiro: 2026'),'Setor-Financeiro- 2026')
+ assert.equal(safeDocumentFilename('   '),'documento')
 })
 test('virada em Brasília',()=>{
  assert.equal(day(new Date('2026-12-26T02:59:59Z')),'2026-12-25')
@@ -41,7 +55,14 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
  assert.ok(html.includes('src="/app.js'))
  assert.ok(html.includes('id="login" class="logout-link" href="/logout">Sair</a>'))
- for(const file of ['./model.js','./detect.js']) assert.ok(app.includes(file),'app.js deve importar '+file)
+ assert.ok(html.includes('id="titleBase"'))
+ assert.ok(html.includes('id="title"')&&html.includes('readonly'))
+ assert.ok(html.includes('id="toggleNomenclature"'))
+ assert.ok(html.includes('id="addNomenclaturePart"'))
+ assert.equal(html.includes('id="kind"'),false)
+ assert.equal(html.includes('Tipo de documento'),false)
+ assert.equal(ignored.includes('nomenclature.js'),false)
+ for(const file of ['./model.js','./detect.js','./nomenclature.js']) assert.ok(app.includes(file),'app.js deve importar '+file)
 })
 
 import worker from './worker.js'
