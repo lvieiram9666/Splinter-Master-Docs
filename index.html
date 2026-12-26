@@ -1,0 +1,12 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SolMar Docs</title><link rel="stylesheet" href="/style.css">
+<header><b><i>≋</i> SolMar <em>Docs</em></b><span id="quota"></span><button id="login">Entrar com Google</button></header>
+<main><aside>
+<label for="title">Nome do documento</label><input id="title" value="Novo procedimento">
+<div class="row"><select aria-label="Modelo" id="kind"><option value="POP">Procedimento (POP)</option><option>Ata</option><option>Relatório</option><option>Personalizado</option></select><button id="drive">Abrir do Drive</button></div>
+<nav><button class="on" id="edit">Campos</button><button id="source">Modelo</button></nav>
+<p id="found" aria-live="polite"></p><div id="inputs"></div>
+<section id="code" hidden><p>Use Nome: *, *Nome* ou {{Nome}}. Também detectamos rótulos vazios e linhas em branco após títulos. Use # para título e ## para seção. Alterar o modelo cria um documento simples, sem o layout do Drive.</p><textarea id="template" rows="12" aria-label="Modelo de texto"></textarea><button id="scan">Detectar campos</button> <button id="restore" hidden>Restaurar original</button><label>Importar modelo de texto <input type="file" id="upload" accept=".txt,.md"></label></section>
+<section class="ai"><strong>✦ Assistente de escrita</strong><textarea id="notes" rows="4" maxlength="20000" placeholder="Cole suas anotações ou a transcrição da reunião…" aria-label="Anotações"></textarea><small>Ao gerar, o modelo, os campos e as notas serão enviados à IA. Revise o resultado antes de salvar.</small>
+<button id="generate" class="primary">Preencher com IA</button><button hidden id="undo">Desfazer geração</button></section>
+</aside><article><div class="bar"><strong>Prévia</strong><button id="tex">Baixar .tex</button><button id="pdf">PDF</button><button class="primary" id="save">Salvar no Drive</button></div>
+<div id="info" role="status"></div><div id="paper"></div><p id="hint"></p></article></main><script type="module" src="/app.js"></script></html>

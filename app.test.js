@@ -1,0 +1,45 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {quota,day} from './quota.js'
+import {fields,fill,tex} from './public/model.js'
+test('campos repetidos, acentos, lacunas e escape TeX',()=>{
+ assert.deepEqual(fields('{{ação}} {{ação}} {{Setor 1}}'),['ação','Setor 1'])
+ assert.equal(fill('{{x}} - {{y}}',{x:'A'}),'A - [INFORMAR]')
+ assert.ok(tex('# {{x}}',{x:'A & B 10%'}).includes('A \\& B 10\\%'))
+})
+test('virada em Brasília',()=>{
+ assert.equal(day(new Date('2026-12-26T02:59:59Z')),'2026-12-25')
+ assert.equal(day(new Date('2026-12-26T03:00:00Z')),'2026-12-26')
+})
+test('duas reservas simultâneas e isolamento por usuário',async()=>{
+ const q=quota(':memory:')
+ const results=await Promise.allSettled([1,2,3].map(()=>q.use('a',async()=>true)))
+ assert.equal(results[2].reason.status,429);assert.equal(q.left('a'),0)
+ await assert.rejects(q.use('b',async()=>{throw Error()}))
+ assert.equal(q.left('b'),2)
+})
+import {detect} from './public/detect.js'
+import {plan,extract} from './drive.js'
+import {models} from './public/model.js'
+test('asteriscos distintos e campos nomeados',()=>{
+ assert.equal(detect('Nome: * Data: *\n*Cargo*\n*Autor\nNome: *').template,'Nome: {{Nome}} Data: {{Data}}\n{{Cargo}}\n{{Autor}}\nNome: {{Nome 2}}')
+})
+test('sem asteriscos e com dados existentes',()=>{
+ const r=detect('Nome:\nSetor: _____\nData: __/__/____\nLocal: Rio\nObjetivo\n\nResultados\n')
+ assert.deepEqual(fields(r.template),['Nome','Setor','Data','Objetivo','Resultados'])
+ assert.ok(r.template.includes('Local: Rio'))
+ assert.equal(detect('Texto já pronto.').template,'Texto já pronto.\n\n{{Conteúdo}}')
+})
+test('preserva listas, negrito, multiplicação e marcadores anteriores',()=>{
+ for(const m of [...Object.values(models),'* item\n**negrito**\n2 * 3\n{{nome}}'])assert.equal(detect(m).template,m)
+})
+test('Google Docs em tabela, índice UTF-16, repetições e ordem inversa',()=>{
+ const doc={body:{content:[{table:{tableRows:[{tableCells:[{content:[{paragraph:{elements:[{textRun:{content:'Nome: *\n'},startIndex:5}]}}]}]}]}},{paragraph:{elements:[{startIndex:18,textRun:{content:'📎 Data: *\n'}}]}}]}}
+ const {text}=extract(doc)
+ const {template}=detect(text)
+ const r=plan(doc,template,{Nome:'Maria',Data:'Hoje'})
+ assert.equal(r[0].deleteContentRange.range.startIndex,27)
+ assert.equal(r[1].insertText.text,'Hoje')
+ assert.equal(r[2].deleteContentRange.range.startIndex,11)
+ assert.throws(()=>plan(doc,'outro',{}))
+})
