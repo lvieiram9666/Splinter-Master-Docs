@@ -1,7 +1,7 @@
 import {detect} from './detect.js'
 import {models,fields,fill,tex} from './model.js'
 const $=id=>document.getElementById(id),t=$('template'),kind=$('kind'),title=$('title'),info=$('info')
-let v={},previous,id='',me={loaded:false},busy=false
+let v={},previous,me={loaded:false},busy=false
 function message(m){info.textContent=m}
 async function api(path,b,timeoutMs=0){
  const r=await fetch('/'+path,{
@@ -19,7 +19,7 @@ function guard(fn){return async()=>{if(busy)return;busy=true
  try{await fn()}catch(e){message(e.message)}finally{busy=false;$('generate').disabled=me.left===0||!me.ai}}
 }
 function status(){
- $('quota').textContent=me.email?(me.name||me.email)+' · '+me.email+' · '+(Number.isInteger(me.left)?me.left+'/2 ações de IA hoje':'limite de IA indisponível'):(me.loaded?'Não foi possível carregar a conta':'Verificando conta…')
+ $('quota').textContent=me.email?(me.name?me.name+' · ':'')+me.email:''
  $('login').textContent='Sair'
  $('generate').disabled=me.left===0||!me.ai
 }
@@ -34,7 +34,7 @@ function preview(){
   const el=document.createElement(l.startsWith('# ')?'h1':l.startsWith('## ')?'h2':'div')
   el.textContent=fill(l.replace(/^##? /,''),v)||'\u00a0';paper.append(el)
  }
- $('hint').textContent=id?'Prévia textual. A cópia no Google Docs mantém a formatação do original.':'Prévia textual. Ao salvar no Drive, o documento será criado a partir do conteúdo deste modelo.'
+ $('hint').textContent='Prévia textual do documento. Exporte o resultado quando terminar.'
 }
 function render(){
  $('inputs').replaceChildren()
@@ -66,12 +66,12 @@ $('restore').onclick=()=>{t.value=raw;id=originalId;dirty=true;$('restore').hidd
 $('scan').onclick=()=>{if(dirty)scan();mode(false)}
 $('edit').onclick=$('scan').onclick
 $('source').onclick=()=>mode(true)
-function load(text,name,file=''){
- t.value=text;title.value=name;id=file;v={};$('undo').hidden=true;scan();mode(!fields(t.value).length)
+function load(text,name){
+ t.value=text;title.value=name;v={};$('undo').hidden=true;scan();mode(!fields(t.value).length)
  $('templateStatus').textContent='Template carregado: '+name
 }
 load(models.POP,'Novo procedimento')
-$('templateStatus').textContent='Modelo inicial carregado. Você pode substituí-lo por um arquivo local ou por um Google Docs.'
+$('templateStatus').textContent='Modelo inicial carregado. Você pode substituí-lo por um arquivo do computador.'
 let current=kind.value
 function replace(){return !Object.values(v).some(Boolean)||confirm('Substituir o template e os campos atuais?')}
 kind.onchange=()=>{
@@ -198,7 +198,7 @@ $('notesUpload').onchange=async e=>{
  }catch(err){$('notesStatus').textContent='Não foi possível adicionar este material.';message(err.message||'Falha ao processar arquivo.')}
  finally{busy=false;$('notesUpload').value=''}
 }
-const payload=()=>({id,kind:kind.value,template:t.value,raw:dirty?t.value:raw,values:v,title:title.value})
+const payload=()=>({kind:kind.value,template:t.value,raw:dirty?t.value:raw,values:v,title:title.value})
 $('login').onclick=()=>{
  const button=$('login')
  button.disabled=true
@@ -232,37 +232,10 @@ $('tex').onclick=()=>{
  const a=document.createElement('a');a.download=(title.value||'documento')+'.tex'
  a.href=URL.createObjectURL(new Blob([tex(t.value,v)],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-$('save').onclick=guard(async()=>{
- if(dirty)scan()
- if(!fields(t.value).length)throw Error('Adicione um template antes de salvar.')
- message('Salvando uma nova cópia no Drive…')
- const r=await api('save',payload())
- message('Cópia salva. ')
- const a=document.createElement('a');a.href='https://docs.google.com/document/d/'+r.id+'/edit';a.target='_blank';a.rel='noopener';a.textContent='Abrir no Google Docs';info.append(a)
-})
-$('drive').onclick=guard(async()=>{
- if(!me.picker)throw Error('Configure o Google Picker no servidor.')
- message('Abrindo o Google Drive…')
- if(!window.gapi)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://apis.google.com/js/api.js';s.onload=ok;s.onerror=()=>no(Error('Picker indisponível.'));document.head.append(s)})
- await new Promise(ok=>gapi.load('picker',ok))
- const {token,key,app}=await api('picker',{})
- const picker=new google.picker.PickerBuilder().setAppId(app).setDeveloperKey(key).setOAuthToken(token).addView(google.picker.ViewId.DOCUMENTS)
- .setCallback(async data=>{
-  if(data.action==='cancel')message('')
-  if(data.action!=='picked')return
-  try{
-   if(!replace())return
-   const file=data.docs[0].id,r=await api('open',{id:file})
-   current=kind.value='Personalizado';load(r.template,r.title,file)
-   message('Template do Drive carregado. Revise a estrutura e os campos.')
-  }catch(e){message(e.message)}
- }).build()
- picker.setVisible(true)
-})
 status()
 try{
  me=await api('me',null,15000);me.loaded=true;status()
  const saved=sessionStorage.getItem('draft')
- if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');current=kind.value=d.kind;load(d.raw??d.template,d.title,d.id);v=d.values;render();$('notes').value=d.notes||''}
- message(me.email?'Conta conectada. Adicione um template e, opcionalmente, anotações ou mídia.':'Entre com sua conta para usar o editor.')
-}catch(e){me={loaded:true,email:null,ai:false,left:null,picker:false};status();message(e.message)}
+ if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');current=kind.value=d.kind;load(d.raw??d.template,d.title);v=d.values;render();$('notes').value=d.notes||''}
+ message(me.email?'Conta conectada. Adicione um template e, opcionalmente, anotações ou mídia.':'Entre com seu e-mail para usar o editor.')
+}catch(e){me={loaded:true,email:null,ai:false,left:null};status();message(e.message)}
