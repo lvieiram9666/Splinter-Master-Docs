@@ -9,9 +9,11 @@ try{
   for(const link of actions){link.textContent='Abrir meu workspace →';link.href='/editor';}
  }
 }catch{}
-if(location.search.includes('erro=login')) {
- const note=document.createElement('div');
- note.className='login-notice';
- note.textContent='Não foi possível concluir o login. Tente novamente.';
- document.body.prepend(note);
+const params=new URLSearchParams(location.search);
+const error=params.get('erro'),loginState=params.get('login');
+const notice=error==='google'?'O login Google ainda não foi configurado neste ambiente.':error==='login'?'Não foi possível concluir o login. Tente novamente.':loginState==='required'?'Entre com sua conta Google para acessar o editor.':loginState==='expired'?'Sua sessão expirou. Entre novamente para continuar.':'';
+if(notice){
+ const box=document.createElement('div');
+ box.className='login-notice';box.setAttribute('role','alert');box.textContent=notice;
+ document.body.prepend(box);
 }
