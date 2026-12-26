@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f6fb">
 <title>Editor — Splinter Master Docs</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/editor.css?v=20261226-3">
+<link rel="stylesheet" href="/editor.css?v=20261226-nomenclature-1">
 </head>
 <body>
 <header class="topbar">
@@ -70,18 +70,32 @@
     </article>
   </section>
 
-  <section class="settings" aria-label="Configurações do documento">
-    <label>Nome do documento
-      <input id="title" value="Novo documento">
+  <section class="settings" aria-label="Nome do documento">
+    <label>Nome complementar (opcional)
+      <input id="titleBase" maxlength="80" placeholder="Ex.: Relatório mensal">
     </label>
-    <label>Tipo de documento
-      <select id="kind">
-        <option value="POP">Procedimento (POP)</option>
-        <option>Ata</option>
-        <option>Relatório</option>
-        <option>Personalizado</option>
-      </select>
+    <label class="generated-name">Nome do documento
+      <input id="title" value="Novo documento" readonly aria-readonly="true">
     </label>
+    <div class="nomenclature-entry">
+      <div>
+        <strong>Nomenclatura padrão</strong>
+        <p>Monte o nome com partes e elementos opcionais.</p>
+      </div>
+      <button id="toggleNomenclature" type="button" aria-expanded="false">Criar nomenclatura padrão</button>
+    </div>
+  </section>
+
+  <section id="nomenclaturePanel" class="nomenclature-panel" hidden aria-label="Construtor de nomenclatura">
+    <div class="nomenclature-heading">
+      <div>
+        <h2>Nomenclatura padrão</h2>
+        <p>Adicione partes como Setor e, dentro delas, os elementos que quiser. Campos vazios não entram no nome.</p>
+      </div>
+      <button id="addNomenclaturePart" type="button">+ Adicionar parte</button>
+    </div>
+    <p id="nomenclatureEmpty" class="nomenclature-empty">Nenhuma parte adicionada. Comece criando uma parte, por exemplo, Setor.</p>
+    <div id="nomenclatureParts" class="nomenclature-parts"></div>
   </section>
 
   <section class="workspace">
@@ -141,6 +155,6 @@
   </footer>
 </main>
 
-<script type="module" src="/app.js?v=20261226-session-fix-1"></script>
+<script type="module" src="/app.js?v=20261226-nomenclature-1"></script>
 </body>
 </html>
