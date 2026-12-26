@@ -528,3 +528,6 @@ footer {
 .account button:hover { border-color: #e8b9c1; background: #fff8f9; color: #922f40; }
 @media (max-width: 760px) { .account span { max-width: 42vw; font-size: 11px; } }
 @media (max-width: 460px) { .account span { display: block; max-width: 38vw; padding: 6px 8px; font-size: 10px; } }
+
+.account .logout-link { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 40px; padding: 0 17px; border: 1px solid #dedfea; border-radius: 9px; background: #fff; color: #a23f50; font-size: 13px; font-weight: 700; }
+.account .logout-link:hover { border-color: #e8b9c1; background: #fff8f9; color: #922f40; }
