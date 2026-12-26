@@ -1,13 +1,14 @@
 import {detect} from './detect.js'
 import {models,fields,fill,tex} from './model.js'
 const $=id=>document.getElementById(id),t=$('template'),kind=$('kind'),title=$('title'),info=$('info')
-let v={},previous,id='',me={},busy=false
+let v={},previous,id='',me={loaded:false},busy=false
 function message(m){info.textContent=m}
-async function api(path,b){
+async function api(path,b,timeoutMs=0){
  const r=await fetch('/'+path,{
   ...(b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}),
   credentials:'same-origin',
-  cache:'no-store'
+  cache:'no-store',
+  ...(timeoutMs?{signal:AbortSignal.timeout(timeoutMs)}:{})
  })
  const data=await r.json().catch(()=>({}))
  if(r.status===401){location.replace('/entrar?login=expired');throw Error('Sua sessão expirou. Entre novamente.')}
@@ -18,8 +19,8 @@ function guard(fn){return async()=>{if(busy)return;busy=true
  try{await fn()}catch(e){message(e.message)}finally{busy=false;$('generate').disabled=me.left===0||!me.ai}}
 }
 function status(){
- $('quota').textContent=me.email?me.email+' · '+(Number.isInteger(me.left)?me.left+'/2 ações de IA hoje':'limite de IA indisponível'):'Conta conectada'
- $('login').textContent=me.email?'Sair':'Entrar'
+ $('quota').textContent=me.email?me.email+' · '+(Number.isInteger(me.left)?me.left+'/2 ações de IA hoje':'limite de IA indisponível'):(me.loaded?'Não foi possível carregar a conta':'Verificando conta…')
+ $('login').textContent='Sair'
  $('generate').disabled=me.left===0||!me.ai
 }
 function check(){
@@ -198,10 +199,18 @@ $('notesUpload').onchange=async e=>{
  finally{busy=false;$('notesUpload').value=''}
 }
 const payload=()=>({id,kind:kind.value,template:t.value,raw:dirty?t.value:raw,values:v,title:title.value})
-$('login').onclick=guard(async()=>{
- if(me.email){await api('logout',{});location.replace('/');return}
- location.assign('/login?next=%2Feditor')
-})
+$('login').onclick=async()=>{
+ const button=$('login')
+ button.disabled=true
+ button.textContent='Saindo…'
+ try{
+  await api('logout',{},12000)
+ }catch(e){
+  message('Não foi possível confirmar a saída no servidor: '+e.message)
+ }finally{
+  location.replace('/entrar?logout=1')
+ }
+}
 $('generate').onclick=guard(async()=>{
  if(dirty)scan()
  check()
@@ -255,9 +264,10 @@ $('drive').onclick=guard(async()=>{
  }).build()
  picker.setVisible(true)
 })
+status()
 try{
- me=await api('me');status()
+ me=await api('me',null,15000);me.loaded=true;status()
  const saved=sessionStorage.getItem('draft')
  if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');current=kind.value=d.kind;load(d.raw??d.template,d.title,d.id);v=d.values;render();$('notes').value=d.notes||''}
  message(me.email?'Conta conectada. Adicione um template e, opcionalmente, anotações ou mídia.':'Entre com sua conta para usar o editor.')
-}catch(e){message(e.message)}
+}catch(e){me={loaded:true,email:null,ai:false,left:null,picker:false};status();message(e.message)}
