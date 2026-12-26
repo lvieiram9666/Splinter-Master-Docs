@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f2ed">
+  <title>Entrar — Splinter Master Docs</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/login.css">
+</head>
+<body>
+  <header class="auth-header">
+    <a class="brand" href="/" aria-label="Splinter Master Docs, início">
+      <img src="/logo.svg" alt="">
+      <span>Splinter <b>Master Docs</b></span>
+    </a>
+    <a class="back-link" href="/">Voltar ao site</a>
+  </header>
+
+  <main class="auth-layout">
+    <section class="auth-intro">
+      <h1>Seus documentos, organizados em um só lugar.</h1>
+      <p>Entre para transformar templates, áudios, vídeos e anotações em documentos prontos para revisar.</p>
+      <div class="intro-points">
+        <span>Seu template continua sendo a base.</span>
+        <span>A IA organiza o material para você.</span>
+        <span>Você revisa antes de salvar.</span>
+      </div>
+    </section>
+
+    <section class="auth-card" aria-labelledby="formTitle">
+      <div class="card-heading">
+        <img src="/logo.svg" alt="">
+        <h2 id="formTitle">Entre na sua conta</h2>
+        <p id="formDescription">Acesse seu espaço de trabalho.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Acesso">
+        <button type="button" class="active" id="loginTab" role="tab" aria-selected="true">Entrar</button>
+        <button type="button" id="registerTab" role="tab" aria-selected="false">Criar conta</button>
+      </div>
+
+      <a class="google-button" href="/login?next=%2Feditor">
+        <span class="google-mark" aria-hidden="true">G</span>
+        Continuar com Google
+      </a>
+
+      <div class="separator"><span>ou use seu e-mail</span></div>
+
+      <form id="authForm">
+        <div class="field" id="nameField" hidden>
+          <label for="fullName">Nome</label>
+          <input id="fullName" name="fullName" type="text" autocomplete="name" maxlength="120" placeholder="Como devemos chamar você?">
+        </div>
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="voce@exemplo.com">
+        </div>
+        <div class="field">
+          <label for="password">Senha</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="Pelo menos 8 caracteres">
+        </div>
+        <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+        <button class="submit-button" id="submitButton" type="submit">Entrar</button>
+      </form>
+
+      <p class="privacy-note" id="privacyNote">Ao criar sua conta, você entra automaticamente. Não enviamos e-mail de confirmação.</p>
+    </section>
+  </main>
+  <script type="module" src="/login.js"></script>
+</body>
+</html>
