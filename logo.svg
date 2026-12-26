@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-labelledby="title">
+<title id="title">Mascote rato Splinter Master Docs</title>
+<defs>
+ <linearGradient id="fur" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#39dfff"/><stop offset=".48" stop-color="#6551ff"/><stop offset="1" stop-color="#c64bff"/></linearGradient>
+ <linearGradient id="inner" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff66dc"/><stop offset="1" stop-color="#844cff"/></linearGradient>
+ <linearGradient id="muzzle" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c8c6ff"/></linearGradient>
+ <linearGradient id="eye" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#37f4ff"/><stop offset="1" stop-color="#4776ff"/></linearGradient>
+ <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g stroke="#14112c" stroke-width="8" stroke-linejoin="round">
+ <path d="M72 153C26 140 17 82 49 40c27-36 78-22 93 26l18 54" fill="url(#fur)"/>
+ <path d="M248 153c46-13 55-71 23-113-27-36-78-22-93 26l-18 54" fill="url(#fur)"/>
+ <path d="M55 119C35 89 57 52 82 58c17 4 26 24 31 51-18-6-36-3-58 10Z" fill="url(#inner)" stroke-width="5"/>
+ <path d="M265 119c20-30-2-67-27-61-17 4-26 24-31 51 18-6 36-3 58 10Z" fill="url(#inner)" stroke-width="5"/>
+ <path d="M47 171c9-52 47-88 113-88s104 36 113 88c9 52-13 101-48 119-18 10-41 14-65 14s-47-4-65-14c-35-18-57-67-48-119Z" fill="url(#fur)"/>
+ <path d="M95 110c19-25 38-30 64-13 25-18 48-10 66 15-19 2-32 14-43 29-14-10-29-12-45 0-11-15-24-27-42-31Z" fill="#416cff" stroke-width="5"/>
+ <path d="M81 165c16-26 45-33 67-12 7 7 10 19 7 30-14 19-42 26-63 13-13-8-18-19-11-31Z" fill="#15112e" stroke-width="5"/>
+ <path d="M239 165c-16-26-45-33-67-12-7 7-10 19-7 30 14 19 42 26 63 13 13-8 18-19 11-31Z" fill="#15112e" stroke-width="5"/>
+ <ellipse cx="121" cy="178" rx="20" ry="24" fill="url(#eye)" stroke="none"/><ellipse cx="199" cy="178" rx="20" ry="24" fill="url(#eye)" stroke="none"/>
+ <ellipse cx="126" cy="178" rx="9" ry="16" fill="#fff" stroke="none"/><ellipse cx="194" cy="178" rx="9" ry="16" fill="#fff" stroke="none"/>
+ <path d="M69 217c14-24 43-37 72-27 9 3 15 11 19 22 4-11 10-19 19-22 29-10 58 3 72 27-6 40-46 67-91 67s-85-27-91-67Z" fill="url(#muzzle)" stroke-width="6"/>
+ <path d="M143 219c7-13 27-13 34 0-6 10-12 16-17 16s-11-6-17-16Z" fill="#f05abf" stroke-width="5"/>
+ <path d="M160 237v18m0 0c-12 15-27 12-35 1m35-1c12 15 27 12 35 1" fill="none" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g fill="none" stroke="#e8dfff" stroke-width="3" stroke-linecap="round" opacity=".9">
+ <path d="M87 224 23 210m66 29-65 8m72 10-49 29M233 224l64-14m-63 29 65 8m-72 10 49 29"/>
+</g>
+<g fill="#fff"><circle cx="115" cy="169" r="4"/><circle cx="205" cy="169" r="4"/></g>
+<path d="M64 142c24-23 47-31 69-26m123 26c-24-23-47-31-69-26" fill="none" stroke="#9eeaff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+</svg>

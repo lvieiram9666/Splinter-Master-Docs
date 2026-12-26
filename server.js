@@ -3,12 +3,12 @@ import http from 'node:http'
 import {readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {quota} from './quota.js'
-import {fields,fill} from './public/model.js'
+import {fields,fill} from './model.js'
 const E=process.env, origin=E.ORIGIN||'http://localhost:3000', secure=origin.startsWith('https://')
 if(new URL(origin).origin!==origin||(!secure&&!['localhost','127.0.0.1'].includes(new URL(origin).hostname)))throw Error('Revise ORIGIN e HTTPS')
 const q=quota(E.DB||'usage.sqlite'), sessions=new Map(), callback=origin+'/callback'
 const google=!!(E.GOOGLE_CLIENT_ID&&E.GOOGLE_CLIENT_SECRET)
-const assets=new Map(['index.html','app.js','detect.js','model.js','style.css'].map(f=>['/'+f,readFileSync(new URL('./public/'+f,import.meta.url))]))
+const assets=new Map(['index.html','app.js','detect.js','model.js','style.css','logo.svg'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]))
 setInterval(()=>{for(const [k,v] of sessions)if(v.exp<Date.now())sessions.delete(k)},60000).unref()
 function fail(message,status=400){throw Object.assign(Error(message),{status})}
 async function request(url,options,label){
@@ -28,7 +28,7 @@ function validate(b){
  if(!b.values||keys.some(k=>typeof b.values[k]!=='string'||b.values[k].length>12000))fail('Revise os campos (até 12 mil caracteres cada).')
  return keys
 }
-// Orientações adaptadas de SolmariaWorkspace.tsx
+// Regras editoriais dos modelos de documento.
 const rules={POP:'Descreva o procedimento informado em etapas claras e sequência lógica. Não invente parâmetros, ferramentas, responsáveis, riscos ou critérios.',
  Ata:'Organize pauta, participantes, decisões, encaminhamentos, responsáveis e prazos. Não invente presenças, deliberações ou datas.',
  Relatório:'Separe fatos observados, evidências, limitações e pendências. Não conclua além das fontes nem invente medições.'}
@@ -64,7 +64,7 @@ http.createServer(async(req,res)=>{
  if(req.method==='GET'){
  const file=p==='/'?'/index.html':p
  if(assets.has(file)){
- res.setHeader('Content-Type',(file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8')
+ res.setHeader('Content-Type',(file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html')+'; charset=utf-8')
  return res.end(assets.get(file))
  }
  if(p==='/login'&&google){
@@ -121,4 +121,4 @@ http.createServer(async(req,res)=>{
  }
  fail('Rota inválida.',404)
  }catch(e){if(p==='/callback')return redirect('/?erro=login');json({error:e.status?e.message:'Falha de comunicação ou processamento. Tente novamente.'},e.status||502)}
-}).listen(Number(E.PORT||3000),E.HOST||'127.0.0.1',()=>console.log('SolMar Docs • '+origin))
+}).listen(Number(E.PORT||3000),E.HOST||'127.0.0.1',()=>console.log('Splinter Master Docs • '+origin))

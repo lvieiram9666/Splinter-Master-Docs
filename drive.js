@@ -1,4 +1,4 @@
-import {detect} from './public/detect.js'
+import {detect} from './detect.js'
 // Cada posição textual aponta para o índice UTF-16 correspondente no Docs.
 export function extract(doc){
  let text=''
