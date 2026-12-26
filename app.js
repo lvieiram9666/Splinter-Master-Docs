@@ -23,7 +23,6 @@ function check(){
  if(!me.ai)throw Error('A chave de IA ainda não foi configurada no servidor.')
 }
 function preview(){
- $('docHeading')?.textContent
  const heading=$('docHeading');if(heading)heading.textContent=title.value||'Novo documento'
  const paper=$('paper');paper.replaceChildren()
  for(const l of t.value.split('\n')){
@@ -67,6 +66,7 @@ function load(text,name,file=''){
  $('templateStatus').textContent='Template carregado: '+name
 }
 load(models.POP,'Novo procedimento')
+$('templateStatus').textContent='Modelo inicial carregado. Você pode substituí-lo por um arquivo local ou por um Google Docs.'
 let current=kind.value
 function replace(){return !Object.values(v).some(Boolean)||confirm('Substituir o template e os campos atuais?')}
 kind.onchange=()=>{
@@ -173,12 +173,13 @@ $('notesUpload').onchange=async e=>{
  busy=true
  try{
   const ext=file.name.toLowerCase().split('.').pop()
-  if(['mp3','wav','m4a','aac','ogg','webm','mpga'].includes(ext)){
+  const isVideo=file.type.startsWith('video/')||['mp4','mov','m4v','mpeg'].includes(ext)
+  if(!isVideo&&(['mp3','wav','m4a','aac','ogg','webm','mpga'].includes(ext)||file.type.startsWith('audio/'))){
    check();$('notesStatus').textContent='Enviando áudio para transcrição…'
    const text=await transcribe(file,file.name)
    appendNotes(text,'Transcrição de '+file.name)
    message('Áudio transcrito. Revise a transcrição e clique em Organizar e preencher.')
-  }else if(['mp4','mov','m4v','mpeg'].includes(ext)){
+  }else if(isVideo){
    check();$('notesStatus').textContent='Preparando o áudio do vídeo…'
    const audio=await extractVideoAudio(file)
    const transcript=await transcribe(audio,file.name.replace(/\.[^.]+$/,'')+'.webm')
