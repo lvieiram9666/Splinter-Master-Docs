@@ -293,7 +293,7 @@ export default {
         const email = String(body.email || '').trim().toLowerCase();
         const password = String(body.password || '');
         const fullName = String(body.fullName || '').trim().slice(0, 120);
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) fail('Informe um e-mail válido.');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Informe um e-mail válido.');
         if (password.length < 8 || password.length > 128) fail('A senha precisa ter entre 8 e 128 caracteres.');
         if (path === '/email/register') {
           await authRequest(env, 'admin/users', {
