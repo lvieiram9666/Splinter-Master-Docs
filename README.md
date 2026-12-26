@@ -1,6 +1,6 @@
 # Splinter Master Docs
 
-Editor de documentos com preenchimento assistido por IA, login Google e integração com Google Drive.
+Editor de documentos com preenchimento assistido por IA, cadastro por e-mail e senha, login Google e integração com Google Drive.
 
 ## Deploy no Cloudflare Workers
 
@@ -18,12 +18,16 @@ Cadastre em **Settings → Variables and Secrets**:
 
 Variáveis opcionais: `AI_URL`, `AI_MODEL`, `AI_TRANSCRIPTION_URL`, `AI_TRANSCRIPTION_MODEL`, `GOOGLE_APP_ID`, `GOOGLE_PICKER_KEY`.
 
-### Google OAuth
+### Autenticação
+
+A página `/entrar` oferece cadastro e login por e-mail/senha e também login Google. O cadastro por e-mail é confirmado pelo backend do Supabase Auth na criação do usuário, portanto não depende de envio de e-mail. A senha nunca é gravada na tabela `profiles` nem nas sessões da aplicação.
+
+## Google OAuth
 
 Adicione como URI de redirecionamento autorizada no cliente OAuth:
 `https://SEU-DOMINIO/callback`
 
-Use o domínio definitivo do Worker ou o domínio personalizado. O fluxo solicita acesso offline ao Google para renovar o token de Drive.
+Use o domínio definitivo do Worker ou o domínio personalizado. Enquanto o app OAuth estiver em modo Testing, inclua cada conta permitida em **Google Auth Platform → Audience → Test users**. Para permitir acesso geral, publique o app e conclua as verificações exigidas pelo Google. O fluxo solicita acesso offline ao Google para renovar o token do Drive.
 
 ### Supabase
 
