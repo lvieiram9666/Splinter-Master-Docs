@@ -20,7 +20,7 @@ A IA só recebe o conteúdo quando o usuário aciona **Preencher com IA**. A exp
 
 ## Conectar Google Drive e IA
 
-1. Copie `.env.example` para `.env` na raiz do projeto.
+1. Copie `env.example` para `.env` na raiz do projeto.
 2. No Google Cloud, ative Google Drive API, Google Docs API e Google Picker API.
 3. Configure a tela de consentimento e um cliente OAuth do tipo Aplicativo da Web.
 4. Cadastre a origem `http://localhost:3000` e o callback `http://localhost:3000/callback` durante desenvolvimento.
