@@ -35,11 +35,11 @@ test('preserva listas, negrito, multiplicação e marcadores anteriores',()=>{
 import {readFileSync} from 'node:fs'
 
 test('módulos do editor permanecem publicados como assets do navegador',()=>{
- const ignored=readFileSync(new URL('./.assetsignore',import.meta.url),'utf8').split(/\\r?\\n/).map(line=>line.trim())
+ const ignored=readFileSync(new URL('./.assetsignore',import.meta.url),'utf8').split(String.fromCharCode(10)).map(line=>line.trim())
  for(const file of ['model.js','detect.js']) assert.equal(ignored.includes(file),false,file+' não pode ser ignorado: o app.js importa esse módulo no navegador')
  const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
  const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
- assert.match(html,/src="\\/app\\.js/)
+ assert.ok(html.includes('src="/app.js'))
  for(const file of ['./model.js','./detect.js']) assert.ok(app.includes(file),'app.js deve importar '+file)
 })
 
