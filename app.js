@@ -53,7 +53,7 @@ function mode(code){
  $('inputs').hidden=code;$('code').hidden=!code
  $('edit').classList.toggle('on',!code);$('source').classList.toggle('on',code)
 }
-let raw='',originalId='',dirty=false
+let raw='',id='',originalId='',dirty=false
 function scan(){
  raw=t.value;originalId=id;dirty=false
  const {template,edits}=detect(raw);t.value=template
