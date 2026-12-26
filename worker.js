@@ -111,8 +111,9 @@ async function release(env, userId, action) {
 }
 async function left(env, userId) {
   const response = await supabase(env, 'rpc/current_ai_actions', { method: 'POST', body: JSON.stringify({ p_user_id: userId }) });
-  if (!response.ok) throw new Error('Não foi possível consultar seu limite diário.');
-  return Number(await response.text());
+  const body = await response.text();
+  if (!response.ok) throw new Error('Supabase RPC current_ai_actions (' + response.status + '): ' + body.slice(0, 300));
+  return Number(body);
 }
 async function aiGenerate(env, body, keys) {
   const rules = {
@@ -282,8 +283,13 @@ export default {
       }
       fail('Rota inválida.', 404);
     } catch (error) {
+      const detail = String(error?.message || 'Erro desconhecido').slice(0, 500);
+      console.error('Splinter Worker request failed', { path, status: error?.status || null, detail });
       if (path === '/callback') return Response.redirect(origin + '/?erro=login', 302);
-      return json({ error: error.status ? error.message : 'Falha de comunicação ou processamento. Tente novamente.' }, error.status || 502);
+      const diagnostic = detail.startsWith('Supabase (') || detail.startsWith('Supabase RPC ')
+        ? detail
+        : 'Falha de comunicação ou processamento. Consulte os logs do Worker.';
+      return json({ error: diagnostic }, error.status || 502);
     }
   }
 };
