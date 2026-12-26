@@ -75,7 +75,18 @@ form.addEventListener('submit', async event => {
   }
 });
 
-fetch('/me', { cache: 'no-store' })
+fetch('/me', { cache: 'no-store', credentials: 'same-origin' })
   .then(response => response.json())
-  .then(data => { if (data.email) location.replace('/editor'); })
+  .then(data => {
+    if (!data.email) return;
+    message.textContent = 'Você já está conectado. ';
+    message.className = 'form-message notice';
+    const link = document.createElement('a');
+    link.href = '/editor';
+    link.textContent = 'Abrir editor';
+    link.style.color = 'inherit';
+    link.style.fontWeight = '800';
+    link.style.textDecoration = 'underline';
+    message.append(link);
+  })
   .catch(() => {});
