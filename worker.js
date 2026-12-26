@@ -143,6 +143,7 @@ export default {
     const secure = url.protocol === 'https:';
     if (path === '/health') return json({ ok: true });
     if (request.method === 'GET' && path === '/editor') return Response.redirect(origin + '/editor.html', 302);
+    if (request.method === 'GET' && path === '/editor.html' && !session?.user_id) return Response.redirect(origin + '/?login=required', 302);
     if (request.method === 'GET' && !['/login', '/callback', '/me', '/picker'].includes(path)) {
       if (env.ASSETS) return env.ASSETS.fetch(request);
       return json({ error: 'Asset não encontrado.' }, 404);
