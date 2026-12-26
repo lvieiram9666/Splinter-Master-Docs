@@ -21,7 +21,10 @@
       "/open",
       "/health",
       "/editor",
-      "/editor.html"
+      "/editor.html",
+      "/entrar",
+      "/email/register",
+      "/email/login"
     ],
     "not_found_handling": "404-page"
   }
