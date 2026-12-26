@@ -531,3 +531,139 @@ footer {
 
 .account .logout-link { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 40px; padding: 0 17px; border: 1px solid #dedfea; border-radius: 9px; background: #fff; color: #a23f50; font-size: 13px; font-weight: 700; }
 .account .logout-link:hover { border-color: #e8b9c1; background: #fff8f9; color: #922f40; }
+
+
+/* Nomenclatura do documento */
+.generated-name input {
+  background: #f5f3fb !important;
+  border-color: #d8d0ee !important;
+  color: #4d3d7b !important;
+  font-weight: 700;
+}
+.nomenclature-entry {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.nomenclature-entry strong { display: block; font: 800 15px Manrope, sans-serif; }
+.nomenclature-entry p, .nomenclature-heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.nomenclature-entry button, .nomenclature-heading button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #cfc5e8;
+  border-radius: 9px;
+  background: #f8f6fd;
+  color: #6149a3;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.nomenclature-entry button:hover, .nomenclature-heading button:hover {
+  border-color: var(--purple);
+  background: #f1edfb;
+}
+.nomenclature-panel {
+  margin: -2px 0 20px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 22px #20224a08;
+}
+.nomenclature-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+.nomenclature-heading h2 { margin: 0; font: 800 18px/1.3 Manrope, sans-serif; }
+.nomenclature-empty {
+  margin: 0;
+  padding: 19px;
+  border: 1px dashed #d9d5e5;
+  border-radius: 10px;
+  color: #777d90;
+  font-size: 14px;
+  text-align: center;
+}
+.nomenclature-parts { display: grid; gap: 13px; }
+.nomenclature-part {
+  padding: 17px;
+  border: 1px solid #e5e3ed;
+  border-radius: 11px;
+  background: #fcfbff;
+}
+.nomenclature-part-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.nomenclature-part-heading strong { font: 800 14px Manrope, sans-serif; }
+.nomenclature-part label {
+  display: grid;
+  gap: 6px;
+  max-width: 620px;
+  color: #555b70;
+  font-size: 13px;
+  font-weight: 700;
+}
+.nomenclature-part input {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  padding: 0 12px;
+  border: 1px solid #e0e3ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #33364b;
+  font-size: 14px;
+}
+.nomenclature-elements { display: grid; gap: 8px; margin-top: 10px; }
+.nomenclature-element { display: flex; gap: 8px; align-items: center; }
+.nomenclature-remove {
+  min-height: 37px;
+  padding: 0 11px;
+  border: 1px solid #e5dfe1;
+  border-radius: 8px;
+  background: #fff;
+  color: #98606b;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.nomenclature-remove:hover { border-color: #d7aeb7; background: #fff8f9; }
+.nomenclature-add-element {
+  min-height: 36px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px dashed #c8bfdf;
+  border-radius: 8px;
+  background: transparent;
+  color: #624da0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.nomenclature-add-element:hover { background: #f5f2fc; }
+@media (max-width: 760px) {
+  .nomenclature-entry, .nomenclature-heading { align-items: stretch; flex-direction: column; }
+  .nomenclature-entry button, .nomenclature-heading button { width: 100%; }
+  .nomenclature-panel { padding: 16px; }
+  .nomenclature-part { padding: 13px; }
+}
+@media (max-width: 460px) {
+  .nomenclature-element { align-items: stretch; flex-direction: column; }
+  .nomenclature-element button { align-self: flex-end; }
+}
