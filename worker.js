@@ -411,7 +411,7 @@ export default {
       const detail = String(error?.message || 'Erro desconhecido').slice(0, 500);
       console.error('Splinter Worker request failed', { path, status: error?.status || null, detail });
       if (path === '/callback') return Response.redirect(origin + '/?erro=login', 302);
-      const diagnostic = detail.startsWith('Supabase (') || detail.startsWith('Supabase RPC ') || detail.startsWith('Supabase Auth (')
+      const diagnostic = error?.status || detail.startsWith('Supabase (') || detail.startsWith('Supabase RPC ') || detail.startsWith('Supabase Auth (')
         ? detail
         : 'Falha de comunicação ou processamento. Consulte os logs do Worker.';
       return json({ error: diagnostic }, error.status || 502);
