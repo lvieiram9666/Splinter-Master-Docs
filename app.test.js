@@ -19,7 +19,6 @@ test('duas reservas simultâneas e isolamento por usuário',async()=>{
  assert.equal(q.left('b'),2)
 })
 import {detect} from './detect.js'
-import {plan,extract} from './drive.js'
 import {models} from './model.js'
 test('asteriscos distintos e campos nomeados',()=>{
  assert.equal(detect('Nome: * Data: *\n*Cargo*\n*Autor\nNome: *').template,'Nome: {{Nome}} Data: {{Data}}\n{{Cargo}}\n{{Autor}}\nNome: {{Nome 2}}')
@@ -33,17 +32,6 @@ test('sem asteriscos e com dados existentes',()=>{
 test('preserva listas, negrito, multiplicação e marcadores anteriores',()=>{
  for(const m of [...Object.values(models),'* item\n**negrito**\n2 * 3\n{{nome}}'])assert.equal(detect(m).template,m)
 })
-test('Google Docs em tabela, índice UTF-16, repetições e ordem inversa',()=>{
- const doc={body:{content:[{table:{tableRows:[{tableCells:[{content:[{paragraph:{elements:[{textRun:{content:'Nome: *\n'},startIndex:5}]}}]}]}]}},{paragraph:{elements:[{startIndex:18,textRun:{content:'📎 Data: *\n'}}]}}]}}
- const {text}=extract(doc)
- const {template}=detect(text)
- const r=plan(doc,template,{Nome:'Maria',Data:'Hoje'})
- assert.equal(r[0].deleteContentRange.range.startIndex,27)
- assert.equal(r[1].insertText.text,'Hoje')
- assert.equal(r[2].deleteContentRange.range.startIndex,11)
- assert.throws(()=>plan(doc,'outro',{}))
-})
-
 import worker from './worker.js'
 test('editor and login routes never redirect in a browser without a session',async()=>{
  const served=[]
@@ -108,4 +96,19 @@ test('logout by browser navigation expires the cookie and returns to login',asyn
  }finally{
   globalThis.fetch=originalFetch
  }
+})
+
+
+test('legacy Google login routes return to email login without a Supabase lookup',async()=>{
+ const originalFetch=globalThis.fetch
+ let calls=0
+ globalThis.fetch=async()=>{calls++;throw Error('unexpected database request')}
+ try{
+  for(const path of ['/login','/callback']){
+   const response=await worker.fetch(new Request('https://splinter.example'+path),{})
+   assert.equal(response.status,302)
+   assert.equal(response.headers.get('location'),'https://splinter.example/entrar')
+  }
+  assert.equal(calls,0)
+ }finally{globalThis.fetch=originalFetch}
 })
