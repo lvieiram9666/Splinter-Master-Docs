@@ -40,6 +40,7 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
  const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
  assert.ok(html.includes('src="/app.js'))
+ assert.ok(html.includes('id="login" class="logout-link" href="/logout">Sair</a>'))
  for(const file of ['./model.js','./detect.js']) assert.ok(app.includes(file),'app.js deve importar '+file)
 })
 
