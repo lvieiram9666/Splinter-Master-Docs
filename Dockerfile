@@ -1,6 +1,6 @@
 FROM node:24-alpine
 WORKDIR /app
-COPY index.html app.js detect.js model.js style.css logo.svg ./
+COPY index.html editor.html app.js landing.js detect.js model.js style.css editor.css logo.svg ./
 COPY drive.js server.js quota.js package.json ./
 RUN mkdir /data && chown node:node /data
 USER node
