@@ -533,3 +533,10 @@ footer {
   .paper { font: 12pt/1.5 Georgia, serif !important; }
   @page { size: A4; margin: 24mm; }
 }
+
+/* Conta mais clara no cabeçalho. */
+.account span { max-width: min(46vw, 520px); padding: 8px 12px; border: 1px solid #e8e6f0; border-radius: 10px; background: #faf9fd; color: #4f5062; font-size: 13px; font-weight: 600; }
+.account button { min-width: 76px; color: #a23f50; }
+.account button:hover { border-color: #e8b9c1; background: #fff8f9; color: #922f40; }
+@media (max-width: 760px) { .account span { max-width: 42vw; font-size: 11px; } }
+@media (max-width: 460px) { .account span { display: block; max-width: 38vw; padding: 6px 8px; font-size: 10px; } }
