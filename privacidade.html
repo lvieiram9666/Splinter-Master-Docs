@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f2ed">
-  <meta name="description" content="Política de Privacidade do Splinter Master Docs. Saiba como dados de conta, arquivos e informações do Google são acessados e processados.">
+  <meta name="description" content="Política de Privacidade do Splinter Master Docs. Saiba como dados de conta e arquivos são tratados e processados.">
   <title>Política de Privacidade — Splinter Master Docs</title>
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
@@ -53,33 +53,25 @@
       </ul>
 
       <h2>3. Como usamos as informações</h2>
-      <p>Utilizamos essas informações para criar e autenticar sua conta, manter sua sessão, permitir a seleção e edição de documentos, executar transcrições e preenchimentos solicitados por você, salvar documentos no Google Drive, aplicar limites de uso, proteger a aplicação contra abuso e prestar suporte.</p>
+      <p>Utilizamos essas informações para criar e autenticar sua conta, manter sua sessão, permitir a seleção e edição de documentos, executar transcrições e preenchimentos solicitados por você, exportar documentos para o computador, aplicar limites de uso, proteger a aplicação contra abuso e prestar suporte.</p>
       <p>O conteúdo de documentos, anotações e arquivos não é usado pelo Splinter Master Docs para publicidade, comercialização de dados ou criação de perfis publicitários. O serviço não vende dados pessoais.</p>
 
-      <h2>4. Uso de dados das APIs do Google</h2>
-      <p>Quando você escolhe entrar com o Google ou conectar o Drive, a aplicação solicita autenticação básica e a permissão necessária para trabalhar com arquivos selecionados ou criados pelo próprio aplicativo. O acesso ao Drive é limitado ao escopo <code>drive.file</code>; a aplicação não solicita acesso geral a todos os arquivos da sua conta.</p>
-      <p>As informações recebidas do Google são usadas para autenticar você, identificar sua conta e executar as ações de documento que você solicita, como abrir um modelo selecionado e criar ou atualizar um documento no Drive. Os tokens de acesso e renovação do Google são criptografados antes de serem armazenados nas sessões do serviço.</p>
-      <p>Quando você aciona um recurso de IA usando um modelo do Google Drive, o conteúdo necessário desse modelo pode ser enviado à OpenAI para processar a solicitação e devolver o resultado. Essa transferência ocorre para fornecer a funcionalidade solicitada pelo usuário; o Splinter Master Docs não usa dados recebidos das APIs do Google para treinar, ajustar ou melhorar modelos de inteligência artificial.</p>
-      <div class="legal-callout">
-        <p>O uso das informações recebidas das APIs do Google segue a <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de Dados de Usuários dos Serviços de API do Google</a>, incluindo os requisitos de Uso Limitado (Limited Use).</p>
-      </div>
-
-      <h2>5. Inteligência artificial e fornecedores</h2>
+      <h2>4. Inteligência artificial e fornecedores</h2>
       <p>Quando você solicita o preenchimento inteligente, o conteúdo do modelo, os valores dos campos e as anotações relevantes são enviados à API da OpenAI para gerar sugestões. Quando você solicita a transcrição, o arquivo de áudio é enviado à API de transcrição da OpenAI. Esses dados são enviados para executar a operação solicitada e retornar o resultado à aplicação.</p>
       <p>Segundo a documentação da OpenAI para a API, os dados enviados pela API não são usados para treinar ou melhorar os modelos por padrão, salvo se o cliente optar expressamente por compartilhar esses dados. A OpenAI informa também que registros de monitoramento de abuso podem conter conteúdo das solicitações e respostas e, por padrão, ser retidos por até 30 dias, ressalvadas as exceções descritas pela própria OpenAI. Consulte os <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">controles de dados da API da OpenAI</a>.</p>
-      <p>A aplicação também utiliza Cloudflare para hospedagem e execução do serviço, Supabase para autenticação e armazenamento dos dados operacionais e Google para autenticação e funcionalidades do Drive. Esses fornecedores processam informações conforme necessário para entregar seus serviços e segundo seus próprios termos e políticas.</p>
+      <p>A aplicação também utiliza Cloudflare para hospedagem e execução do serviço, Supabase para autenticação e armazenamento dos dados operacionais. Esses fornecedores processam informações conforme necessário para entregar seus serviços e segundo seus próprios termos e políticas.</p>
 
       <h2>6. Onde os dados ficam armazenados e por quanto tempo</h2>
-      <p>Dados de perfil, identificadores de sessão, datas de expiração e contadores de uso são mantidos nos serviços de infraestrutura utilizados pelo aplicativo. Uma sessão pode permanecer válida por até 30 dias. Ao sair da conta, a sessão ativa é removida. Os tokens Google são criptografados antes do armazenamento.</p>
-      <p>O Splinter Master Docs não mantém uma biblioteca permanente de cópias dos arquivos enviados para transcrição ou das solicitações de preenchimento de IA em suas tabelas de documentos. O conteúdo é processado para atender à solicitação; fornecedores externos podem manter registros conforme suas políticas e obrigações legais. Documentos salvos no Google Drive permanecem sujeitos às configurações e políticas da sua própria conta Google.</p>
+      <p>Dados de perfil, identificadores de sessão, datas de expiração e contadores de uso são mantidos nos serviços de infraestrutura utilizados pelo aplicativo. Uma sessão pode permanecer válida por até 30 dias. Ao sair da conta, a sessão ativa é removida.</p>
+      <p>O Splinter Master Docs não mantém uma biblioteca permanente de cópias dos arquivos enviados para transcrição ou das solicitações de preenchimento de IA em suas tabelas de documentos. O conteúdo é processado para atender à solicitação; fornecedores externos podem manter registros conforme suas políticas e obrigações legais. Os arquivos exportados permanecem sob controle do usuário no dispositivo ou serviço de armazenamento escolhido.</p>
       <p>Dados de conta podem ser mantidos enquanto a conta estiver ativa e pelo período adicional necessário para cumprir obrigações legais, resolver disputas, prevenir fraude ou proteger o serviço. Registros técnicos podem ser mantidos pelo tempo necessário às finalidades de segurança e operação.</p>
 
       <h2>7. Segurança</h2>
-      <p>Adotamos medidas técnicas e administrativas compatíveis com a natureza do serviço, incluindo comunicação HTTPS, controles de acesso no backend e criptografia dos tokens Google armazenados. Nenhum sistema conectado à internet pode garantir segurança absoluta; mantenha suas credenciais protegidas e encerre sessões em dispositivos compartilhados.</p>
+      <p>Adotamos medidas técnicas e administrativas compatíveis com a natureza do serviço, incluindo comunicação HTTPS e controles de acesso no backend. Nenhum sistema conectado à internet pode garantir segurança absoluta; mantenha suas credenciais protegidas e encerre sessões em dispositivos compartilhados.</p>
 
       <h2>8. Seus direitos e solicitações</h2>
       <p>Nos termos da Lei Geral de Proteção de Dados Pessoais (LGPD), você pode solicitar confirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação de dados tratados em desconformidade, informações sobre compartilhamento e, quando aplicável, portabilidade ou revogação do consentimento. A aplicação não oferece, neste momento, um painel de autoexclusão de conta.</p>
-      <p>Para exercer seus direitos ou solicitar a exclusão da conta, use o endereço de suporte informado na tela de consentimento do Google Cloud do Splinter Master Docs. A solicitação poderá exigir confirmação da titularidade e estará sujeita a obrigações legais de retenção.</p>
+      <p>Para exercer seus direitos ou solicitar a exclusão da conta, utilize o canal de suporte divulgado pelo responsável pelo serviço. A solicitação poderá exigir confirmação da titularidade e estará sujeita a obrigações legais de retenção.</p>
 
       <h2>9. Crianças e adolescentes</h2>
       <p>O serviço não foi desenvolvido especificamente para crianças. Se o responsável identificar que dados de uma criança foram enviados sem a autorização legal necessária, poderá solicitar a análise e a exclusão pelo canal de contato indicado acima.</p>
@@ -88,7 +80,7 @@
       <p>Esta política pode ser atualizada para refletir mudanças no produto, nos fornecedores ou nas obrigações legais. A versão vigente será publicada nesta página com a data de atualização. Alterações relevantes no uso de dados serão comunicadas de forma adequada dentro do serviço.</p>
 
       <h2>11. Contato</h2>
-      <p>Para dúvidas sobre privacidade, proteção de dados ou solicitações relacionadas à sua conta, utilize o e-mail de suporte configurado para o aplicativo na plataforma Google Cloud, exibido aos usuários na experiência de consentimento OAuth.</p>
+      <p>Para dúvidas sobre privacidade, proteção de dados ou solicitações relacionadas à sua conta, utilize o canal de suporte divulgado pelo responsável pelo serviço.</p>
     </article>
 
     <footer class="legal-foot">
