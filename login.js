@@ -8,6 +8,17 @@ const message = $('formMessage');
 const submitButton = $('submitButton');
 let mode = 'login';
 
+const loginState = new URLSearchParams(location.search).get('login');
+const loginNotices = {
+  required: 'Entre na sua conta para abrir o editor.',
+  expired: 'Sua sessão expirou. Entre novamente para continuar.',
+  'session-error': 'Não foi possível validar sua sessão. Entre novamente.'
+};
+if (loginNotices[loginState]) {
+  message.textContent = loginNotices[loginState];
+  message.classList.add('notice');
+}
+
 function setMode(next) {
   mode = next;
   const registering = mode === 'register';
