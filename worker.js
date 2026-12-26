@@ -5,6 +5,7 @@ const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
 const GOOGLE_USER = 'https://openidconnect.googleapis.com/v1/userinfo';
 const DOCS = 'https://docs.googleapis.com/v1/documents/';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files/';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_LwpY0g714iQrpI5DgJgBEQ_gBTrHUE5';
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
@@ -54,6 +55,62 @@ async function dbJson(env, path, options) {
   if (!response.ok) throw new Error('Supabase (' + response.status + '): ' + body.slice(0, 400));
   return body ? JSON.parse(body) : null;
 }
+
+async function authRequest(env, path, payload, apiKey) {
+  const headers = { apikey: apiKey, 'content-type': 'application/json' };
+  if (apiKey.startsWith('eyJ')) headers.authorization = 'Bearer ' + apiKey;
+  const response = await fetch(env.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/' + path, {
+    method: 'POST', headers, body: JSON.stringify(payload)
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch {}
+  if (!response.ok) {
+    const message = data.msg || data.message || data.error_description || data.error || raw || 'Falha na autenticação.';
+    if (/already registered|already been registered|user_already_exists/i.test(String(message))) fail('Este e-mail já está cadastrado. Entre na sua conta.', 409);
+    if (/invalid login credentials/i.test(String(message))) fail('E-mail ou senha incorretos.', 401);
+    throw new Error('Supabase Auth (' + response.status + '): ' + String(message).slice(0, 300));
+  }
+  return data;
+}
+
+async function profileForEmail(env, user) {
+  if (!user?.id || !user?.email) fail('O Supabase não retornou os dados da conta.', 502);
+  const email = String(user.email).trim().toLowerCase();
+  const existing = await dbJson(env, 'profiles?email=eq.' + encodeURIComponent(email) + '&select=id,auth_user_id&limit=1');
+  if (existing?.[0]) {
+    const profile = existing[0];
+    if (profile.auth_user_id && profile.auth_user_id !== user.id) fail('Este e-mail já está associado a outra conta.', 409);
+    const updated = await dbJson(env, 'profiles?id=eq.' + encodeURIComponent(profile.id), {
+      method: 'PATCH', headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        auth_user_id: user.id,
+        full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
+        last_login_at: new Date().toISOString()
+      })
+    });
+    if (!updated?.[0]?.id) fail('Não foi possível atualizar o perfil.', 502);
+    return updated[0];
+  }
+  const created = await dbJson(env, 'profiles?on_conflict=auth_user_id', {
+    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({
+      auth_user_id: user.id,
+      email,
+      full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
+      last_login_at: new Date().toISOString()
+    })
+  });
+  if (!created?.[0]?.id) fail('Não foi possível criar o perfil da conta.', 502);
+  return created[0];
+}
+
+async function startEmailSession(env, user, cookieHeader) {
+  const profile = await profileForEmail(env, user);
+  const id = randomId();
+  await saveSession(env, id, { provider: 'email' }, Date.now() + 30 * 86400000, profile.id, user.email);
+  return json({ ok: true }, 200, { 'set-cookie': cookieHeader(id) });
+}
 async function saveSession(env, id, payload, expires, userId = null, email = null) {
   await dbJson(env, 'app_sessions?on_conflict=session_id', {
     method: 'POST',
@@ -70,6 +127,7 @@ async function deleteSession(env, id) {
   if (id) await supabase(env, 'app_sessions?session_id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
 }
 async function googleToken(env, session) {
+  if (!session?.payload?.access) fail('Conecte uma conta Google para usar o Google Drive.', 403);
   let token = await unseal(session.payload.access, env.SESSION_ENCRYPTION_KEY);
   if (Date.now() < Date.parse(session.payload.token_expires || 0) - 60000) return token;
   if (!session.payload.refresh) fail('Sua sessão Google expirou. Entre novamente.', 401);
@@ -156,6 +214,12 @@ export default {
     const sid = cookie(request);
     const cookieHeader = id => 'sid=' + id + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + (secure ? '; Secure' : '');
 
+    if (request.method === 'GET' && path === '/entrar') {
+      if (!env.ASSETS) return json({ error: 'Página de acesso indisponível.' }, 404);
+      const target = new URL('/login.html', request.url);
+      return env.ASSETS.fetch(new Request(target, { headers: request.headers }));
+    }
+
     if (request.method === 'GET' && path === '/editor.html') {
       try {
         const pageSession = await getSession(env, sid);
@@ -167,7 +231,7 @@ export default {
       }
     }
 
-    if (request.method === 'GET' && !['/login', '/callback', '/me', '/picker'].includes(path)) {
+    if (request.method === 'GET' && !['/login', '/callback', '/me', '/picker', '/email/register', '/email/login'].includes(path)) {
       if (env.ASSETS) return env.ASSETS.fetch(request);
       return json({ error: 'Asset não encontrado.' }, 404);
     }
@@ -219,17 +283,36 @@ export default {
       const active = !!session?.user_id;
       if (path === '/me' && request.method === 'GET') {
         const count = active ? await left(env, session.user_id) : null;
-        return json({ google: !!env.GOOGLE_CLIENT_ID, ai: !!env.AI_KEY, email: active ? session.email : null, left: count, picker: !!(env.GOOGLE_APP_ID && env.GOOGLE_PICKER_KEY) });
+        return json({ google: !!env.GOOGLE_CLIENT_ID, ai: !!env.AI_KEY, email: active ? session.email : null, left: count, picker: !!(env.GOOGLE_APP_ID && env.GOOGLE_PICKER_KEY && session?.payload?.access) });
       }
       if (request.method === 'POST' && request.headers.get('origin') !== origin) fail('Origem inválida.', 403);
       if (request.method !== 'POST') fail('Método não permitido.', 405);
+      if (path === '/email/register' || path === '/email/login') {
+        if ((request.headers.get('content-type') || '').split(';')[0] !== 'application/json') fail('Envie os dados em JSON.', 415);
+        const body = await request.json();
+        const email = String(body.email || '').trim().toLowerCase();
+        const password = String(body.password || '');
+        const fullName = String(body.fullName || '').trim().slice(0, 120);
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) fail('Informe um e-mail válido.');
+        if (password.length < 8 || password.length > 128) fail('A senha precisa ter entre 8 e 128 caracteres.');
+        if (path === '/email/register') {
+          await authRequest(env, 'admin/users', {
+            email, password, email_confirm: true,
+            user_metadata: fullName ? { full_name: fullName } : {}
+          }, env.SUPABASE_SERVICE_ROLE_KEY);
+        }
+        const auth = await authRequest(env, 'token?grant_type=password', { email, password }, SUPABASE_PUBLISHABLE_KEY);
+        return await startEmailSession(env, auth.user, cookieHeader);
+      }
       if (path === '/logout') {
         await deleteSession(env, sid);
         return json({}, 200, { 'set-cookie': 'sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (secure ? '; Secure' : '') });
       }
-      if (!active) fail('Entre com o Google novamente.', 401);
-      const token = await googleToken(env, session);
-      if (path === '/picker') return json({ token, key: env.GOOGLE_PICKER_KEY, app: env.GOOGLE_APP_ID });
+      if (!active) fail('Entre novamente para continuar.', 401);
+      if (path === '/picker') {
+        const token = await googleToken(env, session);
+        return json({ token, key: env.GOOGLE_PICKER_KEY, app: env.GOOGLE_APP_ID });
+      }
       if (path === '/transcribe') {
         if (!env.AI_KEY) fail('Configure AI_KEY no servidor.');
         const form = await request.formData(), file = form.get('file');
@@ -251,6 +334,7 @@ export default {
       const body = await request.json();
       if (body.id && !/^[\w-]{5,200}$/.test(body.id)) fail('Arquivo inválido.');
       if (path === '/open' && body.id) {
+        const token = await googleToken(env, session);
         const doc = await googleApi(token, DOCS + body.id);
         return json({ template: extract(doc).text, title: doc.title });
       }
@@ -266,6 +350,7 @@ export default {
         } catch (error) { await release(env, session.user_id, 'generation'); throw error; }
       }
       if (path === '/save') {
+        const token = await googleToken(env, session);
         const name = String(body.title || 'Documento').slice(0, 150);
         const text = fill(body.template, body.values);
         if (text.length > 150000) fail('Documento acima de 150 mil caracteres.');
@@ -287,7 +372,7 @@ export default {
       const detail = String(error?.message || 'Erro desconhecido').slice(0, 500);
       console.error('Splinter Worker request failed', { path, status: error?.status || null, detail });
       if (path === '/callback') return Response.redirect(origin + '/?erro=login', 302);
-      const diagnostic = detail.startsWith('Supabase (') || detail.startsWith('Supabase RPC ')
+      const diagnostic = detail.startsWith('Supabase (') || detail.startsWith('Supabase RPC ') || detail.startsWith('Supabase Auth (')
         ? detail
         : 'Falha de comunicação ou processamento. Consulte os logs do Worker.';
       return json({ error: diagnostic }, error.status || 502);
