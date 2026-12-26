@@ -266,3 +266,61 @@ h1 em,h2 em{font-style:normal;color:var(--purple)}
   .closing-section{grid-template-columns:1fr}
   .closing-logo{display:none}
 }
+
+
+/* Homepage cleanup: remove visual noise and keep supporting text readable. */
+.visual-topline{
+  height:auto;
+  min-height:42px;
+  padding:0 4px 13px;
+  color:#555d59;
+  font-size:15px;
+  font-weight:700;
+  letter-spacing:0;
+}
+.visual-topline>strong{font-size:16px}
+.visual-status{font-size:14px;letter-spacing:0}
+.visual-status i{width:8px;height:8px}
+.hero-assurances{gap:14px 22px}
+.hero-assurances span{font-size:15px}
+.hero-assurances b{font-size:15px}
+.source-card{min-height:72px;padding:12px}
+.source-card strong{font-size:15px}
+.source-card small{font-size:14px;line-height:1.4}
+.file-symbol{font-size:20px}
+.ai-status strong{font-size:15px}
+.ai-status small{font-size:14px;line-height:1.4}
+.document-sheet h2{font-size:22px}
+.document-intro{font-size:14px;line-height:1.55}
+.document-sheet h3{font-size:15px}
+.document-note{font-size:14px;line-height:1.5}
+.document-note b{font-size:13px}
+.review-stamp{font-size:13px}
+.comparison-card li{font-size:17px}
+.workflow-step p{font-size:16px;line-height:1.65}
+.preview-title{font-size:16px;letter-spacing:0}
+.preview-title strong{font-size:17px}
+.preview-title span{font-size:14px;font-weight:600;letter-spacing:0;color:#667064}
+.preview-block-heading strong{font-size:15px}
+.preview-index{font-size:14px}
+.preview-block>p{font-size:14px;line-height:1.5}
+.preview-ai strong{font-size:15px}
+.preview-ai p{font-size:14px;line-height:1.45}
+.preview-output-title{font:800 16px/1.3 'Manrope';letter-spacing:0;margin:0 0 15px;color:#4d554e}
+.trust-items strong{font-size:16px}
+.trust-items small{font-size:14px;line-height:1.55}
+.plan-card>p{font-size:16px;line-height:1.6}
+.plan-card li{font-size:15px}
+.plan-coming{font-size:14px;letter-spacing:0}
+.plan-footnote{font-size:14px;line-height:1.55}
+.site-footer>span,.site-footer>a:last-child{font-size:15px}
+
+@media(max-width:760px){
+  .visual-topline{font-size:14px}
+  .visual-topline>strong{font-size:15px}
+  .visual-status{font-size:14px}
+  .source-card strong{font-size:15px}
+  .source-card small{font-size:14px}
+  .workflow-step p{font-size:15px}
+  .trust-items small{font-size:14px}
+}
