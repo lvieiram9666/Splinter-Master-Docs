@@ -172,8 +172,9 @@ export default {
       return json({ error: 'Asset não encontrado.' }, 404);
     }
 
-    let session = await getSession(env, sid);
+    let session;
     try {
+      session = await getSession(env, sid);
       if (request.method === 'GET' && path === '/login') {
         if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return Response.redirect(origin + '/?erro=google', 302);
         const id = randomId(), state = randomId();
