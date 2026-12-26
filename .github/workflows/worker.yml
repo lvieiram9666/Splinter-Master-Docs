@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [cloudflare-worker-supabase]
+    branches: [main, cloudflare-worker-supabase]
 
 jobs:
   validate:
