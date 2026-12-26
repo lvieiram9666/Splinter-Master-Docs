@@ -254,6 +254,12 @@ export default {
     if (path === '/health') return json({ ok: true });
     if (request.method === 'GET' && path === '/editor') return Response.redirect(origin + '/editor.html', 302);
 
+    if (request.method === 'GET' && (path === '/privacidade' || path === '/termos')) {
+      if (!env.ASSETS) return json({ error: 'Página não encontrada.' }, 404);
+      const assetPath = path === '/privacidade' ? '/privacidade.html' : '/termos.html';
+      return env.ASSETS.fetch(new Request(new URL(assetPath, request.url), { headers: request.headers }));
+    }
+
     const sid = cookie(request);
     const cookieHeader = id => 'sid=' + id + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + (secure ? '; Secure' : '');
 
