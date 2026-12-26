@@ -64,7 +64,7 @@ http.createServer(async(req,res)=>{
  if(req.method==='GET'){
  const file=p==='/'?'/index.html':p
  if(assets.has(file)){
- res.setHeader('Content-Type',(file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8')
+ res.setHeader('Content-Type',(file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html')+'; charset=utf-8')
  return res.end(assets.get(file))
  }
  if(p==='/login'&&google){
