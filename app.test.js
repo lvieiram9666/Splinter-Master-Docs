@@ -43,3 +43,20 @@ test('Google Docs em tabela, índice UTF-16, repetições e ordem inversa',()=>{
  assert.equal(r[2].deleteContentRange.range.startIndex,11)
  assert.throws(()=>plan(doc,'outro',{}))
 })
+
+import worker from './worker.js'
+test('editor and login routes never redirect in a browser without a session',async()=>{
+ const served=[]
+ const env={ASSETS:{fetch:async request=>{
+  const path=new URL(request.url).pathname
+  served.push(path)
+  return new Response('asset:'+path,{status:200,headers:{'content-type':'text/html'}})
+ }}}
+ for(const path of ['/editor','/editor.html','/entrar']){
+  const response=await worker.fetch(new Request('https://splinter.example'+path),env)
+  assert.equal(response.status,200)
+  assert.equal(response.headers.get('location'),null)
+  assert.equal(await response.text(),'asset:/login.html')
+ }
+ assert.deepEqual(served,['/login.html','/login.html','/login.html'])
+})
