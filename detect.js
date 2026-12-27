@@ -26,7 +26,7 @@ export function detect(source){
    if(/\{\{[^{]+\}\}/.test(titleMatch[2]))return
    const level=Math.min(3,titleMatch[1].length)
    const original=titleMatch[2].trim()
-   add(start+line.indexOf(titleMatch[2]),titleMatch[2].length,'Título '+level+' - '+(clean(original)||'Sem título'),'','',original)
+   add(start+line.indexOf(titleMatch[2]),titleMatch[2].length,'Título '+level+' - '+(clean(original).slice(0,45)||'Sem título'),'','',original)
    return
   }
   function mark(index,len,label,pre='',post=''){
