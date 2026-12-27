@@ -483,8 +483,16 @@ function render(){
    const card=document.createElement('article');card.className='section-field-card section-level-'+section.level
    const heading=document.createElement('div');heading.className='section-field-heading'
    const level=document.createElement('span');level.className='section-field-level';level.textContent='TÍTULO '+section.level
-   const label=document.createElement('strong');label.textContent=section.label
-   heading.append(level,label)
+   if(section.titleField){
+    const titleInput=document.createElement('input');titleInput.className='section-title-input';titleInput.type='text';titleInput.maxLength=120
+    titleInput.value=values[section.titleField]=Object.hasOwn(v,section.titleField)?v[section.titleField]:section.label
+    titleInput.setAttribute('aria-label','Título da seção')
+    titleInput.oninput=()=>{values[section.titleField]=titleInput.value;v=values;preview()}
+    heading.append(level,titleInput)
+   }else{
+    const label=document.createElement('strong');label.textContent=section.label
+    heading.append(level,label)
+   }
    const input=document.createElement('textarea');input.id='field-'+section.key;input.value=values[section.key]=Object.hasOwn(v,section.key)?v[section.key]:section.initial||''
    input.rows=Math.min(10,Math.max(3,Math.ceil(input.value.length/58),input.value.split('\n').length))
    input.placeholder='Preencha o conteúdo de '+section.label+'…'
@@ -514,7 +522,11 @@ function buildStructuredTemplate(withValues=false){
  for(let index=0;index<lines.length;index++){
   const section=byHeading.get(index)
   if(!section){output.push(lines[index]);continue}
-  output.push(lines[index])
+  const headingLine=lines[index]
+  if(section.titleField){
+   const marker=headingLine.match(/^(\s*#{1,3}\s+)/)
+   output.push(marker?marker[1]+(withValues?(String(v[section.titleField]??'').trim()||section.label):'{{'+section.titleField+'}}'):headingLine)
+  }else output.push(headingLine)
   output.push(withValues?(String(v[section.key]??'').trim()||'[INFORMAR]'):'{{'+section.key+'}}')
   if(section.bodyEndLine>=index+1)index=section.bodyEndLine
  }
@@ -523,8 +535,12 @@ function buildStructuredTemplate(withValues=false){
 function scan(){
  if(structuredSections.length){
   raw=t.value;originalId=id;dirty=false
-  const previousValues={...v}
-  v=Object.fromEntries(structuredSections.map(section=>[section.key,Object.hasOwn(previousValues,section.key)?previousValues[section.key]:section.initial||'']))
+  const previousValues={...v},nextValues={}
+  structuredSections.forEach(section=>{
+   nextValues[section.key]=Object.hasOwn(previousValues,section.key)?previousValues[section.key]:section.initial||''
+   if(section.titleField)nextValues[section.titleField]=Object.hasOwn(previousValues,section.titleField)?previousValues[section.titleField]:section.label
+  })
+  v=nextValues
   if(docxTemplateState)docxTemplateState.edits=[]
   $('restore').hidden=true
   render()
@@ -568,9 +584,16 @@ $('insertHeading').onclick=()=>{
  t.value=t.value.trimEnd()+line+'\n'
  v[key]=label
  dirty=true
- if(docxTemplateState)docxInsertions.push({type:'heading',key,level,headingId:null})
+ let addedHeadingId=null
+ if(structuredSections.length){
+  const headingLineIndex=t.value.split('\n').findIndex(item=>item==='#'.repeat(level)+' {{'+key+'}}')
+  addedHeadingId='heading-'+headingLineIndex
+  const nextSectionNumber=structuredSections.reduce((max,item)=>Math.max(max,Number(String(item.key).match(/^secao_(\d+)$/)?.[1]||0)),0)+1
+  structuredSections.push({key:'secao_'+nextSectionNumber,label,level,headingLineIndex,bodyStartLine:headingLineIndex+1,bodyEndLine:headingLineIndex,initial:'',headingParagraphIndex:null,paragraphIndexes:[],titleField:key,headingId:addedHeadingId})
+ }
+ if(docxTemplateState)docxInsertions.push({type:'heading',key,level,headingId:addedHeadingId||null})
  scan();mode(false)
- if(docxTemplateState){
+ if(docxTemplateState&&!addedHeadingId){
   const inserted=docxInsertions[docxInsertions.length-1]
   inserted.headingId=templateHeadings(t.value).find(item=>item.field===key)?.id||null
  }
@@ -800,7 +823,7 @@ async function readDocxTemplate(file){
  const sections=sectionFields(template)
  let sectionHeadingCursor=-1
  const sectionHeadingRecords=sections.map(section=>{
-  const heading=paragraphRecords.find(record=>record.index>sectionHeadingCursor&&!record.inTable&&record.text.trim()===section.label.trim())||null
+  const heading=paragraphRecords.find(record=>record.index>sectionHeadingCursor&&!record.inTable&&record.text.trim().replace(/^\{\{([^{}]+)\}\}$/,'$1')===section.label.trim())||null
   if(heading)sectionHeadingCursor=heading.index
   return heading
  })
@@ -810,7 +833,7 @@ async function readDocxTemplate(file){
   const next=sectionHeadingRecords.slice(sections.indexOf(section)+1).find(Boolean)
   const bodyRecords=paragraphRecords.filter(record=>record.index>heading.index&&(!next||record.index<next.index)&&!record.inTable)
   section.headingParagraphIndex=heading.index
-  section.paragraphIndexes=bodyRecords.map(record=>record.index)
+  section.paragraphIndexes=bodyRecords.filter(record=>record.text.trim()).map(record=>record.index)
   section.initial=bodyRecords.map(record=>record.text).filter(Boolean).join('\n\n').trim()
  })
  const pgMar=elements(doc,'pgMar')[0],pgSz=elements(doc,'pgSz')[0]
