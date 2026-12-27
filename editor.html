@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f6fb">
 <title>Editor — Splinter Master Docs</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/editor.css?v=20261227-paginated-preview-1">
+<link rel="stylesheet" href="/editor.css?v=20261227-docx-elements-1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.css">
 <style id="documentPrintStyle">@page{size:A4;margin:2.5cm}</style>
 </head>
@@ -198,6 +198,38 @@
         <div id="imageList" class="image-list"></div>
         <p id="imageStatus" class="image-status" role="status">Nenhuma imagem adicionada.</p>
       </section>
+      <section id="docxElements" class="docx-elements" hidden aria-label="Inserir elementos no Word">
+        <div class="docx-elements-heading">
+          <div>
+            <h3>Elementos adicionais</h3>
+            <p>Insira imagens, tabelas abertas e quadros fechados no Word original. A largura respeita a área útil entre as margens do modelo.</p>
+          </div>
+          <div class="docx-elements-actions">
+            <button id="addOpenTable" type="button">＋ Tabela aberta</button>
+            <button id="addClosedBox" type="button">＋ Quadro fechado</button>
+          </div>
+        </div>
+        <section id="docxElementBuilder" class="docx-element-builder" hidden>
+          <strong id="docxElementTitle">Novo elemento</strong>
+          <p id="docxElementHelp">Preencha o conteúdo para inserir no documento.</p>
+          <label id="docxElementWidthLabel">Largura do quadro
+            <select id="docxElementWidth">
+              <option value="40">40% da área útil</option>
+              <option value="60">60% da área útil</option>
+              <option value="80">80% da área útil</option>
+              <option value="100" selected>Largura total disponível</option>
+            </select>
+          </label>
+          <label>Conteúdo
+            <textarea id="docxElementContent" rows="5" placeholder="Digite o conteúdo."></textarea>
+          </label>
+          <div class="docx-element-actions">
+            <button id="cancelDocxElement" type="button">Cancelar</button>
+            <button id="insertDocxElement" type="button">Inserir no documento</button>
+          </div>
+        </section>
+        <p id="docxElementStatus" class="docx-element-status" role="status">Nenhum elemento novo adicionado.</p>
+      </section>
       <section id="code" hidden>
         <p>Use Nome: *, *Nome* ou {{Nome}}. Também identificamos lacunas como _____.</p>
         <textarea id="template" rows="12"></textarea>
@@ -248,6 +280,6 @@
   </footer>
 </main>
 
-<script type="module" src="/app.js?v=20261227-paginated-preview-1"></script>
+<script type="module" src="/app.js?v=20261227-docx-elements-1"></script>
 </body>
 </html>
