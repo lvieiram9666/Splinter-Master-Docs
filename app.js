@@ -648,9 +648,14 @@ function createAutoPreviewPage(pageNumber){
  page.className='paper paper-auto-page'
  page.setAttribute('aria-label','Página '+pageNumber)
  page.style.width=pageWidth+'px'
+ page.style.maxWidth='none'
  page.style.height=pageHeight+'px'
  page.style.minHeight=pageHeight+'px'
- page.style.padding=[documentMargins.top,documentMargins.right,documentMargins.bottom,documentMargins.left].map(cmToPx).map(value=>value+'px').join(' ')
+ page.style.margin='0'
+ page.style.boxSizing='border-box'
+ const pagePadding=[documentMargins.top,documentMargins.right,documentMargins.bottom,documentMargins.left].map(cmToPx)
+ page.style.padding=pagePadding.map(value=>value+'px').join(' ')
+ ;['top','right','bottom','left'].forEach((side,index)=>page.style.setProperty('--page-padding-'+side,pagePadding[index]+'px'))
  page.style.fontFamily='"'+documentFont.replace(/["\\]/g,'')+'",sans-serif'
  const content=document.createElement('div')
  content.className='paper-auto-page-content'

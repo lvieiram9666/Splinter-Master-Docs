@@ -1394,6 +1394,7 @@ footer{display:none}
   min-height:0!important;margin:0!important;box-sizing:border-box!important;
   overflow:hidden!important;zoom:1!important;
   background:white!important;color:#111!important;box-shadow:none!important;border:0!important;
+  padding:var(--page-padding-top) var(--page-padding-right) var(--page-padding-bottom) var(--page-padding-left)!important;
   break-after:page;page-break-after:always;break-inside:avoid
  }
  #paper.paper-pages .paper-auto-page[hidden]{display:block!important}

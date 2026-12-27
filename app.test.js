@@ -697,4 +697,6 @@ test('prévia de documentos comuns calcula páginas automaticamente e permite na
  assert.ok(css.includes('.paper.paper-pages .paper-auto-page'))
  assert.ok(css.includes('#paper.paper-pages .paper-auto-page[hidden]{display:block!important}'))
  assert.ok(css.includes('break-after:page'))
+ assert.ok(app.includes("page.style.maxWidth='none'"))
+ assert.ok(css.includes('padding:var(--page-padding-top) var(--page-padding-right)'))
 })
