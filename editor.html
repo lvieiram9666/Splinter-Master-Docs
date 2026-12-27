@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f6fb">
 <title>Editor — Splinter Master Docs</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/editor.css?v=20261227-docx-elements-4">
+<link rel="stylesheet" href="/editor.css?v=20261227-element-editor-1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.css">
 <style id="documentPrintStyle">@page{size:A4;margin:2.5cm}</style>
 </head>
@@ -212,12 +212,24 @@
         <section id="docxElementBuilder" class="docx-element-builder" hidden>
           <strong id="docxElementTitle">Novo elemento</strong>
           <p id="docxElementHelp">Preencha o conteúdo para inserir no documento.</p>
-          <label id="docxElementWidthLabel">Largura do quadro
+          <label id="docxElementWidthLabel">Largura do elemento
             <select id="docxElementWidth">
               <option value="40">40% da área útil</option>
               <option value="60">60% da área útil</option>
               <option value="80">80% da área útil</option>
               <option value="100" selected>Largura total disponível</option>
+            </select>
+          </label>
+          <label>Inserir depois de
+            <select id="docxElementAnchor">
+              <option value="end">Final do documento</option>
+              <option value="start">Início do documento</option>
+            </select>
+          </label>
+          <label>Posição da página
+            <select id="docxElementPageMode">
+              <option value="flow">Continuar o fluxo do documento</option>
+              <option value="new">Começar em uma nova página</option>
             </select>
           </label>
           <label>Conteúdo
@@ -229,6 +241,7 @@
           </div>
         </section>
         <p id="docxElementStatus" class="docx-element-status" role="status">Nenhum elemento novo adicionado.</p>
+        <div id="docxElementList" class="docx-element-list"></div>
       </section>
       <section id="code" hidden>
         <p>Use Nome: *, *Nome* ou {{Nome}}. Também identificamos lacunas como _____.</p>
@@ -280,6 +293,6 @@
   </footer>
 </main>
 
-<script type="module" src="/app.js?v=20261227-docx-elements-4"></script>
+<script type="module" src="/app.js?v=20261227-element-editor-1"></script>
 </body>
 </html>
