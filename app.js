@@ -4,6 +4,7 @@ import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './no
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
 let documentImages=[]
+let docxTemplateState=null
 let documentFont='Arial'
 let documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
 let documentPage={width:11906,height:16838}
@@ -369,7 +370,7 @@ function preview(){
  appendImages('end')
  const valid=new Set(['start','end',...hs.map(h=>h.id)])
  documentImages.filter(image=>!valid.has(image.anchor)).forEach(image=>appendImagePreview(paper,image))
- $('hint').textContent='Títulos detectados automaticamente. As imagens aparecem na posição escolhida.'
+ $('hint').textContent=docxTemplateState?'Prévia simplificada do conteúdo. O DOCX exportado preserva a formatação e a estrutura do arquivo Word original.':'Títulos detectados automaticamente. As imagens aparecem na posição escolhida.'
  applyDocumentFormatting()
 }
 function render(){
@@ -393,7 +394,14 @@ let raw='',id='',originalId='',dirty=false
 function scan(){
  raw=t.value;originalId=id;dirty=false
  const previousValues={...v}
- const {template,edits,values:detectedValues={}}=detect(raw);t.value=template
+ const {template,edits,values:detectedValues={}}=detect(raw)
+ if(docxTemplateState&&raw===docxTemplateState.sourceText){
+  docxTemplateState.edits=edits.map(edit=>{
+   const paragraph=docxTemplateState.paragraphs.find(item=>item.rawStart!==null&&edit.at>=item.rawStart&&edit.at+edit.length<=item.rawEnd)
+   return paragraph?{...edit,paragraphIndex:paragraph.index,localStart:edit.at-paragraph.rawStart+(paragraph.xmlOffset||0)}:null
+  }).filter(Boolean)
+ }
+ t.value=template
  v=Object.fromEntries(fields(template).map(key=>[key,Object.hasOwn(previousValues,key)?previousValues[key]:(detectedValues[key]||'')]))
  $('restore').hidden=!edits.length
  render()
@@ -542,7 +550,8 @@ async function readLocalDocument(file){
 async function readDocxTemplate(file){
  const module=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
  const JSZip=module.default||module
- const zip=await JSZip.loadAsync(await file.arrayBuffer())
+ const fileBuffer=await file.arrayBuffer()
+ const zip=await JSZip.loadAsync(fileBuffer)
  const readXml=async path=>{
   const entry=zip.file(path)
   if(!entry)return null
@@ -586,23 +595,31 @@ async function readDocxTemplate(file){
   }
   return level>=1&&level<=3?level:0
  }
- const paragraphs=elements(doc,'p')
- const output=[]
- for(const paragraph of paragraphs){
-  const chunks=[]
+ const paragraphNodes=elements(doc,'p')
+ const paragraphRecords=[]
+ let template=''
+ for(let index=0;index<paragraphNodes.length;index++){
+  const paragraph=paragraphNodes[index],chunks=[]
   for(const node of Array.from(paragraph.getElementsByTagName('*'))){
    if(node.localName==='t')chunks.push(node.textContent||'')
-   else if(node.localName==='tab')chunks.push('\t')
-   else if(node.localName==='br'||node.localName==='cr')chunks.push('\n')
+   else if(node.localName==='tab')chunks.push('\\t')
+   else if(node.localName==='br'||node.localName==='cr')chunks.push('\\n')
   }
-  const text=chunks.join('').replace(/\s+$/,'').trim()
-  if(!text)continue
+  const sourceText=chunks.join('')
+  const text=sourceText.replace(/\\s+$/,'').trim()
   const level=headingLevel(paragraph)
-  output.push(level?'#'.repeat(level)+' '+text:text)
+  const xmlOffset=Math.max(0,sourceText.indexOf(text))
+  const record={index,text,level,xmlOffset,rawStart:null,rawEnd:null}
+  paragraphRecords.push(record)
+  if(!text)continue
+  if(template)template+='\\n\\n'
+  if(level)template+='#'.repeat(level)+' '
+  record.rawStart=template.length
+  template+=text
+  record.rawEnd=template.length
  }
- let template=output.join('\n\n')
  if(!template.trim())throw Error('O Word não contém texto que possa ser importado.')
- const headingCount=(template.match(/^#{1,3}\s/gm)||[]).length
+ let headingCount=(template.match(/^#{1,3}\\s/gm)||[]).length
  if(!headingCount){
   try{
    const mammoth=await import('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm')
@@ -618,6 +635,13 @@ async function readDocxTemplate(file){
   }catch{}
  }
  template=promotePlainTextHeadings(template)
+ let searchFrom=0
+ for(const record of paragraphRecords){
+  if(!record.text)continue
+  const found=template.indexOf(record.text,searchFrom)
+  if(found>=0){record.rawStart=found;record.rawEnd=found+record.text.length;searchFrom=record.rawEnd}
+ }
+ headingCount=(template.match(/^#{1,3}\\s/gm)||[]).length
  const pgMar=elements(doc,'pgMar')[0],pgSz=elements(doc,'pgSz')[0]
  const normalStyle=[...styleById.entries()].find(([id,style])=>/^normal$/i.test(id)||/^normal$/i.test(style.name))?.[0]
  const normalRPr=normalStyle?elements([...elements(styles,'style')].find(style=>attribute(style,'styleId')===normalStyle),'rFonts')[0]:null
@@ -636,7 +660,7 @@ async function readDocxTemplate(file){
    left:cmFromTwips(attribute(pgMar,'left'),2.54)
   }
  }
- return {text:template,layout,headingCount}
+ return {text:template,layout,headingCount,paragraphs:paragraphRecords,buffer:fileBuffer}
 }
 async function readTemplateDocument(file){
  const ext=file.name.toLowerCase().split('.').pop()
@@ -651,11 +675,14 @@ $('templateUpload').onchange=async e=>{
   if(!replace())return
   const imported=await readTemplateDocument(file)
   if(!imported.text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
+  docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[]}:null
   setDocumentLayout(imported.layout)
   load(imported.text,file.name.replace(/\.[^.]+$/,''))
   renderImageManager();preview()
   const count=templateHeadings(t.value).length
-  message('Modelo importado: '+count+' título(s) identificado(s) e transformado(s) em campo(s). Fonte e margens disponíveis foram aplicadas.')
+  message(docxTemplateState
+   ?'Modelo Word importado: '+count+' título(s) identificado(s). A exportação DOCX mantém o arquivo original e altera somente os campos.'
+   :'Modelo importado: '+count+' título(s) identificado(s). A estrutura foi extraída para edição.')
  }catch(err){message(err.message||'Falha ao ler o template.')}
  finally{$('templateUpload').value=''}
 }
@@ -767,10 +794,98 @@ $('generate').onclick=guard(async()=>{
  message('Preenchimento concluído. Confira os campos antes de salvar.')
 })
 $('undo').onclick=()=>{v=previous;render();$('undo').hidden=true;message('Geração desfeita.')}
+function replaceDocxTextRange(nodes,start,end,replacement){
+ if(!nodes.length)return
+ const lengths=nodes.map(node=>(node.textContent||'').length)
+ const total=lengths.reduce((sum,value)=>sum+value,0)
+ start=Math.max(0,Math.min(total,Number(start)||0))
+ end=Math.max(start,Math.min(total,Number(end)||0))
+ if(start===end){
+  let cursor=0
+  for(let i=0;i<nodes.length;i++){
+   const next=cursor+lengths[i]
+   if(start<next||(start===next&&i===nodes.length-1)){
+    const value=nodes[i].textContent||''
+    nodes[i].textContent=value.slice(0,start-cursor)+replacement+value.slice(start-cursor)
+    if(/^\\s|\\s$/.test(nodes[i].textContent))nodes[i].setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
+    return
+   }
+   cursor=next
+  }
+  return
+ }
+ let cursor=0,startIndex=nodes.length-1,startOffset=lengths.at(-1),endIndex=nodes.length-1,endOffset=lengths.at(-1)
+ for(let i=0;i<nodes.length;i++){
+  const next=cursor+lengths[i]
+  if(start<next){startIndex=i;startOffset=start-cursor;break}
+  cursor=next
+ }
+ cursor=0
+ for(let i=0;i<nodes.length;i++){
+  const next=cursor+lengths[i]
+  if(end<=next){endIndex=i;endOffset=end-cursor;break}
+  cursor=next
+ }
+ const first=nodes[startIndex],last=nodes[endIndex]
+ if(startIndex===endIndex){
+  const value=first.textContent||''
+  first.textContent=value.slice(0,startOffset)+replacement+value.slice(endOffset)
+  if(/^\\s|\\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
+  return
+ }
+ const firstText=first.textContent||''
+ first.textContent=firstText.slice(0,startOffset)+replacement
+ for(let i=startIndex+1;i<endIndex;i++)nodes[i].textContent=''
+ const lastText=last.textContent||''
+ last.textContent=lastText.slice(endOffset)
+ if(/^\\s|\\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
+}
+async function exportOriginalDocx(){
+ if(documentImages.length)throw Error('Para manter o modelo Word original intacto, remova as imagens extras adicionadas nesta sessão antes de exportar. As imagens que já estavam no arquivo serão preservadas.')
+ const module=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
+ const JSZip=module.default||module
+ const zip=await JSZip.loadAsync(docxTemplateState.buffer.slice(0))
+ const entry=zip.file('word/document.xml')
+ if(!entry)throw Error('O arquivo Word original não contém word/document.xml.')
+ const xml=new DOMParser().parseFromString(await entry.async('text'),'application/xml')
+ if(xml.getElementsByTagName('parsererror').length)throw Error('Não foi possível editar a estrutura XML do Word original.')
+ const paragraphNodes=Array.from(xml.getElementsByTagName('*')).filter(node=>node.localName==='p')
+ const editsByParagraph=new Map()
+ for(const edit of docxTemplateState.edits||[]){
+  if(!editsByParagraph.has(edit.paragraphIndex))editsByParagraph.set(edit.paragraphIndex,[])
+  editsByParagraph.get(edit.paragraphIndex).push(edit)
+ }
+ for(let index=0;index<paragraphNodes.length;index++){
+  const paragraph=paragraphNodes[index]
+  const nodes=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='t')
+  if(!nodes.length)continue
+  const edits=(editsByParagraph.get(index)||[]).slice().sort((a,b)=>b.localStart-a.localStart)
+  for(const edit of edits){
+   const value=String(v[edit.key]??'').trim()||'[INFORMAR]'
+   replaceDocxTextRange(nodes,edit.localStart,edit.localStart+edit.length,String(edit.prefix||'')+value+String(edit.suffix||''))
+  }
+  const current=nodes.map(node=>node.textContent||'').join('')
+  const tokens=Array.from(current.matchAll(/\\{\\{([\\p{L}][\\p{L}\\d_ -]{0,59})\\}\\}/gu))
+  for(const token of tokens.reverse()){
+   const value=String(v[token[1]]??'').trim()||'[INFORMAR]'
+   replaceDocxTextRange(nodes,token.index,token.index+token[0].length,value)
+  }
+ }
+ zip.file('word/document.xml',new XMLSerializer().serializeToString(xml))
+ const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'})
+ const url=URL.createObjectURL(blob),anchor=document.createElement('a')
+ anchor.download=safeDocumentFilename(title.value)+'.docx';anchor.href=url;anchor.click()
+ setTimeout(()=>URL.revokeObjectURL(url),1500)
+}
 $('pdf').onclick=()=>{if(dirty)scan();requireDocumentName();window.print()}
 $('docx').onclick=guard(async()=>{
  if(dirty)scan()
  requireDocumentName()
+ if(docxTemplateState){
+  await exportOriginalDocx()
+  message('Documento Word exportado a partir do arquivo original. Formatação, tabelas, imagens, cabeçalhos, rodapés e estrutura foram preservados; somente os campos identificados foram preenchidos.')
+  return
+ }
  const {Document,Packer,Paragraph,TextRun,ImageRun,HeadingLevel,AlignmentType}=await import('https://cdn.jsdelivr.net/npm/docx@9.21.0/+esm')
  const lines=t.value.split('\n'),hs=templateHeadings(t.value),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
  const children=[],contentsMarker={insertContents:true}
