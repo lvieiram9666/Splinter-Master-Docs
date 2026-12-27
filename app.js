@@ -7,6 +7,7 @@ let documentImages=[]
 let docxTemplateState=null
 let docxInsertions=[]
 let pendingDocxElementType=null
+let editingDocxInsertionId=null
 let docxPageBreaks=0
 let previewPageIndex=0
 let previewRenderVersion=0
@@ -278,6 +279,61 @@ updateNomenclatureToggle()
 function addImageOption(select,value,label){
  const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)
 }
+function populateDocxAnchorOptions(select,value='end'){
+ select.replaceChildren()
+ addImageOption(select,'start','Início do documento')
+ templateHeadings(t.value).forEach(heading=>{
+  const label=heading.field?String(v[heading.field]||heading.text):heading.text
+  addImageOption(select,heading.id,'Depois de: '+label)
+ })
+ addImageOption(select,'end','Final do documento')
+ select.value=Array.from(select.options).some(option=>option.value===value)?value:'end'
+}
+function renderDocxElementManager(){
+ const list=$('docxElementList');if(!list)return
+ list.replaceChildren()
+ const items=docxInsertions.filter(item=>item.type==='table'||item.type==='box')
+ if(!items.length){
+  const empty=document.createElement('p');empty.className='docx-element-status';empty.textContent='Nenhuma tabela ou quadro inserido ainda.'
+  list.append(empty);return
+ }
+ items.forEach((item,index)=>{
+  const card=document.createElement('article');card.className='docx-element-card'
+  const head=document.createElement('div');head.className='docx-element-card-head'
+  const name=document.createElement('strong');name.textContent=(item.type==='table'?'Tabela aberta':'Quadro fechado')+' '+(index+1)
+  const summary=document.createElement('small')
+  summary.textContent=item.type==='table'?(item.rows?.length||0)+' linhas · '+(item.rows?.[0]?.length||0)+' colunas':String(item.text||'').slice(0,90)
+  head.append(name,summary);card.append(head)
+  const controls=document.createElement('div');controls.className='docx-element-card-controls'
+  const anchorLabel=document.createElement('label');anchorLabel.textContent='Posição no documento'
+  const anchor=document.createElement('select');populateDocxAnchorOptions(anchor,item.anchor||'end')
+  anchor.onchange=()=>{item.anchor=anchor.value;preview()}
+  anchorLabel.append(anchor)
+  const pageLabel=document.createElement('label');pageLabel.textContent='Página'
+  const pageMode=document.createElement('select')
+  addImageOption(pageMode,'flow','Fluxo automático')
+  addImageOption(pageMode,'new','Iniciar em nova página')
+  pageMode.value=item.newPage?'new':'flow'
+  pageMode.onchange=()=>{item.newPage=pageMode.value==='new';preview()}
+  pageLabel.append(pageMode)
+  const widthLabel=document.createElement('label');widthLabel.textContent='Largura'
+  const width=document.createElement('select')
+  for(const option of [['40','40%'],['60','60%'],['80','80%'],['100','100% da área útil']])addImageOption(width,option[0],option[1])
+  width.value=String(item.width||100)
+  width.onchange=()=>{item.width=Number(width.value);preview()}
+  widthLabel.append(width)
+  controls.append(anchorLabel,pageLabel,widthLabel);card.append(controls)
+  const actions=document.createElement('div');actions.className='docx-element-card-actions'
+  const edit=document.createElement('button');edit.type='button';edit.textContent='Editar conteúdo'
+  edit.onclick=()=>openDocxElementBuilder(item.type,item)
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remover'
+  remove.onclick=()=>{
+   docxInsertions=docxInsertions.filter(entry=>entry.id!==item.id)
+   renderDocxElementManager();preview()
+  }
+  actions.append(edit,remove);card.append(actions);list.append(card)
+ })
+}
 function renderImageManager(){
  const list=$('imageList');if(!list)return
  list.replaceChildren()
@@ -312,6 +368,13 @@ function renderImageManager(){
   image.anchor=position.value
   position.onchange=()=>{image.anchor=position.value;preview()}
   positionLabel.append(position)
+  const pageLabel=document.createElement('label');pageLabel.textContent='Página'
+  const pageMode=document.createElement('select')
+  addImageOption(pageMode,'flow','Fluxo automático')
+  addImageOption(pageMode,'new','Iniciar em nova página')
+  pageMode.value=image.newPage?'new':'flow'
+  pageMode.onchange=()=>{image.newPage=pageMode.value==='new';preview()}
+  pageLabel.append(pageMode)
   const alignmentLabel=document.createElement('label');alignmentLabel.textContent='Alinhamento'
   const alignment=document.createElement('select')
   addImageOption(alignment,'left','Esquerda')
@@ -330,7 +393,7 @@ function renderImageManager(){
   width.value=String(image.width||70)
   width.onchange=()=>{image.width=Number(width.value);preview()}
   widthLabel.append(width)
-  controls.append(positionLabel,alignmentLabel,widthLabel)
+  controls.append(positionLabel,pageLabel,alignmentLabel,widthLabel)
   card.append(top,controls);list.append(card)
  })
 }
@@ -697,7 +760,7 @@ $('templateUpload').onchange=async e=>{
   docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[],contentWidthTwips:imported.layout?.contentWidthTwips||null}:null
   docxPageBreaks=0;previewPageIndex=0
   documentImages.forEach(image=>{if(image.url)URL.revokeObjectURL(image.url)});documentImages=[]
-  docxInsertions=[];$('docxElements').hidden=!docxTemplateState;$('docxElementBuilder').hidden=true;$('docxElementStatus').textContent='Nenhum elemento novo adicionado.'
+  docxInsertions=[];editingDocxInsertionId=null;$('docxElements').hidden=!docxTemplateState;$('docxElementBuilder').hidden=true;$('docxElementStatus').textContent='Nenhum elemento novo adicionado.';renderDocxElementManager()
   setDocumentLayout(imported.layout)
   load(imported.text,file.name.replace(/\.[^.]+$/,''))
   renderImageManager();preview()
@@ -727,26 +790,31 @@ $('imagesUpload').onchange=e=>{
  renderImageManager();preview()
  message(selected.length+' imagem(ns) adicionada(s). A prévia e o DOCX manterão a imagem dentro da área útil das margens.')
 }
-function openDocxElementBuilder(type){
+function openDocxElementBuilder(type,item=null){
  if(!docxTemplateState){message('Envie primeiro um modelo Word (.docx) para inserir tabelas ou quadros sem reconstruir o documento original.');return}
  pendingDocxElementType=type
+ editingDocxInsertionId=item?.id||null
  const table=type==='table'
- $('docxElementTitle').textContent=table?'Adicionar tabela aberta':'Adicionar quadro fechado'
+ $('docxElementTitle').textContent=(editingDocxInsertionId?'Editar ':'Adicionar ')+(table?'tabela aberta':'quadro fechado')
  $('docxElementHelp').textContent=table
-  ?'Cada linha vira uma linha da tabela. Separe colunas com | ou cole dados separados por tabulação. A tabela usa toda a largura útil e não tem linhas verticais.'
-  :'Digite o texto do quadro. Ele será inserido com borda fechada e largura limitada à área entre as margens.'
- $('docxElementWidthLabel').hidden=table
- $('docxElementContent').value=table?'Cabeçalho 1\tCabeçalho 2\nConteúdo 1\tConteúdo 2':'Digite aqui o conteúdo do quadro.'
+  ?'Cada linha vira uma linha da tabela. Separe colunas com | ou tabulação. A tabela continua automaticamente nas páginas seguintes quando necessário.'
+  :'Digite o texto do quadro. Ele pode continuar em outra página se ultrapassar o espaço disponível.'
+ $('docxElementWidthLabel').hidden=false
+ $('docxElementContent').value=item?.source||(table?(item?.rows||[['Cabeçalho 1','Cabeçalho 2'],['Conteúdo 1','Conteúdo 2']]).map(row=>row.join('\t')).join('\n'):'Digite aqui o conteúdo do quadro.')
+ $('docxElementWidth').value=String(item?.width||100)
+ populateDocxAnchorOptions($('docxElementAnchor'),item?.anchor||'end')
+ $('docxElementPageMode').value=item?.newPage?'new':'flow'
  $('docxElementBuilder').hidden=false
  $('docxElementContent').focus()
 }
 $('addOpenTable').onclick=()=>openDocxElementBuilder('table')
 $('addClosedBox').onclick=()=>openDocxElementBuilder('box')
-$('cancelDocxElement').onclick=()=>{$('docxElementBuilder').hidden=true;pendingDocxElementType=null}
+$('cancelDocxElement').onclick=()=>{$('docxElementBuilder').hidden=true;pendingDocxElementType=null;editingDocxInsertionId=null}
 $('insertDocxElement').onclick=()=>{
  if(!docxTemplateState||!pendingDocxElementType){message('Envie um modelo Word antes de inserir este elemento.');return}
  const source=$('docxElementContent').value.trim()
  if(!source){$('docxElementContent').focus();message('Digite o conteúdo do elemento.');return}
+ let item={id:editingDocxInsertionId||createNomenclatureId(),type:pendingDocxElementType,source,anchor:$('docxElementAnchor').value||'end',newPage:$('docxElementPageMode').value==='new',width:Math.max(20,Math.min(100,Number($('docxElementWidth').value)||100))}
  if(pendingDocxElementType==='table'){
   const lines=source.split(/\r?\n/).filter(line=>line.trim())
   const useTabs=lines.some(line=>line.includes('\t'))
@@ -756,16 +824,18 @@ $('insertDocxElement').onclick=()=>{
   const columns=Math.max(...rows.map(row=>row.length))
   if(rows.length>40||columns>8){message('A tabela aceita até 40 linhas e 8 colunas para preservar a legibilidade da página.');return}
   rows.forEach(row=>{while(row.length<columns)row.push('')})
-  docxInsertions.push({type:'table',rows,width:100})
-  $('docxElementStatus').textContent=docxInsertions.filter(item=>item.type==='table').length+' tabela(s) aberta(s) e '+docxInsertions.filter(item=>item.type==='box').length+' quadro(s) fechado(s) adicionados.'
- }else{
-  const width=Math.max(20,Math.min(100,Number($('docxElementWidth').value)||100))
-  docxInsertions.push({type:'box',text:source,width})
-  $('docxElementStatus').textContent=docxInsertions.filter(item=>item.type==='table').length+' tabela(s) aberta(s) e '+docxInsertions.filter(item=>item.type==='box').length+' quadro(s) fechado(s) adicionados.'
- }
- $('docxElementBuilder').hidden=true;pendingDocxElementType=null
- preview()
- message('Elemento inserido na prévia do Word. A largura foi limitada à área útil do modelo.')
+  item.rows=rows
+  item.width=Number($('docxElementWidth').value)||100
+ }else item.text=source
+ if(editingDocxInsertionId){
+  const index=docxInsertions.findIndex(entry=>entry.id===editingDocxInsertionId)
+  if(index>=0)docxInsertions[index]=item
+  else docxInsertions.push(item)
+ }else docxInsertions.push(item)
+ $('docxElementStatus').textContent=docxInsertions.filter(entry=>entry.type==='table').length+' tabela(s) aberta(s) e '+docxInsertions.filter(entry=>entry.type==='box').length+' quadro(s) fechado(s) adicionados.'
+ $('docxElementBuilder').hidden=true;pendingDocxElementType=null;editingDocxInsertionId=null
+ renderDocxElementManager();preview()
+ message('Elemento salvo. Ele pode ser editado, reposicionado ou removido; o Word cria novas páginas conforme o conteúdo ocupar o espaço disponível.')
 }
 function appendNotes(text,label){
  if(!text.trim())throw Error('Não foi encontrado texto nesse arquivo.')
