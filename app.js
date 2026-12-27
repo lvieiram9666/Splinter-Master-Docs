@@ -1,5 +1,5 @@
 import {detect} from './detect.js'
-import {fields,fill,tex} from './model.js'
+import {fields,fill,headings as templateHeadings,safeImageFilename} from './model.js'
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
@@ -210,15 +210,95 @@ $('includeToday').addEventListener('change',updateDocumentName)
 $('nomenclaturePanel').hidden=true
 renderNomenclatureBuilder()
 renderNomenclatureFields()
+renderImageManager()
 updateNomenclatureToggle()
+let documentImages=[]
+function addImageOption(select,value,label){
+ const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)
+}
+function renderImageManager(){
+ const list=$('imageList');if(!list)return
+ list.replaceChildren()
+ const hs=templateHeadings(t.value)
+ $('imageStatus').textContent=documentImages.length
+  ?documentImages.length+' imagem(ns) adicionada(s). Elas ficam no dispositivo e não são enviadas à IA.'
+  :hs.length
+   ?hs.length+' título(s) detectado(s). Adicione imagens e escolha em qual seção cada uma deve aparecer.'
+   :'Nenhum título detectado ainda. Você também pode posicionar imagens no início ou no final do documento.'
+ documentImages.forEach((image,index)=>{
+  const card=document.createElement('article');card.className='image-item'
+  const thumbnail=document.createElement('img');thumbnail.className='image-thumbnail';thumbnail.src=image.url;thumbnail.alt=''
+  const details=document.createElement('div');details.className='image-details'
+  const name=document.createElement('strong');name.textContent=image.filename
+  const hint=document.createElement('small');hint.textContent='Imagem '+(index+1)
+  details.append(name,hint)
+  const remove=document.createElement('button');remove.type='button';remove.className='image-remove';remove.textContent='Remover'
+  remove.setAttribute('aria-label','Remover imagem '+image.filename)
+  remove.onclick=()=>{
+   URL.revokeObjectURL(image.url)
+   documentImages=documentImages.filter(item=>item.id!==image.id)
+   renderImageManager();preview()
+  }
+  const top=document.createElement('div');top.className='image-item-top';top.append(thumbnail,details,remove)
+  const controls=document.createElement('div');controls.className='image-controls'
+  const positionLabel=document.createElement('label');positionLabel.textContent='Posição no documento'
+  const position=document.createElement('select')
+  addImageOption(position,'start','Início do documento')
+  hs.forEach(h=>addImageOption(position,h.id,'Depois de: '+h.text))
+  addImageOption(position,'end','Final do documento')
+  position.value=hs.some(h=>h.id===image.anchor)||image.anchor==='start'||image.anchor==='end'?image.anchor:'end'
+  image.anchor=position.value
+  position.onchange=()=>{image.anchor=position.value;preview()}
+  positionLabel.append(position)
+  const alignmentLabel=document.createElement('label');alignmentLabel.textContent='Alinhamento'
+  const alignment=document.createElement('select')
+  addImageOption(alignment,'left','Esquerda')
+  addImageOption(alignment,'center','Centralizada')
+  addImageOption(alignment,'right','Direita')
+  alignment.value=image.alignment||'center'
+  alignment.onchange=()=>{image.alignment=alignment.value;preview()}
+  alignmentLabel.append(alignment)
+  const widthLabel=document.createElement('label');widthLabel.textContent='Largura'
+  const width=document.createElement('select')
+  addImageOption(width,'30','Pequena · 30%')
+  addImageOption(width,'50','Média · 50%')
+  addImageOption(width,'70','Grande · 70%')
+  addImageOption(width,'90','Muito grande · 90%')
+  addImageOption(width,'100','Largura total')
+  width.value=String(image.width||70)
+  width.onchange=()=>{image.width=Number(width.value);preview()}
+  widthLabel.append(width)
+  controls.append(positionLabel,alignmentLabel,widthLabel)
+  card.append(top,controls);list.append(card)
+ })
+}
+function appendImagePreview(paper,image){
+ const figure=document.createElement('figure');figure.className='paper-image align-'+(image.alignment||'center')
+ figure.style.width=Math.max(10,Math.min(100,Number(image.width)||70))+'%'
+ const img=document.createElement('img');img.src=image.url;img.alt=image.filename
+ const caption=document.createElement('figcaption');caption.textContent=image.filename
+ figure.append(img,caption);paper.append(figure)
+}
 function preview(){
  const heading=$('docHeading');if(heading)heading.textContent=title.value||'Novo documento'
  const paper=$('paper');paper.replaceChildren()
- for(const l of t.value.split('\n')){
-  const el=document.createElement(l.startsWith('# ')?'h1':l.startsWith('## ')?'h2':'div')
-  el.textContent=fill(l.replace(/^##? /,''),v)||'\u00a0';paper.append(el)
- }
- $('hint').textContent='Prévia textual do documento. Exporte o resultado quando terminar.'
+ const lines=t.value.split('\n'),hs=templateHeadings(t.value),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>appendImagePreview(paper,image))
+ appendImages('start')
+ let activeHeading=null
+ lines.forEach((line,index)=>{
+  const current=byLine.get(index)
+  if(current&&activeHeading)appendImages(activeHeading.id)
+  if(current)activeHeading=current
+  const match=line.match(/^(#{1,6})\s+(.*)$/)
+  const el=document.createElement(match?'h'+match[1].length:'div')
+  el.textContent=fill(match?match[2]:line,v)||'\u00a0';paper.append(el)
+ })
+ if(activeHeading)appendImages(activeHeading.id)
+ appendImages('end')
+ const valid=new Set(['start','end',...hs.map(h=>h.id)])
+ documentImages.filter(image=>!valid.has(image.anchor)).forEach(image=>appendImagePreview(paper,image))
+ $('hint').textContent='Títulos detectados automaticamente. As imagens aparecem na posição escolhida.'
 }
 function render(){
  $('inputs').replaceChildren()
@@ -243,8 +323,9 @@ function scan(){
  const {template,edits}=detect(raw);t.value=template
  $('restore').hidden=!edits.length
  render()
- const n=fields(template).length
- $('found').textContent=n>40?'Mais de 40 campos. Reduza o modelo antes de gerar.':edits.length===1&&edits[0].key==='Conteúdo'?'Não encontramos lacunas. Criamos um campo de conteúdo para você.':n+' campo(s) identificado(s). Revise antes de preencher.'
+ const n=fields(template).length,headingCount=templateHeadings(template).length
+ $('found').textContent=(n>40?'Mais de 40 campos. Reduza o modelo antes de gerar.':edits.length===1&&edits[0].key==='Conteúdo'?'Não encontramos lacunas. Criamos um campo de conteúdo para você.':n+' campo(s) identificado(s).')+(headingCount?' '+headingCount+' título(s) detectado(s) automaticamente.':'')
+ renderImageManager()
 }
 $('restore').onclick=()=>{t.value=raw;id=originalId;dirty=true;$('restore').hidden=true;$('found').textContent='Modelo original restaurado.';preview()}
 $('scan').onclick=()=>{if(dirty)scan();mode(false)}
@@ -257,41 +338,87 @@ function load(text,name){
 load('# {{titulo}}\n\n## Conteúdo\n{{conteudo}}','Modelo inicial')
 $('templateStatus').textContent='Modelo inicial carregado. Você pode substituí-lo por um arquivo do computador.'
 function replace(){return !Object.values(v).some(Boolean)||confirm('Substituir o template e os campos atuais?')}
-t.oninput=()=>{dirty=true;$('found').textContent='Volte aos campos para detectar alterações.';id='';$('undo').hidden=true;render()}
+t.oninput=()=>{dirty=true;$('found').textContent='Volte aos campos para detectar alterações.';id='';$('undo').hidden=true;render();renderImageManager()}
 title.addEventListener('input',preview)
 
+function promotePlainTextHeadings(source){
+ const known=/^(?:objetivo|objetivos|introdução|contexto|justificativa|metodologia|procedimento|procedimentos|materiais(?: e ferramentas)?|resultados|conclusão|conclusões|considerações finais|recomendações|evidências|decisões|encaminhamentos|participantes|pauta|anexos|referências|observações|resumo|sumário|assinaturas?)$/iu
+ const lines=String(source||'').replace(/\r\n?/g,'\n').split('\n')
+ return lines.map((line,index)=>{
+  const value=line.trim()
+  if(!value||/^#{1,6}\s+/.test(value)||value.startsWith('{{'))return line
+  const letters=value.replace(/[^\p{L}]/gu,'')
+  const uppercase=letters.length>=4&&letters===letters.toLocaleUpperCase('pt-BR')
+  const numbered=/^\d+(?:\.\d+)*[.)]?\s+[\p{Lu}]/u.test(value)
+  const previousBlank=index===0||!lines[index-1].trim()
+  const nextBlank=index===lines.length-1||!lines[index+1].trim()
+  if(known.test(value)||numbered||(previousBlank&&nextBlank&&value.length<=90&&uppercase&&!/[.!?;:]$/.test(value)))return '## '+value
+  return line
+ }).join('\n')
+}
+function htmlToTemplateText(source){
+ const parsed=new DOMParser().parseFromString(source,'text/html')
+ parsed.querySelectorAll('script,style,noscript').forEach(node=>node.remove())
+ function walk(node){
+  if(node.nodeType===3)return node.nodeValue||''
+  if(node.nodeType!==1)return ''
+  const tag=node.tagName.toLowerCase()
+  if(/^h[1-6]$/.test(tag))return '\n'+'#'.repeat(Number(tag[1]))+' '+node.textContent.trim()+'\n'
+  if(tag==='p')return '\n'+node.textContent.trim()+'\n'
+  if(tag==='li')return '\n- '+node.textContent.trim()+'\n'
+  if(tag==='tr')return '\n'+Array.from(node.children).map(cell=>cell.textContent.trim()).filter(Boolean).join(' | ')+'\n'
+  if(tag==='br')return '\n'
+  const result=Array.from(node.childNodes).map(walk).join('')
+  return ['div','section','article','ul','ol','table','tbody','thead'].includes(tag)?'\n'+result+'\n':result
+ }
+ const text=walk(parsed.body).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()
+ return promotePlainTextHeadings(text)
+}
+async function readPdfTemplate(file){
+ message('Lendo o PDF e identificando títulos pela formatação…')
+ const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs')
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs'
+ const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,pages=[]
+ for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+  const page=await pdf.getPage(pageNumber),content=await page.getTextContent(),lines=[]
+  for(const item of content.items){
+   if(!item.str?.trim())continue
+   const matrix=item.transform||[1,0,0,12,0,0],y=matrix[5]||0,x=matrix[4]||0,size=Math.abs(matrix[3])||12
+   let line=lines.find(candidate=>Math.abs(candidate.y-y)<=2)
+   if(!line){line={y,parts:[],size:0,bold:false};lines.push(line)}
+   line.parts.push({x,text:item.str});line.size=Math.max(line.size,size)
+   if(/bold|semibold|demi/i.test(String(item.fontName||'')))line.bold=true
+  }
+  lines.sort((a,b)=>b.y-a.y)
+  lines.forEach(line=>line.text=line.parts.sort((a,b)=>a.x-b.x).map(part=>part.text).join(' ').replace(/\s+/g,' ').trim())
+  pages.push(lines.filter(line=>line.text))
+ }
+ const sizes=pages.flat().map(line=>line.size).filter(size=>size>0).sort((a,b)=>a-b)
+ const median=sizes.length?sizes[Math.floor(sizes.length/2)]:12
+ const text=pages.map(lines=>lines.map(line=>{
+  const short=line.text.length<=110&&!/[.!?;:]$/.test(line.text)
+  const styledHeading=short&&(line.size>=median*1.18||(line.bold&&line.text.length<=85))
+  if(styledHeading)return (line.size>=median*1.55?'# ':'## ')+line.text
+  return line.text
+ }).join('\n')).join('\n\n')
+ return promotePlainTextHeadings(text)
+}
 async function readLocalDocument(file){
  const ext=file.name.toLowerCase().split('.').pop()
  if(ext==='docx'){
-  message('Lendo documento Word no navegador…')
+  message('Lendo o Word e reconhecendo os estilos de título…')
   const mammoth=await import('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm')
-  return (await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value
+  const styleMap=[
+   "p[style-name='Heading 1'] => h1:fresh","p[style-name='Heading 2'] => h2:fresh",
+   "p[style-name='Heading 3'] => h3:fresh","p[style-name='Título 1'] => h1:fresh",
+   "p[style-name='Título 2'] => h2:fresh","p[style-name='Título 3'] => h3:fresh"
+  ]
+  const result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()},{styleMap})
+  return htmlToTemplateText(result.value)
  }
- if(ext==='pdf'){
-  message('Extraindo texto do PDF no navegador…')
-  const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs')
-  pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs'
-  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,pages=[]
-  for(let n=1;n<=pdf.numPages;n++){
-   const page=await pdf.getPage(n),content=await page.getTextContent(),lines=[]
-   let line='',lastY=null
-   for(const item of content.items){
-    if(!item.str)continue
-    const y=item.transform?.[5]??0
-    if(lastY!==null&&Math.abs(y-lastY)>3){lines.push(line.trim());line=''}
-    line+=(line?' ':'')+item.str;lastY=y
-   }
-   if(line.trim())lines.push(line.trim())
-   pages.push(lines.join('\n'))
-  }
-  return pages.join('\n\n')
- }
- if(ext==='html'||ext==='htm'){
-  const parsed=new DOMParser().parseFromString(await file.text(),'text/html')
-  parsed.querySelectorAll('script,style,noscript').forEach(el=>el.remove())
-  return parsed.body.innerText||parsed.body.textContent||''
- }
- return file.text()
+ if(ext==='pdf')return readPdfTemplate(file)
+ if(ext==='html'||ext==='htm')return htmlToTemplateText(await file.text())
+ return promotePlainTextHeadings(await file.text())
 }
 $('templateUpload').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
@@ -303,6 +430,25 @@ $('templateUpload').onchange=async e=>{
   message('Template importado do computador. O arquivo original permanece local.')
  }catch(err){message(err.message||'Falha ao ler o template.')}
  finally{$('templateUpload').value=''}
+}
+$('imagesUpload').onchange=e=>{
+ const selected=Array.from(e.target.files||[]);e.target.value=''
+ if(!selected.length)return
+ if(documentImages.length+selected.length>12){message('Você pode adicionar até 12 imagens por documento.');return}
+ const invalid=selected.find(file=>!['image/png','image/jpeg'].includes(file.type))
+ if(invalid){message('Use imagens PNG ou JPG para compatibilidade com Word e PDF.');return}
+ const tooLarge=selected.find(file=>file.size>10*1024*1024)
+ if(tooLarge){message('Cada imagem deve ter no máximo 10 MB.');return}
+ const existing=new Set(documentImages.map(image=>image.filename.toLowerCase()))
+ selected.forEach(file=>{
+  const original=safeImageFilename(file.name),dot=original.lastIndexOf('.'),base=dot>0?original.slice(0,dot):original,extension=dot>0?original.slice(dot):'.png'
+  let filename=original,count=2
+  while(existing.has(filename.toLowerCase()))filename=base+'-'+count+++extension
+  existing.add(filename.toLowerCase())
+  documentImages.push({id:createNomenclatureId(),filename,file,url:URL.createObjectURL(file),anchor:templateHeadings(t.value).at(-1)?.id||'end',alignment:'center',width:70})
+ })
+ renderImageManager();preview()
+ message(selected.length+' imagem(ns) adicionada(s). Ajuste a posição e o alinhamento na lista.')
 }
 function appendNotes(text,label){
  if(!text.trim())throw Error('Não foi encontrado texto nesse arquivo.')
@@ -394,19 +540,59 @@ $('generate').onclick=guard(async()=>{
 })
 $('undo').onclick=()=>{v=previous;render();$('undo').hidden=true;message('Geração desfeita.')}
 $('pdf').onclick=()=>{if(dirty)scan();requireDocumentName();window.print()}
-$('saveLocal').onclick=guard(async()=>{
+$('docx').onclick=guard(async()=>{
  if(dirty)scan()
  requireDocumentName()
- const blob=new Blob([fill(t.value,v)],{type:'text/plain;charset=utf-8'}),a=document.createElement('a')
- a.download=safeDocumentFilename(title.value)+'.txt';a.href=URL.createObjectURL(blob);a.click()
- setTimeout(()=>URL.revokeObjectURL(a.href),1000);message('Arquivo de texto exportado.')
+ const {Document,Packer,Paragraph,TextRun,ImageRun,HeadingLevel,AlignmentType}=await import('https://cdn.jsdelivr.net/npm/docx@9.21.0/+esm')
+ const lines=t.value.split('\n'),hs=templateHeadings(t.value),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ const children=[],appendImages=async anchor=>{
+  for(const image of documentImages.filter(item=>item.anchor===anchor)){
+   const bitmap=await createImageBitmap(image.file)
+   const limit=560*Math.max(.1,Math.min(1,Number(image.width||70)/100))
+   const factor=Math.min(limit/bitmap.width,620/bitmap.height)
+   const width=Math.max(1,Math.round(bitmap.width*factor)),height=Math.max(1,Math.round(bitmap.height*factor))
+   bitmap.close?.()
+   const type=image.file.type==='image/png'?'png':'jpg'
+   const data=await image.file.arrayBuffer()
+   const alignment=image.alignment==='left'?AlignmentType.LEFT:image.alignment==='right'?AlignmentType.RIGHT:AlignmentType.CENTER
+   children.push(new Paragraph({children:[new ImageRun({data,type,transformation:{width,height}})],alignment,spacing:{before:160,after:220}}))
+  }
+ }
+ await appendImages('start')
+ let activeHeading=null
+ lines.forEach((line,index)=>{
+  const current=byLine.get(index)
+  if(current&&activeHeading)children.push({imageAnchor:activeHeading.id})
+  if(current)activeHeading=current
+  const heading=line.match(/^(#{1,6})\s+(.*)$/)
+  const text=fill(heading?heading[2]:line,v).trim()
+  if(!text){children.push(new Paragraph({text:'',spacing:{after:100}}));return}
+  if(heading){
+   const level=Number(heading[1].length)
+   const style=level===1?HeadingLevel.TITLE:HeadingLevel['HEADING_'+Math.min(6,level-1)]
+   children.push(new Paragraph({children:[new TextRun(text)],heading:style,spacing:{before:240,after:120,keepNext:true}}))
+  }else if(/^[-•]\s+/.test(text)){
+   children.push(new Paragraph({text:text.replace(/^[-•]\s+/,''),bullet:{indent:360},spacing:{after:80}}))
+  }else{
+   text.split('\n').forEach(paragraph=>children.push(new Paragraph({children:[new TextRun(paragraph)],spacing:{after:120,line:300}})))
+  }
+ })
+ if(activeHeading)children.push({imageAnchor:activeHeading.id})
+ children.push({imageAnchor:'end'})
+ const resolved=[]
+ for(const child of children){
+  if(child.imageAnchor){await appendImages(child.imageAnchor);continue}
+  resolved.push(child)
+ }
+ const doc=new Document({
+  title:title.value,
+  sections:[{properties:{page:{margin:{top:1440,right:1440,bottom:1440,left:1440}}},children:resolved}]
+ })
+ const blob=await Packer.toBlob(doc),url=URL.createObjectURL(blob),a=document.createElement('a')
+ a.download=safeDocumentFilename(title.value)+'.docx';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
+ message('Documento Word exportado'+(documentImages.length?' com '+documentImages.length+' imagem(ns).':'.'))
 })
-$('tex').onclick=()=>{
- if(dirty)scan()
- requireDocumentName()
- const a=document.createElement('a');a.download=safeDocumentFilename(title.value)+'.tex'
- a.href=URL.createObjectURL(new Blob([tex(t.value,v)],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-}
+$('pdf').onclick=()=>{if(dirty)scan();requireDocumentName();window.print()}
 status()
 try{
  me=await api('me',null,15000);me.loaded=true;status()
