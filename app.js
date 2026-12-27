@@ -851,7 +851,7 @@ function openDocxElementBuilder(type,item=null){
  const table=type==='table'
  $('docxElementTitle').textContent=(editingDocxInsertionId?'Editar ':'Adicionar ')+(table?'tabela aberta':'quadro fechado')
  $('docxElementHelp').textContent=table
-  ?'Cada linha vira uma linha da tabela. Separe colunas com | ou tabulação. A tabela continua automaticamente nas páginas seguintes quando necessário.'
+  ?'Edite cada célula separadamente. Adicione linhas e colunas; a tabela continua automaticamente nas páginas seguintes quando necessário.'
   :'Digite o texto do quadro. Ele pode continuar em outra página se ultrapassar o espaço disponível.'
  $('docxElementWidthLabel').hidden=false
  $('docxElementContent').value=item?.source||(table?(item?.rows||[['Cabeçalho 1','Cabeçalho 2'],['Conteúdo 1','Conteúdo 2']]).map(row=>row.join('\t')).join('\n'):'Digite aqui o conteúdo do quadro.')
@@ -868,7 +868,8 @@ function openDocxElementBuilder(type,item=null){
   $('docxElementContent').value=item?.text||'Digite aqui o conteúdo do quadro.'
  }
  $('docxElementBuilder').hidden=false
- $('docxElementContent').focus()
+ if(table)$('docxTableGrid').querySelector('input')?.focus()
+ else $('docxElementContent').focus()
 }
 $('addOpenTable').onclick=()=>openDocxElementBuilder('table')
 $('addClosedBox').onclick=()=>openDocxElementBuilder('box')
