@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {quota,day} from './quota.js'
-import {fields,fill,headings,safeImageFilename} from './model.js'
+import {fields,fill,headings,safeImageFilename,sectionFields} from './model.js'
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 test('campos repetidos, acentos e lacunas',()=>{
  assert.deepEqual(fields('{{ação}} {{ação}} {{Setor 1}}'),['ação','Setor 1'])
@@ -38,6 +38,20 @@ test('reconhece automaticamente títulos estruturados em vários níveis',()=>{
  assert.equal(detected.values['Título 3 - Resultados'],'Resultados')
  assert.equal(headings(detected.template)[2].field,'Título 3 - Resultados')
 })
+test('cria campos de preenchimento a partir de títulos e separa o conteúdo de cada seção',()=>{
+ const source='# Relatório geral\nTexto de abertura\n\n## Objetivo\nDefinir escopo.\nDescrever finalidade.\n\n### Resultados\nDados apurados.\n\n## Conclusão\n';
+ const result=sectionFields(source)
+ assert.equal(result.length,4)
+ assert.deepEqual(result.map(section=>section.label),['Relatório geral','Objetivo','Resultados','Conclusão'])
+ assert.deepEqual(result.map(section=>section.level),[1,2,3,2])
+ assert.deepEqual(result.map(section=>section.key),['secao_1','secao_2','secao_3','secao_4'])
+ assert.equal(result[0].initial,'Texto de abertura')
+ assert.equal(result[1].initial,'Definir escopo.\nDescrever finalidade.')
+ assert.equal(result[2].initial,'Dados apurados.')
+ assert.equal(result[3].initial,'')
+ assert.equal(result[3].bodyEndLine,result[3].headingLineIndex)
+})
+
 test('nome de arquivo de imagem remove caminhos e caracteres inseguros',()=>{
  assert.equal(safeImageFilename('../minha foto 01.jpg'),'minha-foto-01.jpg')
 })
