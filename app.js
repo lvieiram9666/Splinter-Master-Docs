@@ -821,11 +821,14 @@ async function readDocxTemplate(file){
   if(marker)record.level=marker[1].length
  }
  const sections=sectionFields(template)
- let sectionHeadingCursor=-1
+ const templateLines=template.split('\n'),lineOffsets=[]
+ let lineOffset=0
+ templateLines.forEach((line,index)=>{lineOffsets[index]=lineOffset;lineOffset+=line.length+1})
  const sectionHeadingRecords=sections.map(section=>{
-  const heading=paragraphRecords.find(record=>record.index>sectionHeadingCursor&&!record.inTable&&record.text.trim().replace(/^\{\{([^{}]+)\}\}$/,'$1')===section.label.trim())||null
-  if(heading)sectionHeadingCursor=heading.index
-  return heading
+  const line=templateLines[section.headingLineIndex]||''
+  const prefix=line.match(/^#{1,3}\s+/)?.[0].length||0
+  const expectedStart=(lineOffsets[section.headingLineIndex]??-1)+prefix
+  return paragraphRecords.find(record=>!record.inTable&&record.rawStart===expectedStart)||null
  })
  const mappedSections=sections.filter((section,index)=>Boolean(sectionHeadingRecords[index]))
  mappedSections.forEach((section,index)=>{
