@@ -363,3 +363,21 @@ test('o editor oferece renomear e excluir títulos e aplica remoção ao DOCX or
  assert.ok(app.includes('function currentHeadings()'))
  assert.ok(css.includes('.section-field-delete'))
 })
+
+
+test('cada campo oferece fonte própria e equações prontas editáveis',()=>{
+ const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('./editor.css',import.meta.url),'utf8')
+ assert.ok(app.includes('function createFieldTools(fieldKey'))
+ assert.ok(app.includes('const FIELD_FONT_FAMILIES='))
+ assert.ok(app.includes('const EQUATION_PRESETS='))
+ assert.ok(app.includes('Equação do 2º grau'))
+ assert.ok(app.includes('Teorema de Pitágoras'))
+ assert.ok(app.includes('Lei de Ohm'))
+ assert.ok(app.includes('insert.onclick='))
+ assert.ok(app.includes('const setParagraphFont='))
+ assert.ok(app.includes('setParagraphFont(headingParagraph,sectionFont)'))
+ assert.ok(app.includes('fieldFonts[placeholderField||activeFieldKey]'))
+ assert.ok(css.includes('.field-tools'))
+ assert.ok(css.includes('.field-equation-insert'))
+})
