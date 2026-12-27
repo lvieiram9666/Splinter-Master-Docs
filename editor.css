@@ -1248,3 +1248,12 @@ footer{display:none}
  margin:0 auto 18px!important;
  flex:0 0 auto
 }
+
+.section-field-heading{flex-wrap:wrap}
+.section-field-heading .section-title-input{flex:1 1 150px}
+.section-field-delete{
+ flex:0 0 auto;min-height:30px;padding:0 10px;border:1px solid #70443e;border-radius:5px;
+ background:#30201d;color:#e5a097;font:700 10px 'DM Sans',sans-serif;cursor:pointer
+}
+.section-field-delete:hover{border-color:#bd5045;background:#43231f;color:#fff}
+.section-fields-empty{margin:0;padding:14px;border:1px dashed #57463b;border-radius:7px;color:#b7a99d;font-size:12px;line-height:1.5}
