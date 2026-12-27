@@ -1279,3 +1279,5 @@ footer{display:none}
  .field-tools{grid-template-columns:minmax(0,1fr)}
  .field-tools .field-equation-insert{width:100%}
 }
+
+.field-tools.field-tools-font-only{grid-template-columns:minmax(125px,260px)}
