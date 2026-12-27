@@ -15,6 +15,6 @@ export function headings(t){
 }
 export function safeImageFilename(value){
  const name=String(value||'imagem.png').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-  .replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^\.+/,'').slice(0,100)
+  .replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^\.+/,'').replace(/^-+/,'').slice(0,100)
  return name||'imagem.png'
 }
