@@ -1101,7 +1101,8 @@ async function buildOriginalDocxBlob(){
   }
   const makeImageParagraph=async image=>{
    const bitmap=await createImageBitmap(image.file)
-   const maxWidthEmu=contentWidthTwips*635*Math.max(.1,Math.min(1,Number(image.width)||70)/100)
+   const imageWidthRatio=Math.max(.1,Math.min(1,(Number(image.width)||70)/100))
+   const maxWidthEmu=contentWidthTwips*635*imageWidthRatio
    const cx=Math.max(1,Math.round(maxWidthEmu))
    const cy=Math.max(1,Math.round(cx*bitmap.height/bitmap.width))
    bitmap.close?.()
