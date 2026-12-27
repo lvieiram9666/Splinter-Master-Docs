@@ -262,7 +262,8 @@ export default {
       session = await getSession(env, sid);
       const active = !!session?.user_id;
       if (path === '/me' && request.method === 'GET') {
-        return json({ ai: !!env.AI_KEY, email: active ? session.email : null, name: active ? (session.payload?.name || null) : null });
+        const remaining = active ? await left(env, session.user_id) : null;
+        return json({ ai: !!env.AI_KEY, email: active ? session.email : null, name: active ? (session.payload?.name || null) : null, left: remaining });
       }
       if (request.method === 'POST' && request.headers.get('origin') !== origin) fail('Origem inválida.', 403);
       if (request.method !== 'POST') fail('Método não permitido.', 405);

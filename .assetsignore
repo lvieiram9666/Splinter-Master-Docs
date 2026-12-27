@@ -2,6 +2,7 @@
 server.js
 worker.js
 quota.js
+supabase/
 drive.js
 app.test.js
 Dockerfile

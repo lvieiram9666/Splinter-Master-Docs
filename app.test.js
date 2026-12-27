@@ -66,12 +66,14 @@ test('virada em Brasília',()=>{
  assert.equal(day(new Date('2026-12-26T02:59:59Z')),'2026-12-25')
  assert.equal(day(new Date('2026-12-26T03:00:00Z')),'2026-12-26')
 })
-test('duas reservas simultâneas e isolamento por usuário',async()=>{
+test('dez créditos diários com reservas simultâneas e isolamento por usuário',async()=>{
  const q=quota(':memory:')
- const results=await Promise.allSettled([1,2,3].map(()=>q.use('a',async()=>true)))
- assert.equal(results[2].reason.status,429);assert.equal(q.left('a'),0)
+ const results=await Promise.allSettled(Array.from({length:11},()=>q.use('a',async()=>true)))
+ assert.equal(results.filter(result=>result.status==='fulfilled').length,10)
+ assert.equal(results[10].reason.status,429)
+ assert.equal(q.left('a'),0)
  await assert.rejects(q.use('b',async()=>{throw Error()}))
- assert.equal(q.left('b'),2)
+ assert.equal(q.left('b'),10)
 })
 import {detect} from './detect.js'
 import {models} from './model.js'
@@ -397,4 +399,43 @@ test('cada campo permite tipo, estilo e tamanho de fonte em pontos',()=>{
  assert.ok(app.includes("['i',style.italic]"))
  assert.ok(app.includes("wa(node,'val',halfPoints)"))
  assert.ok(css.includes('grid-template-columns:repeat(3,minmax(0,1fr))'))
+})
+
+
+test('dez créditos são usados no banco e exibidos no editor sem publicar a migração',()=>{
+ const migration=readFileSync(new URL('./supabase/migrations/20261227203600_daily_ai_credits_to_ten.sql',import.meta.url),'utf8')
+ const quotaSource=readFileSync(new URL('./quota.js',import.meta.url),'utf8')
+ const editor=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
+ const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
+ const ignored=readFileSync(new URL('./.assetsignore',import.meta.url),'utf8').split(String.fromCharCode(10)).map(line=>line.trim())
+ assert.match(migration,/action_count < 10/)
+ assert.match(migration,/return 10 - used/)
+ assert.match(migration,/select 10 - coalesce/i)
+ assert.match(quotaSource,/DAILY_CREDITS=10/)
+ assert.ok(editor.includes('consome 1 crédito'))
+ assert.ok(app.includes('créditos restantes hoje'))
+ assert.ok(ignored.includes('supabase/'))
+})
+
+test('endpoint /me informa os créditos restantes da conta',async()=>{
+ const originalFetch=globalThis.fetch
+ globalThis.fetch=async url=>{
+  const target=String(url)
+  if(target.includes('/rest/v1/app_sessions?')) return new Response(JSON.stringify([{
+   user_id:'00000000-0000-4000-8000-000000000001',email:'teste@example.com',payload:{name:'Teste'}
+  }]),{status:200})
+  if(target.includes('/rest/v1/rpc/current_ai_actions')) return new Response('7',{status:200})
+  throw Error('Requisição Supabase inesperada: '+target)
+ }
+ try{
+  const response=await worker.fetch(new Request('https://splinter.example/me',{
+   headers:{cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb'}
+  }),{
+   SUPABASE_URL:'https://project.supabase.co',
+   SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',
+   AI_KEY:'test'
+  })
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{ai:true,email:'teste@example.com',name:'Teste',left:7})
+ }finally{globalThis.fetch=originalFetch}
 })
