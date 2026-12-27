@@ -936,7 +936,7 @@ footer {
 .docx-element-card-actions button:last-child{color:#9a4354}
 @media(max-width:620px){.docx-element-card-controls{grid-template-columns:1fr 1fr}.docx-element-card-controls label:first-child{grid-column:1/-1}}
 /* Escala a folha inteira no painel, sem barras de rolagem. */
-.paper-frame.docx-preview-frame{display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:0;height:auto;padding:10px}
+.paper-frame.docx-preview-frame{display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:0;height:auto;padding:6px}
 #paper.docx-preview{width:100%;max-width:100%;min-height:0;overflow:hidden}
 #paper.docx-preview .docx-wrapper{display:flex!important;flex-direction:column!important;align-items:center!important;gap:10px!important;width:100%!important;padding:0!important;background:transparent!important}
 #paper.docx-preview .docx{margin:0 auto!important;flex:0 0 auto}
