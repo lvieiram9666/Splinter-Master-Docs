@@ -5,6 +5,9 @@ const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBa
 let v={},previous,me={loaded:false},busy=false
 let documentImages=[]
 let docxTemplateState=null
+let docxPageBreaks=0
+let previewPageIndex=0
+let previewRenderVersion=0
 let documentFont='Arial'
 let documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
 let documentPage={width:11906,height:16838}
@@ -350,7 +353,11 @@ function createContentsPreview(){
 }
 function preview(){
  const heading=$('docHeading');if(heading)heading.textContent=title.value||'Novo documento'
+ if(docxTemplateState){renderOriginalDocxPreview();return}
  const paper=$('paper');paper.replaceChildren()
+ $('previewPagination').hidden=true
+ $('paper').classList.remove('docx-preview')
+ $('paper').closest('.paper-frame').classList.remove('docx-preview-frame')
  const lines=t.value.split('\n'),hs=templateHeadings(t.value),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
  const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>appendImagePreview(paper,image))
  appendImages('start')
@@ -676,6 +683,7 @@ $('templateUpload').onchange=async e=>{
   const imported=await readTemplateDocument(file)
   if(!imported.text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
   docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[]}:null
+  docxPageBreaks=0;previewPageIndex=0
   setDocumentLayout(imported.layout)
   load(imported.text,file.name.replace(/\.[^.]+$/,''))
   renderImageManager();preview()
@@ -841,7 +849,7 @@ function replaceDocxTextRange(nodes,start,end,replacement){
  last.textContent=lastText.slice(endOffset)
  if(/^\s|\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
 }
-async function exportOriginalDocx(){
+async function buildOriginalDocxBlob(){
  if(documentImages.length)throw Error('Para manter o modelo Word original intacto, remova as imagens extras adicionadas nesta sessão antes de exportar. As imagens que já estavam no arquivo serão preservadas.')
  const module=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
  const JSZip=module.default||module
@@ -866,14 +874,86 @@ async function exportOriginalDocx(){
    replaceDocxTextRange(nodes,edit.localStart,edit.localStart+edit.length,String(edit.prefix||'')+value+String(edit.suffix||''))
   }
   const current=nodes.map(node=>node.textContent||'').join('')
-  const tokens=Array.from(current.matchAll(/\{\{([\p{L}][\p{L}\d_ -]{0,59})\}\}/gu))
+  const tokens=Array.from(current.matchAll(/\\{\\{([\\p{L}][\\p{L}\\d_ -]{0,59})\\}\\}/gu))
   for(const token of tokens.reverse()){
    const value=String(v[token[1]]??'').trim()||'[INFORMAR]'
    replaceDocxTextRange(nodes,token.index,token.index+token[0].length,value)
   }
  }
+ if(docxPageBreaks>0){
+  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+  const body=Array.from(xml.getElementsByTagName('*')).find(node=>node.localName==='body')
+  if(!body)throw Error('Não foi possível localizar a seção principal do Word.')
+  let section=Array.from(body.children).find(node=>node.localName==='sectPr')
+  if(!section){
+   const lastParagraph=Array.from(body.children).reverse().find(node=>node.localName==='p')
+   const pPr=lastParagraph&&Array.from(lastParagraph.children).find(node=>node.localName==='pPr')
+   section=pPr&&Array.from(pPr.children).find(node=>node.localName==='sectPr')
+   if(section){pPr.removeChild(section);body.appendChild(section)}
+  }
+  for(let i=0;i<docxPageBreaks;i++){
+   const paragraph=xml.createElementNS(ns,'w:p'),run=xml.createElementNS(ns,'w:r'),br=xml.createElementNS(ns,'w:br')
+   br.setAttributeNS(ns,'w:type','page');run.appendChild(br);paragraph.appendChild(run)
+   body.insertBefore(paragraph,section||null)
+  }
+ }
  zip.file('word/document.xml',new XMLSerializer().serializeToString(xml))
- const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'})
+ return await zip.generateAsync({type:'blob',compression:'DEFLATE'})
+}
+async function renderOriginalDocxPreview(){
+ const version=++previewRenderVersion
+ const paper=$('paper'),frame=paper.closest('.paper-frame')
+ $('previewPagination').hidden=false
+ paper.classList.add('docx-preview');frame.classList.add('docx-preview-frame')
+ paper.replaceChildren()
+ $('hint').textContent='Prévia paginada do Word original, incluindo a formatação, cabeçalhos e rodapés.'
+ try{
+  const blob=await buildOriginalDocxBlob()
+  if(version!==previewRenderVersion)return
+  const module=await import('https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.js')
+  const renderAsync=module.renderAsync||module.default?.renderAsync||module.default
+  if(typeof renderAsync!=='function')throw Error('Não foi possível iniciar a visualização do Word.')
+  await renderAsync(await blob.arrayBuffer(),paper,undefined,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true})
+  if(version!==previewRenderVersion)return
+  const pages=Array.from(paper.querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
+  const unique=[...new Set(pages)]
+  if(!unique.length)throw Error('O Word foi aberto, mas não foi possível identificar as páginas da prévia.')
+  const select=$('previewPage');select.replaceChildren()
+  unique.forEach((page,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=String(index+1);select.append(option)})
+  previewPageIndex=Math.max(0,Math.min(unique.length-1,previewPageIndex))
+  select.value=String(previewPageIndex)
+  unique.forEach((page,index)=>page.hidden=index!==previewPageIndex)
+  $('pageCount').textContent='de '+unique.length
+  $('previousPage').disabled=previewPageIndex===0
+  $('nextPage').disabled=previewPageIndex>=unique.length-1
+  $('addPage').disabled=false
+ }catch(error){
+  if(version!==previewRenderVersion)return
+  $('hint').textContent='Não foi possível renderizar a prévia completa: '+(error.message||'erro de leitura')+'. O DOCX original continua preservado na exportação.'
+  $('pageCount').textContent='Prévia indisponível'
+  $('previousPage').disabled=true;$('nextPage').disabled=true
+  $('addPage').disabled=false
+ }
+}
+function changePreviewPage(value){
+ const pages=Array.from($('paper').querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
+ if(!pages.length)return
+ previewPageIndex=Math.max(0,Math.min(pages.length-1,Number(value)||0))
+ pages.forEach((page,index)=>page.hidden=index!==previewPageIndex)
+ $('previewPage').value=String(previewPageIndex)
+ $('previousPage').disabled=previewPageIndex===0
+ $('nextPage').disabled=previewPageIndex>=pages.length-1
+}
+$('previewPage').onchange=()=>changePreviewPage($('previewPage').value)
+$('previousPage').onclick=()=>changePreviewPage(previewPageIndex-1)
+$('nextPage').onclick=()=>changePreviewPage(previewPageIndex+1)
+$('addPage').onclick=()=>{
+ if(!docxTemplateState){message('A opção de adicionar página está disponível para modelos Word importados (.docx).');return}
+ docxPageBreaks++;previewPageIndex=Number($('previewPage').value)||0
+ preview();message('Nova página adicionada ao final do documento. O cabeçalho, o rodapé e as configurações da seção original serão mantidos.')
+}
+async function exportOriginalDocx(){
+ const blob=await buildOriginalDocxBlob()
  const url=URL.createObjectURL(blob),anchor=document.createElement('a')
  anchor.download=safeDocumentFilename(title.value)+'.docx';anchor.href=url;anchor.click()
  setTimeout(()=>URL.revokeObjectURL(url),1500)
