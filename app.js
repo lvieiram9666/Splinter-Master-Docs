@@ -8,6 +8,7 @@ let docxTemplateState=null
 let docxInsertions=[]
 let pendingDocxElementType=null
 let editingDocxInsertionId=null
+let pendingTableRows=[]
 let docxPageBreaks=0
 let previewPageIndex=0
 let previewRenderVersion=0
@@ -796,6 +797,40 @@ $('imagesUpload').onchange=e=>{
  renderImageManager();preview()
  message(selected.length+' imagem(ns) adicionada(s). A prévia e o DOCX manterão a imagem dentro da área útil das margens.')
 }
+function renderDocxTableEditor(){
+ const grid=$('docxTableGrid');grid.replaceChildren()
+ const rows=pendingTableRows.length?pendingTableRows:[['']]
+ const table=document.createElement('table')
+ rows.forEach((row,rowIndex)=>{
+  const tr=document.createElement('tr')
+  row.forEach((value,columnIndex)=>{
+   const td=document.createElement('td'),input=document.createElement('input')
+   input.type='text';input.maxLength=500;input.value=String(value??'')
+   input.setAttribute('aria-label','Linha '+(rowIndex+1)+', coluna '+(columnIndex+1))
+   input.oninput=()=>{pendingTableRows[rowIndex][columnIndex]=input.value}
+   td.append(input);tr.append(td)
+  })
+  const action=document.createElement('td'),remove=document.createElement('button')
+  remove.type='button';remove.className='docx-table-remove-row';remove.textContent='×'
+  remove.disabled=rows.length===1
+  remove.setAttribute('aria-label','Remover linha '+(rowIndex+1))
+  remove.onclick=()=>{if(pendingTableRows.length>1){pendingTableRows.splice(rowIndex,1);renderDocxTableEditor()}}
+  action.append(remove);tr.append(action);table.append(tr)
+ })
+ grid.append(table)
+ $('addTableRow').disabled=pendingTableRows.length>=40
+ $('addTableColumn').disabled=Math.max(0,...pendingTableRows.map(row=>row.length))>=8
+}
+$('addTableRow').onclick=()=>{
+ if(pendingTableRows.length>=40)return
+ const columns=Math.max(1,...pendingTableRows.map(row=>row.length))
+ pendingTableRows.push(Array(columns).fill(''));renderDocxTableEditor()
+}
+$('addTableColumn').onclick=()=>{
+ const columns=Math.max(0,...pendingTableRows.map(row=>row.length))
+ if(columns>=8)return
+ pendingTableRows.forEach(row=>row.push(''));renderDocxTableEditor()
+}
 function openDocxElementBuilder(type,item=null){
  if(!docxTemplateState){message('Envie primeiro um modelo Word (.docx) para inserir tabelas ou quadros sem reconstruir o documento original.');return}
  pendingDocxElementType=type
@@ -810,6 +845,15 @@ function openDocxElementBuilder(type,item=null){
  $('docxElementWidth').value=String(item?.width||100)
  populateDocxAnchorOptions($('docxElementAnchor'),item?.anchor||'end')
  $('docxElementPageMode').value=item?.newPage?'new':'flow'
+ $('docxElementContentLabel').hidden=table
+ $('docxTableEditor').hidden=!table
+ if(table){
+  pendingTableRows=(item?.rows?.length?item.rows.map(row=>row.slice()):[['Cabeçalho 1','Cabeçalho 2'],['Conteúdo 1','Conteúdo 2']])
+  renderDocxTableEditor()
+ }else{
+  pendingTableRows=[]
+  $('docxElementContent').value=item?.text||'Digite aqui o conteúdo do quadro.'
+ }
  $('docxElementBuilder').hidden=false
  $('docxElementContent').focus()
 }
@@ -818,20 +862,18 @@ $('addClosedBox').onclick=()=>openDocxElementBuilder('box')
 $('cancelDocxElement').onclick=()=>{$('docxElementBuilder').hidden=true;pendingDocxElementType=null;editingDocxInsertionId=null}
 $('insertDocxElement').onclick=()=>{
  if(!docxTemplateState||!pendingDocxElementType){message('Envie um modelo Word antes de inserir este elemento.');return}
- const source=$('docxElementContent').value.trim()
- if(!source){$('docxElementContent').focus();message('Digite o conteúdo do elemento.');return}
+ const isTable=pendingDocxElementType==='table'
+ const source=isTable?'':$('docxElementContent').value.trim()
+ if(!isTable&&!source){$('docxElementContent').focus();message('Digite o conteúdo do quadro.');return}
  let item={id:editingDocxInsertionId||createNomenclatureId(),type:pendingDocxElementType,source,anchor:$('docxElementAnchor').value||'end',newPage:$('docxElementPageMode').value==='new',width:Math.max(20,Math.min(100,Number($('docxElementWidth').value)||100))}
- if(pendingDocxElementType==='table'){
-  const lines=source.split(/\r?\n/).filter(line=>line.trim())
-  const useTabs=lines.some(line=>line.includes('\t'))
-  const usePipes=!useTabs&&lines.some(line=>line.includes('|'))
-  if(!useTabs&&!usePipes){message('Para criar uma tabela, separe as colunas com a tecla Tab ou com |.');return}
-  const rows=lines.map(line=>(useTabs?line.split('\t'):line.split('|')).map(cell=>cell.trim()))
-  const columns=Math.max(...rows.map(row=>row.length))
-  if(rows.length>40||columns>8){message('A tabela aceita até 40 linhas e 8 colunas para preservar a legibilidade da página.');return}
+ if(isTable){
+  const rows=pendingTableRows.map(row=>row.map(cell=>String(cell??'').trim()))
+  const columns=Math.max(0,...rows.map(row=>row.length))
+  if(!rows.length||!columns||rows.length>40||columns>8){message('A tabela aceita até 40 linhas e 8 colunas.');return}
+  if(!rows.some(row=>row.some(cell=>cell))){message('Preencha pelo menos uma célula da tabela.');return}
   rows.forEach(row=>{while(row.length<columns)row.push('')})
   item.rows=rows
-  item.width=Number($('docxElementWidth').value)||100
+  item.source=rows.map(row=>row.join('|')).join('\n')
  }else item.text=source
  if(editingDocxInsertionId){
   const index=docxInsertions.findIndex(entry=>entry.id===editingDocxInsertionId)
