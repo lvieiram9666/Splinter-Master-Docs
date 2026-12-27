@@ -684,6 +684,7 @@ $('templateUpload').onchange=async e=>{
   if(!imported.text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
   docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[]}:null
   docxPageBreaks=0;previewPageIndex=0
+  documentImages.forEach(image=>{if(image.url)URL.revokeObjectURL(image.url)});documentImages=[]
   setDocumentLayout(imported.layout)
   load(imported.text,file.name.replace(/\.[^.]+$/,''))
   renderImageManager();preview()
@@ -874,7 +875,7 @@ async function buildOriginalDocxBlob(){
    replaceDocxTextRange(nodes,edit.localStart,edit.localStart+edit.length,String(edit.prefix||'')+value+String(edit.suffix||''))
   }
   const current=nodes.map(node=>node.textContent||'').join('')
-  const tokens=Array.from(current.matchAll(/\\{\\{([\\p{L}][\\p{L}\\d_ -]{0,59})\\}\\}/gu))
+  const tokens=Array.from(current.matchAll(/\{\{([\p{L}][\p{L}\d_ -]{0,59})\}\}/gu))
   for(const token of tokens.reverse()){
    const value=String(v[token[1]]??'').trim()||'[INFORMAR]'
    replaceDocxTextRange(nodes,token.index,token.index+token[0].length,value)
