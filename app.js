@@ -612,7 +612,7 @@ async function readDocxTemplate(file){
   const record={index,text,level,xmlOffset,rawStart:null,rawEnd:null}
   paragraphRecords.push(record)
   if(!text)continue
-  if(template)template+='\\n\\n'
+  if(template)template+='\n\n'
   if(level)template+='#'.repeat(level)+' '
   record.rawStart=template.length
   template+=text
@@ -688,6 +688,7 @@ $('templateUpload').onchange=async e=>{
 }
 $('imagesUpload').onchange=e=>{
  const selected=Array.from(e.target.files||[]);e.target.value=''
+ if(docxTemplateState){message('As imagens que já estão no Word original serão preservadas. A inserção de imagens novas nesse modelo ainda não está disponível.');return}
  if(!selected.length)return
  if(documentImages.length+selected.length>12){message('Você pode adicionar até 12 imagens por documento.');return}
  const invalid=selected.find(file=>!['image/png','image/jpeg'].includes(file.type))
@@ -877,7 +878,7 @@ async function exportOriginalDocx(){
  anchor.download=safeDocumentFilename(title.value)+'.docx';anchor.href=url;anchor.click()
  setTimeout(()=>URL.revokeObjectURL(url),1500)
 }
-$('pdf').onclick=()=>{if(dirty)scan();requireDocumentName();window.print()}
+$('pdf').onclick=()=>{if(dirty)scan();requireDocumentName();if(docxTemplateState){message('A prévia do editor não reproduz todos os recursos do Word. Para gerar um PDF fiel ao modelo, baixe o DOCX original preenchido e salve como PDF pelo Word ou LibreOffice.');return}window.print()}
 $('docx').onclick=guard(async()=>{
  if(dirty)scan()
  requireDocumentName()
