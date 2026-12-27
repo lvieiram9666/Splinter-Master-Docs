@@ -63,7 +63,7 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(html.includes('id="login" class="logout-link" href="/logout">Sair</a>'))
  assert.ok(html.includes('id="titleBase"')&&html.includes('required'))
  assert.ok(html.includes('id="title"')&&html.includes('readonly'))
- assert.ok(html.includes('id="includeToday"')&&html.includes('Data de hoje'))
+ assert.ok(html.includes('id="includeToday"')&&html.includes('data de hoje'))
  assert.ok(html.includes('Adicionar campo'))
  assert.equal(html.includes('Adicionar parte'),false)
  assert.equal(app.includes("number.textContent='Parte '"),false)
