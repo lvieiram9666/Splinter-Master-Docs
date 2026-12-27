@@ -151,6 +151,8 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(app.includes('Math.min(previewZoom,availableWidth/width)'))
  assert.ok(app.includes('frame.clientWidth-24'))
  assert.ok(app.includes('function changePreviewZoom(delta)'))
+ assert.ok(app.includes('let previewZoom=1.15'))
+ assert.ok(app.includes('const scale=Math.max(.25,Math.min(previewZoom,availableWidth/width))'))
  assert.ok(html.includes('id="zoomOut"')&&html.includes('id="zoomIn"')&&html.includes('id="zoomReset"'))
  assert.ok(readFileSync(new URL('./editor.css',import.meta.url),'utf8').includes('.workspace.docx-preview-workspace > .preview-panel'))
  assert.ok(readFileSync(new URL('./editor.css',import.meta.url),'utf8').includes('overflow:visible'))
