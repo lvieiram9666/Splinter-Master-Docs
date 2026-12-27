@@ -1031,6 +1031,52 @@ async function buildOriginalDocxBlob(){
   while(current?.parentNode&&current.parentNode!==body)current=current.parentNode
   return current?.parentNode===body?current:null
  }
+ const addedHeadingNodes=new Map(),afterAnchor=new Map()
+ const makePageBreakParagraph=()=>{
+  const paragraph=el(W,'w:p'),run=el(W,'w:r'),br=el(W,'w:br')
+  wa(br,'type','page');run.appendChild(br);paragraph.appendChild(run)
+  return paragraph
+ }
+ const resolveAnchorNode=anchorId=>{
+  if(!anchorId||anchorId==='start'||anchorId==='end')return null
+  if(addedHeadingNodes.has(anchorId))return topLevelNode(addedHeadingNodes.get(anchorId))
+  const heading=templateHeadings(t.value).find(item=>item.id===anchorId)
+  if(!heading)return null
+  const edit=heading.field?(docxTemplateState.edits||[]).find(item=>item.key===heading.field):null
+  let paragraph=edit?paragraphNodes[edit.paragraphIndex]:null
+  if(!paragraph){
+   const candidate=String(heading.field?(v[heading.field]||heading.text):heading.text||'').trim()
+   paragraph=paragraphNodes.find(node=>Array.from(node.getElementsByTagName('*')).filter(child=>child.localName==='t').map(child=>child.textContent||'').join('').trim()===candidate)||null
+  }
+  return paragraph?topLevelNode(paragraph):null
+ }
+ const insertPlacedNode=(item,node)=>{
+  const anchorId=item.anchor||'end'
+  let cursor=null
+  if(anchorId==='start'){
+   cursor=afterAnchor.get('start')||null
+   if(cursor)insertAfter(cursor,node)
+   else{
+    const first=Array.from(body.children).find(child=>child!==section)
+    body.insertBefore(node,first||section||null)
+   }
+   afterAnchor.set('start',node)
+  }else{
+   const anchor=resolveAnchorNode(anchorId)
+   cursor=afterAnchor.get(anchorId)||anchor
+   if(cursor){
+    if(item.newPage){const pageBreak=makePageBreakParagraph();insertAfter(cursor,pageBreak);cursor=pageBreak}
+    insertAfter(cursor,node)
+   }else{
+    if(item.newPage)insertBodyNode(makePageBreakParagraph())
+    insertBodyNode(node)
+   }
+   afterAnchor.set(anchorId,node)
+  }
+  if(item.headingId)addedHeadingNodes.set(item.headingId,node)
+  if(item.id)addedHeadingNodes.set(item.id,node)
+  return node
+ }
  const makeTextParagraph=(text,bold=false)=>{
   const paragraph=el(W,'w:p'),run=el(W,'w:r')
   if(bold){const rPr=el(W,'w:rPr'),b=el(W,'w:b');rPr.appendChild(b);run.appendChild(rPr)}
@@ -1106,6 +1152,10 @@ async function buildOriginalDocxBlob(){
   table.appendChild(grid)
   rows.forEach((row,rowIndex)=>{
    const tr=el(W,'w:tr')
+   if(!closed&&rowIndex===0){
+    const trPr=el(W,'w:trPr'),repeatHeader=el(W,'w:tblHeader')
+    wa(repeatHeader,'val','true');trPr.appendChild(repeatHeader);tr.appendChild(trPr)
+   }
    row.forEach((value,colIndex)=>{
     const cell=el(W,'w:tc'),tcPr=el(W,'w:tcPr'),cellWidth=el(W,'w:tcW')
     wa(cellWidth,'w',colIndex===columnCount-1?widthTwips-baseWidth*(columnCount-1):baseWidth);wa(cellWidth,'type','dxa');tcPr.appendChild(cellWidth)
@@ -1124,18 +1174,17 @@ async function buildOriginalDocxBlob(){
   })
   return table
  }
- const addedHeadingNodes=new Map()
  for(const item of docxInsertions){
   let node=null
   if(item.type==='heading'){
    node=makeHeadingParagraph(item)
    if(item.headingId)addedHeadingNodes.set(item.headingId,node)
   }else if(item.type==='table'){
-   node=makeTableNode(item.rows||[['']],100,false)
+   node=makeTableNode(item.rows||[['']],Number(item.width)||100,false)
   }else if(item.type==='box'){
    node=makeTableNode([[item.text||'']],Number(item.width)||100,true)
   }
-  if(node)insertBodyNode(node)
+  if(node)insertPlacedNode(item,node)
  }
  let relXml=null,relRoot=null,relationships=[],nextRel=1
  let contentXml=null,contentRoot=null
@@ -1178,8 +1227,11 @@ async function buildOriginalDocxBlob(){
    const bitmap=await createImageBitmap(image.file)
    const imageWidthRatio=Math.max(.1,Math.min(1,(Number(image.width)||70)/100))
    const maxWidthEmu=contentWidthTwips*635*imageWidthRatio
-   const cx=Math.max(1,Math.round(maxWidthEmu))
-   const cy=Math.max(1,Math.round(cx*bitmap.height/bitmap.width))
+   let cx=Math.max(1,Math.round(maxWidthEmu))
+   let cy=Math.max(1,Math.round(cx*bitmap.height/bitmap.width))
+   const contentHeightTwips=Math.max(720,(Number(documentPage.height)||16838)-Math.round((documentMargins.top+documentMargins.bottom)*567))
+   const maxHeightEmu=contentHeightTwips*635
+   if(cy>maxHeightEmu){const factor=maxHeightEmu/cy;cx=Math.max(1,Math.round(cx*factor));cy=Math.max(1,Math.round(cy*factor))}
    bitmap.close?.()
    const relationshipId=await relForImage(image)
    const paragraph=el(W,'w:p'),pPr=el(W,'w:pPr'),align=el(W,'w:jc')
@@ -1201,35 +1253,9 @@ async function buildOriginalDocxBlob(){
    graphicData.appendChild(picture);graphic.appendChild(graphicData);inline.appendChild(graphic);drawing.appendChild(inline);run.appendChild(drawing);paragraph.appendChild(run)
    return paragraph
   }
-  const afterAnchor=new Map()
-  let startAnchor=null
   for(const image of documentImages){
    const node=await makeImageParagraph(image)
-   if(image.anchor==='start'){
-    if(startAnchor)insertAfter(startAnchor,node)
-    else{
-     const first=Array.from(body.children).find(child=>child!==section)
-     body.insertBefore(node,first||section||null)
-    }
-    startAnchor=node
-    continue
-   }
-   if(image.anchor==='end'||!image.anchor){insertBodyNode(node);continue}
-   let anchor=addedHeadingNodes.get(image.anchor)||null
-   if(!anchor){
-    const heading=templateHeadings(t.value).find(item=>item.id===image.anchor)
-    const edit=heading?.field?(docxTemplateState.edits||[]).find(item=>item.key===heading.field):null
-    let paragraph=edit?paragraphNodes[edit.paragraphIndex]:null
-    if(!paragraph&&heading){
-     const candidate=String(v[heading.field]||heading.text||'').trim()
-     paragraph=paragraphNodes.find(node=>Array.from(node.getElementsByTagName('*')).filter(child=>child.localName==='t').map(child=>child.textContent||'').join('').trim()===candidate)||null
-    }
-    anchor=paragraph?topLevelNode(paragraph):null
-   }
-   const key=image.anchor
-   const cursor=afterAnchor.get(key)||anchor
-   if(cursor){insertAfter(cursor,node);afterAnchor.set(key,node)}
-   else insertBodyNode(node)
+   insertPlacedNode({anchor:image.anchor||'end',newPage:Boolean(image.newPage)},node)
   }
   zip.file('word/_rels/document.xml.rels',new XMLSerializer().serializeToString(relXml))
   zip.file('[Content_Types].xml',new XMLSerializer().serializeToString(contentXml))
