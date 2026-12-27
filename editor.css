@@ -944,3 +944,16 @@ footer {
 
 .image-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:650px){.image-controls{grid-template-columns:1fr 1fr}.image-controls label:first-child{grid-column:1/-1}}
+
+
+.docx-table-editor{display:grid;gap:9px}
+.docx-table-grid{max-width:100%;overflow-x:auto}
+.docx-table-grid table{width:100%;border-collapse:collapse;table-layout:fixed}
+.docx-table-grid td{padding:3px;border:1px solid #e5e1eb}
+.docx-table-grid td:last-child{width:32px;border:0}
+.docx-table-grid input{width:100%;min-width:92px;height:35px;padding:6px 8px;border:1px solid #e4e1eb;border-radius:6px;font-size:12px}
+.docx-table-remove-row{width:28px;height:28px;border:0;border-radius:6px;background:#f7f2f4;color:#a34a5b;font-size:18px}
+.docx-table-editor-actions{display:flex;gap:8px;flex-wrap:wrap}
+.docx-table-editor-actions button{min-height:34px;padding:0 10px;border:1px solid #ded8e9;border-radius:7px;background:#faf9fd;color:#5b478e;font-size:11px;font-weight:800}
+.image-item-actions{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.image-item-actions .image-replace{min-height:30px;padding:0 8px;border:1px solid #ded8e9;border-radius:7px;background:#faf9fd;color:#59468f;font-size:10px;font-weight:800}
