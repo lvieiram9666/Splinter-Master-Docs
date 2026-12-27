@@ -9,8 +9,10 @@ export function headings(t){
  return String(t||'').split('\n').flatMap((line,lineIndex)=>{
   const match=line.match(/^(#{1,6})\s+(.+?)\s*$/)
   if(!match)return []
-  const label=match[2].replace(/\{\{[^{}]+\}\}/g,'Título').trim()
-  return [{id:'heading-'+lineIndex,lineIndex,level:match[1].length,text:label||'Título sem nome'}]
+  const placeholder=match[2].match(/^\{\{([^{}]+)\}\}$/)
+  const field=placeholder?placeholder[1]:null
+  const label=field||match[2].replace(/\{\{[^{}]+\}\}/g,'').trim()
+  return [{id:'heading-'+lineIndex,lineIndex,level:Math.min(3,match[1].length),text:label||'Título sem nome',field}]
  })
 }
 export function safeImageFilename(value){
