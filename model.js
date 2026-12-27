@@ -24,19 +24,19 @@ export function safeImageFilename(value){
 // Converts each structured heading into a fillable section. The title remains
 // the section label; the text beneath it becomes the value to complete.
 export function sectionFields(source) {
-  const lines = String(source ?? '').replace(/\\r\\n?/g, '\\n').split('\\n');
+  const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n');
   const marks = [];
   lines.forEach((line, lineIndex) => {
-    const match = line.match(/^(#{1,6})\\s+(.+?)\\s*$/);
+    const match = line.match(/^(#{1,6})\s+(.+?)\s*$/);
     if (match) marks.push({ lineIndex, level: Math.min(3, match[1].length), label: match[2].trim() });
   });
   return marks.map((heading, index) => {
     const nextHeadingLine = marks[index + 1]?.lineIndex ?? lines.length;
     const bodyEndLine = nextHeadingLine - 1;
-    const initial = lines.slice(heading.lineIndex + 1, nextHeadingLine).join('\\n').trim();
+    const initial = lines.slice(heading.lineIndex + 1, nextHeadingLine).join('\n').trim();
     return {
       key: 'secao_' + (index + 1),
-      label: heading.label.replace(/^\\{\\{([^{}]+)\\}\\}$/, '$1'),
+      label: heading.label.replace(/^\{\{([^{}]+)\}\}$/, '$1'),
       level: heading.level,
       headingLineIndex: heading.lineIndex,
       bodyStartLine: heading.lineIndex + 1,
