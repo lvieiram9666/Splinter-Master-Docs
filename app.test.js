@@ -444,14 +444,17 @@ test('endpoint /me informa os créditos restantes da conta',async()=>{
 test('material de referência para IA fica visível junto da ação de preenchimento',()=>{
  const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
  const panel=html.indexOf('class="ai-materials-panel"')
- const button=html.indexOf('<div class="ai-bar">')
- assert.ok(panel>=0&&button>panel,'o painel de materiais deve aparecer antes do botão de preenchimento')
+ const button=html.indexOf('<div class="ai-bar">',panel)
+ const panelEnd=html.indexOf('</section>',panel)
+ assert.ok(panel>=0&&button>panel&&button<panelEnd,'o botão de preenchimento deve ficar dentro do painel de materiais')
  assert.ok(html.includes('Quer ajuda para preencher o template?'))
  assert.ok(html.includes('Anexar material de referência'))
  assert.ok(html.includes('id="notesUpload"'))
  assert.ok(html.includes('id="notes"'))
  assert.ok(html.includes('mantendo o template original'))
  assert.ok(html.includes('Organizar material e preencher'))
+ assert.ok(button<panelEnd,'a ação de IA pertence ao segundo bloco')
+ assert.ok(html.indexOf('class="privacy-disclosure"',button)<panelEnd,'a informação de privacidade também pertence ao painel')
  assert.equal(html.includes('<summary>Materiais e anotações para a IA</summary>'),false)
 })
 
@@ -482,4 +485,17 @@ test('painel de apoio da IA aparece imediatamente após importar documento model
  assert.ok(nextSection>aiStart,'configurações do documento devem vir depois do painel de IA')
  assert.ok(html.includes('aria-label="Importar documento modelo"'))
  assert.ok(html.includes('<strong>Importar documento modelo</strong>'))
+})
+
+
+test('o botão de custo de IA está aninhado no painel de anotações e anexos',()=>{
+ const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
+ const start=html.indexOf('<section class="ai-materials-panel"')
+ const end=html.indexOf('      </section>',start)
+ const panel=html.slice(start,end)
+ assert.ok(panel.includes('<div class="ai-bar">'))
+ assert.ok(panel.includes('id="generate"'))
+ assert.ok(panel.includes('Organizar material e preencher · 1 crédito'))
+ assert.ok(panel.includes('id="undo"'))
+ assert.equal(html.indexOf('<div class="ai-bar">')>end,true)
 })

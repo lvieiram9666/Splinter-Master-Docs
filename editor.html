@@ -63,6 +63,13 @@
         <textarea id="notes" rows="4" maxlength="20000" placeholder="Ex.: reunião com a equipe na segunda-feira; objetivo, decisões tomadas, responsáveis e próximos passos…"></textarea>
         <p id="notesStatus" class="source-status" role="status">Nenhum material adicionado. Anotações e anexos são opcionais.</p>
         <p class="ai-materials-hint">PDF, Word e arquivos de texto são lidos no navegador, sem crédito. Áudios e vídeos usam 1 crédito para transcrição. Organizar o material e preencher os campos usa mais 1 crédito.</p>
+        <div class="ai-bar">
+                <div><b>Preenchimento inteligente</b><small>Revise as sugestões antes de salvar o documento.</small></div>
+                <button id="generate" type="button">Organizar material e preencher · 1 crédito</button>
+                <button hidden id="undo" type="button">Desfazer</button>
+              </div>
+              <p class="privacy-disclosure">O conteúdo necessário dos arquivos e anotações é enviado à OpenAI quando você solicita o preenchimento inteligente. <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+      
       </section>
 
       <section class="settings editor-name-settings" aria-label="Nome do documento">
@@ -178,12 +185,7 @@
       </section>
 
 
-      <div class="ai-bar">
-        <div><b>Preenchimento inteligente</b><small>Revise as sugestões antes de salvar o documento.</small></div>
-        <button id="generate" type="button">Organizar material e preencher · 1 crédito</button>
-        <button hidden id="undo" type="button">Desfazer</button>
-      </div>
-      <p class="privacy-disclosure">O conteúdo necessário dos arquivos e anotações é enviado à OpenAI quando você solicita o preenchimento inteligente. <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+
     </article>
 
     <article class="panel preview-panel" id="preview">

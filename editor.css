@@ -1341,3 +1341,15 @@ footer{display:none}
  .account #quota{max-width:145px;font-size:10px}
  .account .credit-balance{font-size:10px;padding:4px 7px}
 }
+
+
+/* Keep the credit-consuming action inside its source-material panel. */
+.ai-materials-panel .ai-bar{
+ margin:4px 0 0;padding:12px 0 0;border-top:1px solid #493b33
+}
+.ai-materials-panel .ai-bar b{color:#f0e7df}
+.ai-materials-panel .ai-bar small{color:#b8aaa0}
+.ai-materials-panel .privacy-disclosure{
+ margin:0;color:#a99a8e;font-size:10px;line-height:1.5
+}
+.ai-materials-panel .privacy-disclosure a{color:#e1a197}
