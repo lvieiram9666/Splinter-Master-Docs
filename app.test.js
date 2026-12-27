@@ -304,6 +304,8 @@ test('marca BuroKratos e identidade visual ômega estão aplicadas',()=>{
  }
  assert.ok(logo.includes('Emblema original ômega'))
  assert.ok(logo.includes('warRed'))
+ assert.equal(logo.includes('M74 205 175 30'),false)
+ assert.equal(logo.includes('M77 202 173 36'),false)
  assert.ok(landingCss.includes('--purple:#a8322b'))
  assert.ok(landingCss.includes('background:#171412'))
  assert.ok(editorCss.includes('--purple:#a8322b'))
