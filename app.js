@@ -1,9 +1,10 @@
 import {detect} from './detect.js'
-import {fields,fill,headings as templateHeadings,safeImageFilename} from './model.js'
+import {fields,fill,headings as templateHeadings,safeImageFilename,sectionFields} from './model.js'
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
 let documentImages=[]
+let structuredSections=[]
 let docxTemplateState=null
 let docxInsertions=[]
 let pendingDocxElementType=null
@@ -450,8 +451,10 @@ function preview(){
  $('previewPagination').hidden=true
  $('paper').classList.remove('docx-preview')
  $('paper').closest('.paper-frame').classList.remove('docx-preview-frame')
- const lines=t.value.split('\n'),hs=templateHeadings(t.value),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
- const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>appendImagePreview(paper,image))
+ const sourceText=structuredSections.length?buildStructuredTemplate(true):t.value
+  const lines=sourceText.split('\n'),hs=templateHeadings(sourceText),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ if(structuredSections.length)hs.forEach((heading,index)=>{if(structuredSections[index])heading.id='heading-'+structuredSections[index].headingLineIndex})
+  const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>appendImagePreview(paper,image))
  appendImages('start')
  let activeHeading=null,tocInserted=false
  const contents=createContentsPreview()
@@ -475,6 +478,22 @@ function preview(){
 function render(){
  $('inputs').replaceChildren()
  const values=Object.create(null)
+ if(structuredSections.length){
+  structuredSections.forEach(section=>{
+   const card=document.createElement('article');card.className='section-field-card section-level-'+section.level
+   const heading=document.createElement('div');heading.className='section-field-heading'
+   const level=document.createElement('span');level.className='section-field-level';level.textContent='TÍTULO '+section.level
+   const label=document.createElement('strong');label.textContent=section.label
+   heading.append(level,label)
+   const input=document.createElement('textarea');input.id='field-'+section.key;input.value=values[section.key]=Object.hasOwn(v,section.key)?v[section.key]:section.initial||''
+   input.rows=Math.min(10,Math.max(3,Math.ceil(input.value.length/58),input.value.split('\n').length))
+   input.placeholder='Preencha o conteúdo de '+section.label+'…'
+   input.setAttribute('aria-label','Conteúdo de '+section.label)
+   input.oninput=()=>{values[section.key]=input.value;v=values;preview()}
+   card.append(heading,input);$('inputs').append(card)
+  })
+  v=values;preview();return
+ }
  for(const k of fields(t.value)){
   const label=document.createElement('label'),input=document.createElement('textarea')
   label.textContent=k.replaceAll('_',' ');label.classList.toggle('heading-field-label',/^Título [123] - /.test(k));label.htmlFor=input.id='field-'+k
@@ -490,7 +509,29 @@ function mode(code){
  $('edit').classList.toggle('on',!code);$('source').classList.toggle('on',code)
 }
 let raw='',id='',originalId='',dirty=false
+function buildStructuredTemplate(withValues=false){
+ const lines=t.value.split('\n'),byHeading=new Map(structuredSections.map(section=>[section.headingLineIndex,section])),output=[]
+ for(let index=0;index<lines.length;index++){
+  const section=byHeading.get(index)
+  if(!section){output.push(lines[index]);continue}
+  output.push(lines[index])
+  output.push(withValues?(String(v[section.key]??'').trim()||'[INFORMAR]'):'{{'+section.key+'}}')
+  if(section.bodyEndLine>=index+1)index=section.bodyEndLine
+ }
+ return output.join('\n')
+}
 function scan(){
+ if(structuredSections.length){
+  raw=t.value;originalId=id;dirty=false
+  const previousValues={...v}
+  v=Object.fromEntries(structuredSections.map(section=>[section.key,Object.hasOwn(previousValues,section.key)?previousValues[section.key]:section.initial||'']))
+  if(docxTemplateState)docxTemplateState.edits=[]
+  $('restore').hidden=true
+  render()
+  $('found').textContent=structuredSections.length+' campo(s) detectado(s) automaticamente pelos títulos do documento (níveis 1, 2 e 3).'
+  renderImageManager()
+  return
+ }
  raw=t.value;originalId=id;dirty=false
  const previousValues={...v}
  const {template,edits,values:detectedValues={}}=detect(raw)
@@ -713,7 +754,9 @@ async function readDocxTemplate(file){
   const text=sourceText.replace(/\s+$/,'').trim()
   const level=headingLevel(paragraph)
   const xmlOffset=Math.max(0,sourceText.indexOf(text))
-  const record={index,text,level,xmlOffset,rawStart:null,rawEnd:null}
+  let inTable=false
+  for(let ancestor=paragraph.parentNode;ancestor&&ancestor!==doc;ancestor=ancestor.parentNode){if(ancestor.localName==='tbl'){inTable=true;break}}
+  const record={index,text,level,xmlOffset,rawStart:null,rawEnd:null,inTable}
   paragraphRecords.push(record)
   if(!text)continue
   if(template)template+='\n\n'
@@ -746,6 +789,25 @@ async function readDocxTemplate(file){
   if(found>=0){record.rawStart=found;record.rawEnd=found+record.text.length;searchFrom=record.rawEnd}
  }
  headingCount=(template.match(/^#{1,3}\s/gm)||[]).length
+ for(const record of paragraphRecords){
+  if(record.level||record.rawStart===null)continue
+  const lineStart=template.lastIndexOf('\n',record.rawStart-1)+1
+  const lineEnd=template.indexOf('\n',record.rawStart)
+  const line=template.slice(lineStart,lineEnd<0?template.length:lineEnd)
+  const marker=line.match(/^(#{1,3})\s+/)
+  if(marker)record.level=marker[1].length
+ }
+ const sections=sectionFields(template)
+ const headingRecords=paragraphRecords.filter(record=>record.level>0&&record.text)
+ sections.forEach((section,index)=>{
+  const heading=headingRecords[index]
+  if(!heading)return
+  const next=headingRecords[index+1]
+  const bodyRecords=paragraphRecords.filter(record=>record.index>heading.index&&(!next||record.index<next.index)&&!record.inTable)
+  section.headingParagraphIndex=heading.index
+  section.paragraphIndexes=bodyRecords.map(record=>record.index)
+  section.initial=bodyRecords.map(record=>record.text).filter(Boolean).join('\n\n').trim()
+ })
  const pgMar=elements(doc,'pgMar')[0],pgSz=elements(doc,'pgSz')[0]
  const rawPageWidth=Number(attribute(pgSz,'w'))||11906
  const rawPageHeight=Number(attribute(pgSz,'h'))||16838
@@ -778,7 +840,7 @@ async function readDocxTemplate(file){
    left:cmFromTwips(attribute(pgMar,'left'),2.54)
   }
  }
- return {text:template,layout,headingCount,paragraphs:paragraphRecords,buffer:fileBuffer}
+ return {text:template,layout,headingCount,paragraphs:paragraphRecords,sections,buffer:fileBuffer}
 }
 async function readTemplateDocument(file){
  const ext=file.name.toLowerCase().split('.').pop()
@@ -793,7 +855,8 @@ $('templateUpload').onchange=async e=>{
   if(!replace())return
   const imported=await readTemplateDocument(file)
   if(!imported.text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
-  docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[],contentWidthTwips:imported.layout?.contentWidthTwips||null,contentHeightTwips:imported.layout?.contentHeightTwips||null}:null
+  structuredSections=Array.isArray(imported.sections)&&imported.sections.length?imported.sections:sectionFields(imported.text)
+  docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sections:structuredSections,sourceText:imported.text,edits:[],contentWidthTwips:imported.layout?.contentWidthTwips||null,contentHeightTwips:imported.layout?.contentHeightTwips||null}:null
   docxPageBreaks=0;previewPageIndex=0
   documentImages.forEach(image=>{if(image.url)URL.revokeObjectURL(image.url)});documentImages=[]
   docxInsertions=[];editingDocxInsertionId=null;$('docxElements').hidden=!docxTemplateState;$('docxElementBuilder').hidden=true;$('docxElementStatus').textContent='Nenhum elemento novo adicionado.';renderDocxElementManager()
@@ -1001,7 +1064,7 @@ $('notesUpload').onchange=async e=>{
  }catch(err){$('notesStatus').textContent='Não foi possível adicionar este material.';message(err.message||'Falha ao processar arquivo.')}
  finally{busy=false;$('notesUpload').value=''}
 }
-const payload=()=>({template:t.value,raw:dirty?t.value:raw,values:v,title:title.value,titleBase:titleBase.value,includeToday:$('includeToday').checked,nomenclatureSelections})
+const payload=()=>({template:structuredSections.length?buildStructuredTemplate(false):t.value,raw:dirty?t.value:raw,values:v,title:title.value,titleBase:titleBase.value,includeToday:$('includeToday').checked,nomenclatureSelections})
 $('generate').onclick=guard(async()=>{
  if(dirty)scan()
  requireDocumentName()
@@ -1181,7 +1244,35 @@ async function buildOriginalDocxBlob(){
   paragraph.appendChild(run)
   return paragraph
  }
- const stylesEntry=zip.file('word/styles.xml')
+ const setParagraphText=(paragraph,value)=>{
+   let textNodes=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='t')
+   if(!textNodes.length){const run=el(W,'w:r'),text=el(W,'w:t');run.appendChild(text);paragraph.appendChild(run);textNodes=[text]}
+   const current=textNodes.map(node=>node.textContent||'').join('')
+   replaceDocxTextRange(textNodes,0,current.length,String(value??''))
+  }
+  for(const section of docxTemplateState.sections||[]){
+   const value=String(v[section.key]??'').trim()||'[INFORMAR]'
+   const pieces=value.split(/\n+/).map(part=>part.trim()).filter(Boolean)
+   const targets=(section.paragraphIndexes||[]).map(index=>paragraphNodes[index]).filter(Boolean)
+   if(targets.length){
+    const output=pieces.length?pieces:['[INFORMAR]']
+    output.forEach((part,index)=>{
+     if(index<targets.length)setParagraphText(targets[index],part)
+     else{
+      const clone=targets.at(-1).cloneNode(true)
+      setParagraphText(clone,part)
+      insertAfter(topLevelNode(targets.at(-1)),clone)
+      targets.push(clone)
+     }
+    })
+    for(let index=output.length;index<targets.length;index++)setParagraphText(targets[index],'')
+   }else{
+    const heading=paragraphNodes[section.headingParagraphIndex]
+    const anchor=heading&&topLevelNode(heading)
+    if(anchor&&value)insertAfter(anchor,makeTextParagraph(value))
+   }
+  }
+  const stylesEntry=zip.file('word/styles.xml')
  const stylesXml=stylesEntry?new DOMParser().parseFromString(await stylesEntry.async('text'),'application/xml'):null
  const headingStyleId=level=>{
   if(!stylesXml)return ''
@@ -1457,7 +1548,8 @@ $('docx').onclick=guard(async()=>{
   return
  }
  const {Document,Packer,Paragraph,TextRun,ImageRun,HeadingLevel,AlignmentType}=await import('https://cdn.jsdelivr.net/npm/docx@9.21.0/+esm')
- const lines=t.value.split('\n'),hs=templateHeadings(t.value),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ const exportSource=structuredSections.length?buildStructuredTemplate(true):t.value
+  const lines=exportSource.split('\n'),hs=templateHeadings(exportSource),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
  const children=[],contentsMarker={insertContents:true}
  const buildImageParagraphs=async anchor=>{
   const blocks=[]
