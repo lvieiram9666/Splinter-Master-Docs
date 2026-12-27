@@ -41,7 +41,7 @@ export function detect(source){
   if(end||raw.includes('*')||fields(next).length&&/^\{\{/.test(next)||/^(?:\*+|_{3,}|\[informar\])$/i.test(next))return
   if(/^[\p{L}\d#][^:]{0,58}:$/u.test(raw)&&(!next||/^[^:]{1,58}:/.test(next)||known.test(next))){
    mark(line.length,0,raw,' ')
-  }else if((known.test(clean(raw))||/^##\s+/.test(raw)||/^\d+[.)]\s+\p{L}/u.test(raw))&&(!next||known.test(clean(next))||/^##\s|^[^:]{1,45}:/.test(next))&&!raw.includes(':')){
+  }else if((known.test(clean(raw))||/^#{1,6}\s+/.test(raw)||/^\d+(?:\.\d+)*[.)]?\s+\p{L}/u.test(raw))&&(!next||known.test(clean(next))||/^##\s|^[^:]{1,45}:/.test(next))&&!raw.includes(':')){
    mark(line.length,0,raw,'\n')
   }
  })
