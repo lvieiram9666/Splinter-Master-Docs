@@ -1,4 +1,4 @@
-# Splinter Master Docs
+# BuroKratos
 
 Editor de documentos com preenchimento assistido por IA e acesso exclusivo por e-mail e senha.
 
