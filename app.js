@@ -359,7 +359,20 @@ function renderImageManager(){
    documentImages=documentImages.filter(item=>item.id!==image.id)
    renderImageManager();preview()
   }
-  const top=document.createElement('div');top.className='image-item-top';top.append(thumbnail,details,remove)
+  const replace=document.createElement('button');replace.type='button';replace.className='image-replace';replace.textContent='Trocar imagem'
+  const picker=document.createElement('input');picker.type='file';picker.accept='image/png,image/jpeg';picker.hidden=true
+  replace.onclick=()=>picker.click()
+  picker.onchange=()=>{
+   const file=picker.files?.[0];picker.value=''
+   if(!file)return
+   if(!['image/png','image/jpeg'].includes(file.type)){message('Use uma imagem PNG ou JPG.');return}
+   if(file.size>10*1024*1024){message('Cada imagem deve ter no máximo 10 MB.');return}
+   URL.revokeObjectURL(image.url)
+   image.file=file;image.filename=safeImageFilename(file.name);image.url=URL.createObjectURL(file)
+   renderImageManager();preview();message('Imagem substituída. As opções de posição, tamanho e alinhamento foram mantidas.')
+  }
+  const actions=document.createElement('div');actions.className='image-item-actions';actions.append(replace,remove,picker)
+  const top=document.createElement('div');top.className='image-item-top';top.append(thumbnail,details,actions)
   const controls=document.createElement('div');controls.className='image-controls'
   const positionLabel=document.createElement('label');positionLabel.textContent='Posição no documento'
   const position=document.createElement('select')
