@@ -50,6 +50,9 @@ test('cria campos de preenchimento a partir de títulos e separa o conteúdo de 
  assert.equal(result[2].initial,'Dados apurados.')
  assert.equal(result[3].initial,'')
  assert.equal(result[3].initial,'')
+ const titleField=sectionFields('# {{titulo}}\nTexto do corpo\n#### Nota não mapeada\n')
+ assert.equal(titleField.length,1)
+ assert.equal(titleField[0].titleField,'titulo')
 })
 
 test('nome de arquivo de imagem remove caminhos e caracteres inseguros',()=>{
