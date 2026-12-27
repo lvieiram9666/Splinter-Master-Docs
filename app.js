@@ -545,7 +545,8 @@ $('docx').onclick=guard(async()=>{
  requireDocumentName()
  const {Document,Packer,Paragraph,TextRun,ImageRun,HeadingLevel,AlignmentType}=await import('https://cdn.jsdelivr.net/npm/docx@9.21.0/+esm')
  const lines=t.value.split('\n'),hs=templateHeadings(t.value),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
- const children=[],appendImages=async anchor=>{
+ const children=[],buildImageParagraphs=async anchor=>{
+  const blocks=[]
   for(const image of documentImages.filter(item=>item.anchor===anchor)){
    const bitmap=await createImageBitmap(image.file)
    const limit=560*Math.max(.1,Math.min(1,Number(image.width||70)/100))
@@ -555,10 +556,11 @@ $('docx').onclick=guard(async()=>{
    const type=image.file.type==='image/png'?'png':'jpg'
    const data=await image.file.arrayBuffer()
    const alignment=image.alignment==='left'?AlignmentType.LEFT:image.alignment==='right'?AlignmentType.RIGHT:AlignmentType.CENTER
-   children.push(new Paragraph({children:[new ImageRun({data,type,transformation:{width,height}})],alignment,spacing:{before:160,after:220}}))
+   blocks.push(new Paragraph({children:[new ImageRun({data,type,transformation:{width,height}})],alignment,spacing:{before:160,after:220}}))
   }
+  return blocks
  }
- await appendImages('start')
+ const resolved=await buildImageParagraphs('start')
  let activeHeading=null
  lines.forEach((line,index)=>{
   const current=byLine.get(index)
@@ -579,9 +581,8 @@ $('docx').onclick=guard(async()=>{
  })
  if(activeHeading)children.push({imageAnchor:activeHeading.id})
  children.push({imageAnchor:'end'})
- const resolved=[]
  for(const child of children){
-  if(child.imageAnchor){await appendImages(child.imageAnchor);continue}
+  if(child.imageAnchor){resolved.push(...await buildImageParagraphs(child.imageAnchor));continue}
   resolved.push(child)
  }
  const doc=new Document({
