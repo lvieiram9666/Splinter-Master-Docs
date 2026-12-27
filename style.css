@@ -95,8 +95,6 @@ h1 em,h2 em{font-style:normal;color:var(--purple)}
 .comparison-card{padding:30px 32px;background:#f1f0ea;border:1px solid #e5e4dc;border-radius:10px}
 .comparison-after{background:#edf1e9;border-color:#dce4d8}
 .comparison-heading{display:flex;align-items:center;gap:14px;margin-bottom:22px}
-.comparison-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:8px;background:#fff;color:#727873;font-size:13px;font-weight:800}
-.comparison-after .comparison-icon{background:#fff;color:#527354}
 .comparison-heading h3{font:800 22px 'Manrope';margin:0}
 .comparison-card ul{list-style:none;margin:0;padding:0}
 .comparison-card li{position:relative;padding:14px 0 14px 27px;border-top:1px solid rgba(78,82,73,.12);color:#555d59;font-size:16px}
@@ -107,7 +105,8 @@ h1 em,h2 em{font-style:normal;color:var(--purple)}
 .workflow-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:1240px;margin:auto}
 .workflow-step{position:relative;min-height:286px;padding:24px 22px 20px;background:#faf9f5;border:1px solid #e0dfd7;border-radius:9px}
 .step-number{position:absolute;top:23px;right:22px;color:#999e94;font-size:14px;font-weight:800;letter-spacing:.08em}
-.step-icon{width:49px;height:49px;display:grid;place-items:center;border-radius:10px;font-size:23px;margin-bottom:28px}
+.step-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:14px;margin-bottom:28px;box-shadow:inset 0 0 0 1px rgba(40,45,42,.05)}
+.step-icon svg{display:block;width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .step-purple{background:var(--purple-soft);color:var(--purple)}
 .step-blue{background:var(--blue);color:var(--blue-ink)}
 .step-green{background:var(--green);color:var(--green-ink)}
