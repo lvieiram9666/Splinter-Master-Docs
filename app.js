@@ -1271,6 +1271,22 @@ async function buildOriginalDocxBlob(){
  zip.file('word/document.xml',new XMLSerializer().serializeToString(xml))
  return await zip.generateAsync({type:'blob',compression:'DEFLATE'})
 }
+function fitDocxPreviewPage(page){
+ if(!page)return
+ const frame=$('paper').closest('.paper-frame')
+ page.style.zoom='1'
+ const width=Math.max(1,page.offsetWidth||page.getBoundingClientRect().width)
+ const height=Math.max(1,page.offsetHeight||page.getBoundingClientRect().height)
+ const availableWidth=Math.max(180,frame.clientWidth-34)
+ const availableHeight=Math.max(260,Math.min(680,window.innerHeight*.66))
+ const scale=Math.max(.35,Math.min(1,availableWidth/width,availableHeight/height))
+ page.style.zoom=String(scale)
+}
+function fitVisibleDocxPage(){
+ const pages=Array.from($('paper').querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
+ const page=pages[previewPageIndex]
+ if(page)fitDocxPreviewPage(page)
+}
 async function renderOriginalDocxPreview(){
  const version=++previewRenderVersion
  const paper=$('paper'),frame=paper.closest('.paper-frame')
@@ -1292,6 +1308,8 @@ async function renderOriginalDocxPreview(){
   const select=$('previewPage');select.replaceChildren()
   unique.forEach((page,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=String(index+1);select.append(option)})
   previewPageIndex=Math.max(0,Math.min(unique.length-1,previewPageIndex))
+  unique.forEach(page=>{page.hidden=false;page.style.zoom='1'})
+  fitDocxPreviewPage(unique[previewPageIndex])
   select.value=String(previewPageIndex)
   unique.forEach((page,index)=>page.hidden=index!==previewPageIndex)
   $('pageCount').textContent='de '+unique.length
@@ -1310,11 +1328,12 @@ function changePreviewPage(value){
  const pages=Array.from($('paper').querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
  if(!pages.length)return
  previewPageIndex=Math.max(0,Math.min(pages.length-1,Number(value)||0))
- pages.forEach((page,index)=>page.hidden=index!==previewPageIndex)
+ pages.forEach((page,index)=>{page.hidden=index!==previewPageIndex;if(index===previewPageIndex)fitDocxPreviewPage(page)})
  $('previewPage').value=String(previewPageIndex)
  $('previousPage').disabled=previewPageIndex===0
  $('nextPage').disabled=previewPageIndex>=pages.length-1
 }
+window.addEventListener('resize',fitVisibleDocxPage)
 $('previewPage').onchange=()=>changePreviewPage($('previewPage').value)
 $('previousPage').onclick=()=>changePreviewPage(previewPageIndex-1)
 $('nextPage').onclick=()=>changePreviewPage(previewPageIndex+1)
