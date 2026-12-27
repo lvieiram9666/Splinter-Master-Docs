@@ -910,7 +910,7 @@ async function renderOriginalDocxPreview(){
  try{
   const blob=await buildOriginalDocxBlob()
   if(version!==previewRenderVersion)return
-  const module=await import('https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.js')
+  const module=await import('https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/+esm')
   const renderAsync=module.renderAsync||module.default?.renderAsync||module.default
   if(typeof renderAsync!=='function')throw Error('Não foi possível iniciar a visualização do Word.')
   await renderAsync(await blob.arrayBuffer(),paper,undefined,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true})
