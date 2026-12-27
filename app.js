@@ -855,7 +855,7 @@ $('templateUpload').onchange=async e=>{
   if(!replace())return
   const imported=await readTemplateDocument(file)
   if(!imported.text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
-  structuredSections=Array.isArray(imported.sections)&&imported.sections.length?imported.sections:sectionFields(imported.text)
+  structuredSections=imported.buffer?(Array.isArray(imported.sections)?imported.sections:[]):sectionFields(imported.text)
   docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sections:structuredSections,sourceText:imported.text,edits:[],contentWidthTwips:imported.layout?.contentWidthTwips||null,contentHeightTwips:imported.layout?.contentHeightTwips||null}:null
   docxPageBreaks=0;previewPageIndex=0
   documentImages.forEach(image=>{if(image.url)URL.revokeObjectURL(image.url)});documentImages=[]
