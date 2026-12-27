@@ -115,7 +115,7 @@ let draftNomenclatureParts=cloneNomenclature(nomenclatureParts)
 let nomenclatureSelections={}
 function updateDocumentName(){
  title.value=buildDocumentName(titleBase.value,nomenclatureParts,nomenclatureSelections,$('includeToday').checked)
- document.title=(title.value||'Novo documento')+' — Splinter Master Docs'
+ document.title=(title.value||'Novo documento')+' — BuroKratos'
 }
 function requireDocumentName(){
  if(!titleBase.value.trim()){
