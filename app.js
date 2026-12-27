@@ -146,12 +146,14 @@ function renderNomenclatureFields(){
 function openNomenclatureBuilder(){
  draftNomenclatureParts=cloneNomenclature(nomenclatureParts)
  renderNomenclatureBuilder()
+ $('nomenclatureSelectionPanel').hidden=true
  $('nomenclaturePanel').hidden=false
  updateNomenclatureToggle()
 }
 function closeNomenclatureBuilder(){
  draftNomenclatureParts=cloneNomenclature(nomenclatureParts)
  $('nomenclaturePanel').hidden=true
+ renderNomenclatureFields()
  updateNomenclatureToggle()
 }
 function saveNomenclature(){
