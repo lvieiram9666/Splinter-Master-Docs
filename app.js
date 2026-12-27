@@ -3,8 +3,19 @@ import {fields,fill,headings as templateHeadings,safeImageFilename,sectionFields
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
-let fieldFonts=Object.create(null)
+let fieldFormatting=Object.create(null)
 const FIELD_FONT_FAMILIES=['Arial','Aptos','Calibri','Cambria','Cambria Math','Georgia','Times New Roman','Verdana','Garamond','Tahoma','Courier New']
+const FIELD_FONT_STYLES=[
+ {value:'normal',label:'Normal',bold:false,italic:false,underline:false},
+ {value:'bold',label:'Negrito',bold:true,italic:false,underline:false},
+ {value:'italic',label:'Itálico',bold:false,italic:true,underline:false},
+ {value:'bold-italic',label:'Negrito e itálico',bold:true,italic:true,underline:false},
+ {value:'underline',label:'Sublinhado',bold:false,italic:false,underline:true},
+ {value:'bold-underline',label:'Negrito e sublinhado',bold:true,italic:false,underline:true},
+ {value:'italic-underline',label:'Itálico e sublinhado',bold:false,italic:true,underline:true},
+ {value:'bold-italic-underline',label:'Negrito, itálico e sublinhado',bold:true,italic:true,underline:true}
+]
+const FIELD_FONT_SIZES=[8,9,10,11,12,14,16,18,20,22,24,26,28,32,36,48]
 const EQUATION_PRESETS=[
  {group:'Matemática',items:[
   {label:'Equação do 2º grau',value:'x = (−b ± √(b² − 4ac)) / (2a)'},
@@ -97,34 +108,69 @@ function setDocumentLayout(layout){
  applyDocumentFormatting()
 }
 function message(m){info.textContent=m}
+function applyFieldFormatToElement(target,format={}){
+ if(!target)return
+ target.style.fontFamily='"'+(FIELD_FONT_FAMILIES.includes(format.family)?format.family:documentFont)+'",sans-serif'
+ const style=FIELD_FONT_STYLES.find(item=>item.value===format.style)
+ target.style.fontWeight=style?(style.bold?'700':'400'):''
+ target.style.fontStyle=style?(style.italic?'italic':'normal'):''
+ target.style.textDecoration=style?(style.underline?'underline':'none'):''
+ target.style.fontSize=format.size?Number(format.size)+'pt':''
+}
+function updateFieldFormat(fieldKey,property,value,targets=[]){
+ const format={...(fieldFormatting[fieldKey]||{})}
+ if(value)format[property]=value
+ else delete format[property]
+ if(Object.keys(format).length)fieldFormatting[fieldKey]=format
+ else delete fieldFormatting[fieldKey]
+ targets.filter(Boolean).forEach(target=>applyFieldFormatToElement(target,format))
+ preview()
+}
 function createFieldTools(fieldKey,{targets=[],textarea=null,onValueChange=null,allowEquations=true}={}){
  const toolbar=document.createElement('div')
  toolbar.className='field-tools'+(allowEquations&&textarea?'':' field-tools-font-only')
+ const format=fieldFormatting[fieldKey]||{}
  const fontLabel=document.createElement('label')
- fontLabel.textContent='Fonte do campo'
+ fontLabel.textContent='Tipo de fonte'
  const fontSelect=document.createElement('select')
- fontSelect.setAttribute('aria-label','Fonte do campo')
+ fontSelect.setAttribute('aria-label','Tipo de fonte')
  const original=document.createElement('option')
  original.value='';original.textContent='Padrão do documento';fontSelect.append(original)
  FIELD_FONT_FAMILIES.forEach(font=>{
   const option=document.createElement('option')
   option.value=font;option.textContent=font;fontSelect.append(option)
  })
- fontSelect.value=fieldFonts[fieldKey]||''
- const applyEditorFont=font=>{
-  const displayFont=font||documentFont
-  targets.filter(Boolean).forEach(target=>{target.style.fontFamily='"'+displayFont+'",sans-serif'})
- }
- applyEditorFont(fieldFonts[fieldKey]||'')
- fontSelect.onchange=()=>{
-  const selected=FIELD_FONT_FAMILIES.includes(fontSelect.value)?fontSelect.value:''
-  if(selected)fieldFonts[fieldKey]=selected
-  else delete fieldFonts[fieldKey]
-  applyEditorFont(selected)
-  preview()
- }
+ fontSelect.value=format.family||''
+ fontSelect.onchange=()=>updateFieldFormat(fieldKey,'family',fontSelect.value,targets)
  fontLabel.append(fontSelect)
- toolbar.append(fontLabel)
+ const styleLabel=document.createElement('label')
+ styleLabel.textContent='Estilo'
+ const styleSelect=document.createElement('select')
+ styleSelect.setAttribute('aria-label','Estilo da fonte')
+ const defaultStyle=document.createElement('option')
+ defaultStyle.value='';defaultStyle.textContent='Padrão do documento';styleSelect.append(defaultStyle)
+ FIELD_FONT_STYLES.forEach(style=>{
+  const option=document.createElement('option')
+  option.value=style.value;option.textContent=style.label;styleSelect.append(option)
+ })
+ styleSelect.value=format.style||''
+ styleSelect.onchange=()=>updateFieldFormat(fieldKey,'style',styleSelect.value,targets)
+ styleLabel.append(styleSelect)
+ const sizeLabel=document.createElement('label')
+ sizeLabel.textContent='Tamanho'
+ const sizeSelect=document.createElement('select')
+ sizeSelect.setAttribute('aria-label','Tamanho da fonte em pontos')
+ const defaultSize=document.createElement('option')
+ defaultSize.value='';defaultSize.textContent='Padrão do documento';sizeSelect.append(defaultSize)
+ FIELD_FONT_SIZES.forEach(size=>{
+  const option=document.createElement('option')
+  option.value=String(size);option.textContent=size+' pt';sizeSelect.append(option)
+ })
+ sizeSelect.value=format.size?String(format.size):''
+ sizeSelect.onchange=()=>updateFieldFormat(fieldKey,'size',sizeSelect.value,targets)
+ sizeLabel.append(sizeSelect)
+ targets.filter(Boolean).forEach(target=>applyFieldFormatToElement(target,format))
+ toolbar.append(fontLabel,styleLabel,sizeLabel)
  if(allowEquations&&textarea){
   const equationLabel=document.createElement('label')
   equationLabel.textContent='Equações prontas'
@@ -599,9 +645,9 @@ function preview(){
   const match=line.match(/^(#{1,6})\s+(.*)$/)
   const placeholderField=!match?line.match(/\{\{([^{}]+)\}\}/)?.[1]:null
   const fontKey=placeholderField||activeFontKey
-  const font=fontKey?(fieldFonts[fontKey]||(!docxTemplateState?documentFont:'')):(!docxTemplateState?documentFont:'')
+  const format=fontKey?fieldFormatting[fontKey]||{}:{}
   const el=document.createElement(match?'h'+match[1].length:'div')
-  if(font)el.style.fontFamily='"'+font+'",sans-serif'
+  applyFieldFormatToElement(el,format)
   el.textContent=fill(match?match[2]:line,v)||'\u00a0';paper.append(el)
   if(contents&&!tocInserted&&match&&match[1].length===1){paper.append(contents);tocInserted=true}
  })
@@ -814,7 +860,7 @@ $('insertHeading').onclick=()=>{
  message(docxTemplateState?'Título inserido no Word original como Título '+level+'. Você pode alterar o texto no campo correspondente.':'Título adicionado como campo editável.')
 }
 function load(text,name){
- t.value=text;v={};fieldFonts=Object.create(null);$('undo').hidden=true;scan();mode(!(structuredSections.length||fields(t.value).length))
+ t.value=text;v={};fieldFormatting=Object.create(null);$('undo').hidden=true;scan();mode(!(structuredSections.length||fields(t.value).length))
  $('templateStatus').textContent='Template carregado: '+name
 }
 load('# {{titulo}}\n\n## Conteúdo\n{{conteudo}}','Modelo inicial')
@@ -1387,15 +1433,36 @@ async function buildOriginalDocxBlob(){
  const el=(ns,name)=>xml.createElementNS(ns,name)
  const wa=(node,name,value)=>node.setAttributeNS(W,'w:'+name,String(value))
  const children=(node,name)=>Array.from(node?.children||[]).filter(child=>child.localName===name)
- const setParagraphFont=(paragraph,font)=>{
-  if(!paragraph||!FIELD_FONT_FAMILIES.includes(font))return
+ const setParagraphFont=(paragraph,format={})=>{
+  if(!paragraph||!format||typeof format!=='object')return
   const runs=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='r')
   runs.forEach(run=>{
    let properties=children(run,'rPr')[0]
    if(!properties){properties=el(W,'w:rPr');run.insertBefore(properties,run.firstChild)}
-   let fonts=children(properties,'rFonts')[0]
-   if(!fonts){fonts=el(W,'w:rFonts');properties.insertBefore(fonts,properties.firstChild)}
-   ;['ascii','hAnsi','eastAsia','cs'].forEach(attribute=>wa(fonts,attribute,font))
+   if(FIELD_FONT_FAMILIES.includes(format.family)){
+    let fonts=children(properties,'rFonts')[0]
+    if(!fonts){fonts=el(W,'w:rFonts');properties.insertBefore(fonts,properties.firstChild)}
+    ;['ascii','hAnsi','eastAsia','cs'].forEach(attribute=>wa(fonts,attribute,format.family))
+   }
+   const style=FIELD_FONT_STYLES.find(item=>item.value===format.style)
+   if(style){
+    ;[['b',style.bold],['bCs',style.bold],['i',style.italic],['iCs',style.italic]].forEach(([tag,enabled])=>{
+     let node=children(properties,tag)[0]
+     if(!node){node=el(W,'w:'+tag);properties.appendChild(node)}
+     wa(node,'val',enabled?'1':'0')
+    })
+    let underline=children(properties,'u')[0]
+    if(!underline){underline=el(W,'w:u');properties.appendChild(underline)}
+    wa(underline,'val',style.underline?'single':'none')
+   }
+   if(Number.isFinite(Number(format.size))&&Number(format.size)>=1&&Number(format.size)<=200){
+    const halfPoints=Math.round(Number(format.size)*2)
+    ;['sz','szCs'].forEach(tag=>{
+     let node=children(properties,tag)[0]
+     if(!node){node=el(W,'w:'+tag);properties.appendChild(node)}
+     wa(node,'val',halfPoints)
+    })
+   }
   })
  }
  const paragraphNodes=Array.from(xml.getElementsByTagName('*')).filter(node=>node.localName==='p')
@@ -1419,8 +1486,8 @@ async function buildOriginalDocxBlob(){
    const value=String(v[token[1]]??'').trim()||'[INFORMAR]'
    replaceDocxTextRange(nodes,token.index,token.index+token[0].length,value)
   }
-  const selectedFont=edits.map(edit=>fieldFonts[edit.key]).find(Boolean)||tokens.map(token=>fieldFonts[token[1]]).find(Boolean)
-  if(selectedFont)setParagraphFont(paragraph,selectedFont)
+  const selectedFormat=edits.map(edit=>fieldFormatting[edit.key]).find(Boolean)||tokens.map(token=>fieldFormatting[token[1]]).find(Boolean)
+  if(selectedFormat)setParagraphFont(paragraph,selectedFormat)
  }
  const body=Array.from(xml.getElementsByTagName('*')).find(node=>node.localName==='body')
  if(!body)throw Error('Não foi possível localizar a área principal do Word.')
@@ -1513,10 +1580,10 @@ async function buildOriginalDocxBlob(){
     const headingValue=String(v[section.titleField]??section.label).trim()||section.label
     setParagraphText(headingParagraph,headingValue)
    }
-   const sectionFont=fieldFonts[section.key]
-   if(sectionFont){
-    setParagraphFont(headingParagraph,sectionFont)
-    ;(section.paragraphIndexes||[]).forEach(index=>setParagraphFont(paragraphNodes[index],sectionFont))
+   const sectionFormat=fieldFormatting[section.key]||{}
+   if(Object.keys(sectionFormat).length){
+    setParagraphFont(headingParagraph,sectionFormat)
+    ;(section.paragraphIndexes||[]).forEach(index=>setParagraphFont(paragraphNodes[index],sectionFormat))
    }
    const value=String(v[section.key]??'').trim()||'[INFORMAR]'
    const pieces=value.split(/\n+/).map(part=>part.trim()).filter(Boolean)
@@ -1538,7 +1605,7 @@ async function buildOriginalDocxBlob(){
     const anchor=heading&&topLevelNode(heading)
     if(anchor&&value){
      const paragraph=makeTextParagraph(value)
-     if(sectionFont)setParagraphFont(paragraph,sectionFont)
+     setParagraphFont(paragraph,sectionFormat)
      insertAfter(anchor,paragraph)
     }
    }
@@ -1659,7 +1726,7 @@ async function buildOriginalDocxBlob(){
   if(node){
    if(item.type==='heading'){
     const matchingSection=(docxTemplateState.sections||[]).find(section=>section.titleField===item.key)
-    setParagraphFont(node,fieldFonts[matchingSection?.key||item.key])
+    setParagraphFont(node,fieldFormatting[matchingSection?.key||item.key]||{})
    }
    insertPlacedNode(item,node)
   }
@@ -1670,7 +1737,7 @@ async function buildOriginalDocxBlob(){
   const value=String(v[section.key]??'').trim()||'[INFORMAR]'
   if(heading&&value){
    const paragraph=makeTextParagraph(value)
-   setParagraphFont(paragraph,fieldFonts[section.key])
+   setParagraphFont(paragraph,fieldFormatting[section.key]||{})
    insertAfter(topLevelNode(heading),paragraph)
   }
  }
@@ -1910,7 +1977,15 @@ $('docx').onclick=guard(async()=>{
   }
   const heading=line.match(/^(#{1,6})\s+(.*)$/)
   const placeholderField=!heading?line.match(/\{\{([^{}]+)\}\}/)?.[1]:null
-  const fieldFont=fieldFonts[placeholderField||activeFieldKey]||documentFont
+  const fieldFormat=fieldFormatting[placeholderField||activeFieldKey]||{}
+  const fieldFont=FIELD_FONT_FAMILIES.includes(fieldFormat.family)?fieldFormat.family:documentFont
+  const fieldStyle=FIELD_FONT_STYLES.find(item=>item.value===fieldFormat.style)
+  const fieldSize=Number(fieldFormat.size)>0?Math.round(Number(fieldFormat.size)*2):null
+  const fieldRunStyle={
+   font:fieldFont,
+   ...(fieldSize?{size:fieldSize}:{}),
+   ...(fieldStyle?{bold:fieldStyle.bold,italics:fieldStyle.italic,...(fieldStyle.underline?{underline:{color:'000000'}}:{})}:{})
+  }
   const text=fill(heading?heading[2]:line,v).trim()
   if(!text){children.push(new Paragraph({text:'',spacing:{after:100}}));return}
   if(heading){
@@ -1918,7 +1993,7 @@ $('docx').onclick=guard(async()=>{
    const style=HeadingLevel['HEADING_'+level]
    const fontSize=level===1?36:level===2?32:28
    children.push(new Paragraph({
-    children:[new TextRun({text,font:fieldFont,bold:true,size:fontSize})],
+    children:[new TextRun({text,...fieldRunStyle,bold:fieldStyle?fieldStyle.bold:true,size:fieldSize||fontSize})],
     heading:style,spacing:{before:level===1?300:240,after:120,keepNext:true}
    }))
    if($('includeContents').checked&&!tocInserted&&level===1){
@@ -1926,12 +2001,12 @@ $('docx').onclick=guard(async()=>{
    }
   }else if(/^[-•]\s+/.test(text)){
    children.push(new Paragraph({
-    children:[new TextRun({text:text.replace(/^[-•]\s+/,''),font:fieldFont,size:24})],
+    children:[new TextRun({text:text.replace(/^[-•]\s+/,''),...fieldRunStyle,size:fieldSize||24})],
     bullet:{indent:360},spacing:{after:80}
    }))
   }else{
    text.split('\n').forEach(paragraph=>children.push(new Paragraph({
-    children:[new TextRun({text:paragraph,font:fieldFont,size:24})],
+    children:[new TextRun({text:paragraph,...fieldRunStyle,size:fieldSize||24})],
     spacing:{after:120,line:300}
    })))
   }
