@@ -150,7 +150,7 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(html.includes('id="docxElementList"'))
  assert.ok(readFileSync(new URL('./editor.css',import.meta.url),'utf8').includes('.docx-element-card-controls'))
 
- assert.ok(app.includes("line.split('\\t')"))
+ assert.ok(app.includes('const rows=pendingTableRows.map(row=>row.map(cell=>String(cell??\'\').trim()))'))
  assert.ok(!app.includes("if(documentImages.length)throw Error('Para manter o modelo Word original intacto"))
  assert.ok(html.includes('id="docxElements"'))
  assert.ok(html.includes('id="addOpenTable"')&&html.includes('id="addClosedBox"'))
