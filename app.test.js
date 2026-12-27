@@ -119,7 +119,7 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(app.includes("async function buildOriginalDocxBlob()"))
  assert.ok(app.includes("const makeImageParagraph=async image=>"))
  assert.ok(app.includes("const makeTableNode=(rows,widthPercent,closed)=>"))
- assert.ok(app.includes("function openDocxElementBuilder(type)"))
+ assert.ok(app.includes("function openDocxElementBuilder(type,item=null)"))
  assert.ok(app.includes("$('addOpenTable').onclick"))
  assert.ok(app.includes("$('addClosedBox').onclick"))
  assert.ok(app.includes("contentWidthTwips*635"))
