@@ -459,12 +459,15 @@ function htmlToTemplateText(source){
  return promotePlainTextHeadings(text)
 }
 async function readPdfTemplate(file){
- message('Lendo o PDF e identificando títulos pela formatação…')
+ message('Lendo o PDF e identificando títulos e margens pela formatação…')
  const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs')
  pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs'
  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,pages=[]
+ let layout=null
  for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
   const page=await pdf.getPage(pageNumber),content=await page.getTextContent(),lines=[]
+  const view=page.view||[0,0,595,842],pageWidth=Math.abs(view[2]-view[0]),pageHeight=Math.abs(view[3]-view[1])
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,detectedFont=''
   for(const item of content.items){
    if(!item.str?.trim())continue
    const matrix=item.transform||[1,0,0,12,0,0],y=matrix[5]||0,x=matrix[4]||0,size=Math.abs(matrix[3])||12
@@ -472,20 +475,78 @@ async function readPdfTemplate(file){
    if(!line){line={y,parts:[],size:0,bold:false};lines.push(line)}
    line.parts.push({x,text:item.str});line.size=Math.max(line.size,size)
    if(/bold|semibold|demi/i.test(String(item.fontName||'')))line.bold=true
+   if(pageNumber===1){
+    minX=Math.min(minX,x);maxX=Math.max(maxX,x+Math.max(0,Number(item.width)||0))
+    minY=Math.min(minY,y-size*.25);maxY=Math.max(maxY,y+size*.9)
+    const family=content.styles?.[item.fontName]?.fontFamily
+    if(!detectedFont&&family)detectedFont=String(family).replace(/["']/g,'').trim()
+   }
   }
   lines.sort((a,b)=>b.y-a.y)
   lines.forEach(line=>line.text=line.parts.sort((a,b)=>a.x-b.x).map(part=>part.text).join(' ').replace(/\s+/g,' ').trim())
   pages.push(lines.filter(line=>line.text))
+  if(pageNumber===1){
+   const pointsToCm=value=>Math.max(.5,Math.min(6,value/28.3464567))
+   const valid=Number.isFinite(minX)&&Number.isFinite(maxX)&&Number.isFinite(minY)&&Number.isFinite(maxY)
+   const font=/arial/i.test(detectedFont)?'Arial':/times/i.test(detectedFont)?'Times New Roman':/calibri/i.test(detectedFont)?'Calibri':/cambria/i.test(detectedFont)?'Cambria':/georgia/i.test(detectedFont)?'Georgia':/verdana/i.test(detectedFont)?'Verdana':/serif/i.test(detectedFont)?'Georgia':'Arial'
+   layout={
+    source:'Margens estimadas a partir do conteúdo do PDF',
+    font,
+    page:{width:Math.round(pageWidth*20),height:Math.round(pageHeight*20)},
+    margins:valid?{
+     left:pointsToCm(minX-view[0]),
+     right:pointsToCm(view[2]-maxX),
+     top:pointsToCm(view[3]-maxY),
+     bottom:pointsToCm(minY-vasync function readDocxLayout(file){
+ const mod=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
+ const JSZip=mod.default||mod
+ const zip=await JSZip.loadAsync(await file.arrayBuffer())
+ const readXml=async path=>{
+  const entry=zip.file(path)
+  if(!entry)return null
+  return new DOMParser().parseFromString(await entry.async('text'),'application/xml')
+ }
+ const documentXml=await readXml('word/document.xml'),stylesXml=await readXml('word/styles.xml')
+ const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+ const elements=(xml,name)=>xml?Array.from(xml.getElementsByTagName('*')).filter(node=>node.localName===name):[]
+ const attribute=(node,name)=>node?.getAttributeNS(ns,name)||node?.getAttribute('w:'+name)||node?.getAttribute(name)||''
+ const pgMar=elements(documentXml,'pgMar')[0],pgSz=elements(documentXml,'pgSz')[0]
+ const rFonts=[...elements(stylesXml,'rFonts'),...elements(documentXml,'rFonts')]
+ const fontNode=rFonts.find(node=>attribute(node,'ascii')||attribute(node,'hAnsi'))
+ const font=attribute(fontNode,'ascii')||attribute(fontNode,'hAnsi')||''
+ return {
+  source:'Margens extraídas do modelo Word',
+  font,
+  page:{width:Number(attribute(pgSz,'w'))||11906,height:Number(attribute(pgSz,'h'))||16838},
+  margins:{
+   top:cmFromTwips(attribute(pgMar,'top'),2.54),
+   right:cmFromTwips(attribute(pgMar,'right'),2.54),
+   bottom:cmFromTwips(attribute(pgMar,'bottom'),2.54),
+   left:cmFromTwips(attribute(pgMar,'left'),2.54)
+  }
+ }
+}
+async function readTemplateDocument(file){
+ const ext=file.name.toLowerCase().split('.').pop()
+ if(ext==='pdf')return await readPdfTemplate(file)
+ const text=await readLocalDocument(file)
+ const layout=ext==='docx'?await readDocxLayout(file):null
+ return {text,layout:layout||{source:'Margens padrão do editor'}}
+}
+iew[1])
+    }:{top:2.5,right:2.5,bottom:2.5,left:2.5}
+   }
+  }
  }
  const sizes=pages.flat().map(line=>line.size).filter(size=>size>0).sort((a,b)=>a-b)
  const median=sizes.length?sizes[Math.floor(sizes.length/2)]:12
  const text=pages.map(lines=>lines.map(line=>{
   const short=line.text.length<=110&&!/[.!?;:]$/.test(line.text)
   const styledHeading=short&&(line.size>=median*1.18||(line.bold&&line.text.length<=85))
-  if(styledHeading)return (line.size>=median*1.55?'# ':'## ')+line.text
+  if(styledHeading)return (line.size>=median*1.55?'# ':line.size>=median*1.3?'## ':'### ')+line.text
   return line.text
  }).join('\n')).join('\n\n')
- return promotePlainTextHeadings(text)
+ return {text:promotePlainTextHeadings(text),layout}
 }
 async function readLocalDocument(file){
  const ext=file.name.toLowerCase().split('.').pop()
@@ -500,7 +561,7 @@ async function readLocalDocument(file){
   const result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()},{styleMap})
   return htmlToTemplateText(result.value)
  }
- if(ext==='pdf')return readPdfTemplate(file)
+ if(ext==='pdf')return (await readPdfTemplate(file)).text
  if(ext==='html'||ext==='htm')return htmlToTemplateText(await file.text())
  return promotePlainTextHeadings(await file.text())
 }
@@ -508,10 +569,12 @@ $('templateUpload').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
  try{
   if(!replace())return
-  const text=await readLocalDocument(file)
-  if(!text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
-  load(text,file.name.replace(/\.[^.]+$/,''))
-  message('Template importado do computador. O arquivo original permanece local.')
+  const imported=await readTemplateDocument(file)
+  if(!imported.text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
+  setDocumentLayout(imported.layout)
+  load(imported.text,file.name.replace(/\.[^.]+$/,''))
+  renderImageManager();preview()
+  message('Modelo importado. O Splinter identificou títulos, fonte e margens disponíveis no arquivo.')
  }catch(err){message(err.message||'Falha ao ler o template.')}
  finally{$('templateUpload').value=''}
 }
