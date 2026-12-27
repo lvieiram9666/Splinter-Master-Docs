@@ -747,10 +747,14 @@ async function readDocxTemplate(file){
  const pgMar=elements(doc,'pgMar')[0],pgSz=elements(doc,'pgSz')[0]
  const rawPageWidth=Number(attribute(pgSz,'w'))||11906
  const rawPageHeight=Number(attribute(pgSz,'h'))||16838
- const rawLeftMargin=Number(attribute(pgMar,'left'))||1440
- const rawRightMargin=Number(attribute(pgMar,'right'))||1440
- const rawTopMargin=Number(attribute(pgMar,'top'))||1440
- const rawBottomMargin=Number(attribute(pgMar,'bottom'))||1440
+ const readMarginTwips=side=>{
+  const raw=attribute(pgMar,side)
+  return raw!==''&&Number.isFinite(Number(raw))?Math.max(0,Number(raw)):1440
+ }
+ const rawLeftMargin=readMarginTwips('left')
+ const rawRightMargin=readMarginTwips('right')
+ const rawTopMargin=readMarginTwips('top')
+ const rawBottomMargin=readMarginTwips('bottom')
  const printableWidthTwips=Math.max(1,rawPageWidth-rawLeftMargin-rawRightMargin)
  const printableHeightTwips=Math.max(1,rawPageHeight-rawTopMargin-rawBottomMargin)
  const normalStyle=[...styleById.entries()].find(([id,style])=>/^normal$/i.test(id)||/^normal$/i.test(style.name))?.[0]
@@ -1307,7 +1311,7 @@ async function buildOriginalDocxBlob(){
    const maxWidthEmu=contentWidthTwips*635*imageWidthRatio
    let cx=Math.max(1,Math.round(maxWidthEmu))
    let cy=Math.max(1,Math.round(cx*bitmap.height/bitmap.width))
-   const contentHeightTwips=Math.max(720,Number(docxTemplateState.contentHeightTwips)||(Number(documentPage.height)||16838)-Math.round((documentMargins.top+documentMargins.bottom)*567))
+   const contentHeightTwips=Math.max(1,Number(docxTemplateState.contentHeightTwips)||(Number(documentPage.height)||16838)-Math.round((documentMargins.top+documentMargins.bottom)*567))
    const maxHeightEmu=contentHeightTwips*635
    if(cy>maxHeightEmu){const factor=maxHeightEmu/cy;cx=Math.max(1,Math.round(cx*factor));cy=Math.max(1,Math.round(cy*factor))}
    bitmap.close?.()
