@@ -919,3 +919,25 @@ footer {
 .docx-element-actions button:last-child{border-color:#6d55aa;background:#6d55aa;color:#fff}
 .docx-element-status{margin:0;color:var(--muted);font-size:11px;line-height:1.45}
 @media(max-width:600px){.docx-elements-heading{align-items:stretch;flex-direction:column}.docx-elements-actions{display:grid;grid-template-columns:1fr 1fr}.docx-elements-actions button{padding:0 7px}}
+
+
+/* Elementos editáveis e navegação de posição/página. */
+.docx-element-list{display:grid;gap:10px}
+.docx-element-card{display:grid;gap:10px;padding:12px;border:1px solid #e4e0ec;border-radius:9px;background:#fff}
+.docx-element-card-head{display:grid;gap:3px}
+.docx-element-card-head strong{font-size:13px;color:#39364b}
+.docx-element-card-head small{font-size:11px;color:#767486;overflow-wrap:anywhere}
+.docx-element-card-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.docx-element-card-controls label{display:grid;gap:5px;color:#626077;font-size:11px;font-weight:700}
+.docx-element-card-controls select{width:100%;min-width:0;min-height:36px;padding:5px 8px;border:1px solid #e1deea;border-radius:7px;background:#fff;color:#34364b;font-size:12px}
+.docx-element-card-actions{display:flex;justify-content:flex-end;gap:8px}
+.docx-element-card-actions button{min-height:34px;padding:0 11px;border:1px solid #dedbe8;border-radius:7px;background:#fff;color:#59468f;font-size:11px;font-weight:800}
+.docx-element-card-actions button:hover{border-color:#7255b1;background:#f5f1ff}
+.docx-element-card-actions button:last-child{color:#9a4354}
+@media(max-width:620px){.docx-element-card-controls{grid-template-columns:1fr 1fr}.docx-element-card-controls label:first-child{grid-column:1/-1}}
+/* Escala a folha inteira no painel, sem barras de rolagem. */
+.paper-frame.docx-preview-frame{display:flex;justify-content:center;align-items:flex-start;overflow:hidden;min-height:0;height:auto;padding:10px}
+#paper.docx-preview{width:100%;max-width:100%;min-height:0;overflow:hidden}
+#paper.docx-preview .docx-wrapper{display:flex!important;flex-direction:column!important;align-items:center!important;gap:10px!important;width:100%!important;padding:0!important;background:transparent!important}
+#paper.docx-preview .docx{margin:0 auto!important;flex:0 0 auto}
+#paper.docx-preview .docx[hidden]{display:none!important}
