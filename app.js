@@ -501,7 +501,39 @@ async function readPdfTemplate(file){
      left:pointsToCm(minX-view[0]),
      right:pointsToCm(view[2]-maxX),
      top:pointsToCm(view[3]-maxY),
-     bottom:pointsToCm(minY-vasync function readDocxLayout(file){
+     bottom:pointsToCm(minY-view[1])
+    }:{top:2.5,right:2.5,bottom:2.5,left:2.5}
+   }
+  }
+ }
+ const sizes=pages.flat().map(line=>line.size).filter(size=>size>0).sort((a,b)=>a-b)
+ const median=sizes.length?sizes[Math.floor(sizes.length/2)]:12
+ const text=pages.map(lines=>lines.map(line=>{
+  const short=line.text.length<=110&&!/[.!?;:]$/.test(line.text)
+  const styledHeading=short&&(line.size>=median*1.18||(line.bold&&line.text.length<=85))
+  if(styledHeading)return (line.size>=median*1.55?'# ':line.size>=median*1.3?'## ':'### ')+line.text
+  return line.text
+ }).join('\n')).join('\n\n')
+ return {text:promotePlainTextHeadings(text),layout}
+}
+async function readLocalDocument(file){
+ const ext=file.name.toLowerCase().split('.').pop()
+ if(ext==='docx'){
+  message('Lendo o Word e reconhecendo os estilos de título…')
+  const mammoth=await import('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm')
+  const styleMap=[
+   "p[style-name='Heading 1'] => h1:fresh","p[style-name='Heading 2'] => h2:fresh",
+   "p[style-name='Heading 3'] => h3:fresh","p[style-name='Título 1'] => h1:fresh",
+   "p[style-name='Título 2'] => h2:fresh","p[style-name='Título 3'] => h3:fresh"
+  ]
+  const result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()},{styleMap})
+  return htmlToTemplateText(result.value)
+ }
+ if(ext==='pdf')return (await readPdfTemplate(file)).text
+ if(ext==='html'||ext==='htm')return htmlToTemplateText(await file.text())
+ return promotePlainTextHeadings(await file.text())
+}
+async function readDocxLayout(file){
  const mod=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
  const JSZip=mod.default||mod
  const zip=await JSZip.loadAsync(await file.arrayBuffer())
@@ -536,38 +568,6 @@ async function readTemplateDocument(file){
  const text=await readLocalDocument(file)
  const layout=ext==='docx'?await readDocxLayout(file):null
  return {text,layout:layout||{source:'Margens padrão do editor'}}
-}
-iew[1])
-    }:{top:2.5,right:2.5,bottom:2.5,left:2.5}
-   }
-  }
- }
- const sizes=pages.flat().map(line=>line.size).filter(size=>size>0).sort((a,b)=>a-b)
- const median=sizes.length?sizes[Math.floor(sizes.length/2)]:12
- const text=pages.map(lines=>lines.map(line=>{
-  const short=line.text.length<=110&&!/[.!?;:]$/.test(line.text)
-  const styledHeading=short&&(line.size>=median*1.18||(line.bold&&line.text.length<=85))
-  if(styledHeading)return (line.size>=median*1.55?'# ':line.size>=median*1.3?'## ':'### ')+line.text
-  return line.text
- }).join('\n')).join('\n\n')
- return {text:promotePlainTextHeadings(text),layout}
-}
-async function readLocalDocument(file){
- const ext=file.name.toLowerCase().split('.').pop()
- if(ext==='docx'){
-  message('Lendo o Word e reconhecendo os estilos de título…')
-  const mammoth=await import('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm')
-  const styleMap=[
-   "p[style-name='Heading 1'] => h1:fresh","p[style-name='Heading 2'] => h2:fresh",
-   "p[style-name='Heading 3'] => h3:fresh","p[style-name='Título 1'] => h1:fresh",
-   "p[style-name='Título 2'] => h2:fresh","p[style-name='Título 3'] => h3:fresh"
-  ]
-  const result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()},{styleMap})
-  return htmlToTemplateText(result.value)
- }
- if(ext==='pdf')return (await readPdfTemplate(file)).text
- if(ext==='html'||ext==='htm')return htmlToTemplateText(await file.text())
- return promotePlainTextHeadings(await file.text())
 }
 $('templateUpload').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
