@@ -469,3 +469,17 @@ test('custo de um crédito aparece no botão e saldo fica ao lado da conta',()=>
  assert.ok(app.includes("me.left+' '+(me.left===1?'crédito':'créditos')+' hoje'"))
  assert.ok(css.includes('.account .credit-balance'))
 })
+
+
+test('painel de apoio da IA aparece imediatamente após importar documento modelo',()=>{
+ const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
+ const importStart=html.indexOf('<section class="template-import"')
+ const importEnd=html.indexOf('      </section>',importStart)+'      </section>'.length
+ const aiStart=html.indexOf('<section class="ai-materials-panel"')
+ const nextSection=html.indexOf('<section class="settings editor-name-settings"',aiStart)
+ assert.ok(importStart>=0&&importEnd>importStart)
+ assert.ok(aiStart>importEnd,'o painel de IA deve vir logo após a importação do modelo')
+ assert.ok(nextSection>aiStart,'configurações do documento devem vir depois do painel de IA')
+ assert.ok(html.includes('aria-label="Importar documento modelo"'))
+ assert.ok(html.includes('<strong>Importar documento modelo</strong>'))
+})

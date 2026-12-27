@@ -31,7 +31,7 @@
         <div>
           <span class="editor-eyebrow">BUROKRATOS WORKSPACE</span>
           <h1>Estrutura do documento</h1>
-          <p id="found" aria-live="polite">Importe um documento para detectar os campos pelos títulos.</p>
+          <p id="found" aria-live="polite">Importe um documento modelo para detectar os campos pelos títulos.</p>
         </div>
         <nav class="editor-mode-tabs" aria-label="Modo de edição">
           <button class="on" id="edit" type="button">Campos</button>
@@ -39,13 +39,30 @@
         </nav>
       </div>
 
-      <section class="template-import" aria-label="Importar modelo">
+      <section class="template-import" aria-label="Importar documento modelo">
         <label class="file-btn" for="templateUpload">
           <span class="import-icon" aria-hidden="true">↑</span>
-          <span><strong>Importar documento</strong><small>Word, PDF ou texto · detecção automática dos títulos</small></span>
+          <span><strong>Importar documento modelo</strong><small>Word, PDF ou texto · detecção automática dos títulos</small></span>
           <input id="templateUpload" type="file" accept=".docx,.pdf,.txt,.md,.html,.htm">
         </label>
         <p id="templateStatus" class="source-status" role="status">Ao importar, os títulos 1, 2 e 3 serão detectados e convertidos em campos automaticamente.</p>
+      </section>
+
+      <section class="ai-materials-panel" aria-labelledby="aiMaterialsTitle">
+        <div class="ai-materials-heading">
+          <span class="editor-eyebrow">PREENCHIMENTO COM APOIO DE IA</span>
+          <h2 id="aiMaterialsTitle">Quer ajuda para preencher o template?</h2>
+          <p>Cole informações soltas ou anexe notas, documentos ou áudio. A IA organiza esse material e sugere o conteúdo dos campos, mantendo o template original.</p>
+        </div>
+        <label class="notes-file" for="notesUpload">
+          <b aria-hidden="true">＋</b>
+          <span><strong>Anexar material de referência</strong><small>PDF, DOCX, TXT, áudio ou vídeo</small></span>
+          <input id="notesUpload" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm,.mp3,.wav,.m4a,.aac,.ogg,.webm,.mp4,.mov,.m4v,.mpeg,.mpga">
+        </label>
+        <label class="ai-notes-label" for="notes">Ou cole/escreva suas anotações</label>
+        <textarea id="notes" rows="4" maxlength="20000" placeholder="Ex.: reunião com a equipe na segunda-feira; objetivo, decisões tomadas, responsáveis e próximos passos…"></textarea>
+        <p id="notesStatus" class="source-status" role="status">Nenhum material adicionado. Anotações e anexos são opcionais.</p>
+        <p class="ai-materials-hint">PDF, Word e arquivos de texto são lidos no navegador, sem crédito. Áudios e vídeos usam 1 crédito para transcrição. Organizar o material e preencher os campos usa mais 1 crédito.</p>
       </section>
 
       <section class="settings editor-name-settings" aria-label="Nome do documento">
@@ -160,22 +177,6 @@
         <div class="code-actions"><button id="scan" type="button">Detectar campos</button><button id="restore" type="button" hidden>Restaurar original</button></div>
       </section>
 
-      <section class="ai-materials-panel" aria-labelledby="aiMaterialsTitle">
-        <div class="ai-materials-heading">
-          <span class="editor-eyebrow">PREENCHIMENTO COM APOIO DE IA</span>
-          <h2 id="aiMaterialsTitle">Quer ajuda para preencher o template?</h2>
-          <p>Cole informações soltas ou anexe notas, documentos ou áudio. A IA organiza esse material e sugere o conteúdo dos campos, mantendo o template original.</p>
-        </div>
-        <label class="notes-file" for="notesUpload">
-          <b aria-hidden="true">＋</b>
-          <span><strong>Anexar material de referência</strong><small>PDF, DOCX, TXT, áudio ou vídeo</small></span>
-          <input id="notesUpload" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm,.mp3,.wav,.m4a,.aac,.ogg,.webm,.mp4,.mov,.m4v,.mpeg,.mpga">
-        </label>
-        <label class="ai-notes-label" for="notes">Ou cole/escreva suas anotações</label>
-        <textarea id="notes" rows="4" maxlength="20000" placeholder="Ex.: reunião com a equipe na segunda-feira; objetivo, decisões tomadas, responsáveis e próximos passos…"></textarea>
-        <p id="notesStatus" class="source-status" role="status">Nenhum material adicionado. Anotações e anexos são opcionais.</p>
-        <p class="ai-materials-hint">PDF, Word e arquivos de texto são lidos no navegador, sem crédito. Áudios e vídeos usam 1 crédito para transcrição. Organizar o material e preencher os campos usa mais 1 crédito.</p>
-      </section>
 
       <div class="ai-bar">
         <div><b>Preenchimento inteligente</b><small>Revise as sugestões antes de salvar o documento.</small></div>
