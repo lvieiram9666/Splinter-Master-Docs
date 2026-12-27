@@ -698,7 +698,7 @@ $('templateUpload').onchange=async e=>{
   renderImageManager();preview()
   const count=templateHeadings(t.value).length
   message(docxTemplateState
-   ?'Modelo Word importado: '+count+' título(s) identificado(s). A exportação DOCX mantém o arquivo original e altera somente os campos.'
+   ?'Modelo Word importado: '+count+' título(s) identificado(s). A exportação mantém o Word original e inclui os novos elementos sem ultrapassar as margens.'
    :'Modelo importado: '+count+' título(s) identificado(s). A estrutura foi extraída para edição.')
  }catch(err){message(err.message||'Falha ao ler o template.')}
  finally{$('templateUpload').value=''}
@@ -731,7 +731,7 @@ function openDocxElementBuilder(type){
   ?'Cada linha vira uma linha da tabela. Separe as colunas com Tab ou |. A tabela usa toda a largura útil e não tem linhas verticais externas.'
   :'Digite o texto do quadro. Ele será inserido com borda fechada e largura limitada à área entre as margens.'
  $('docxElementWidthLabel').hidden=table
- $('docxElementContent').value=table?'Cabeçalho 1\\tCabeçalho 2\\nConteúdo 1\\tConteúdo 2':'Digite aqui o conteúdo do quadro.'
+ $('docxElementContent').value=table?'Cabeçalho 1\tCabeçalho 2\nConteúdo 1\tConteúdo 2':'Digite aqui o conteúdo do quadro.'
  $('docxElementBuilder').hidden=false
  $('docxElementContent').focus()
 }
@@ -743,11 +743,11 @@ $('insertDocxElement').onclick=()=>{
  const source=$('docxElementContent').value.trim()
  if(!source){$('docxElementContent').focus();message('Digite o conteúdo do elemento.');return}
  if(pendingDocxElementType==='table'){
-  const lines=source.split(/\\r?\\n/).filter(line=>line.trim())
-  const useTabs=lines.some(line=>line.includes('\\t'))
+  const lines=source.split(/\r?\n/).filter(line=>line.trim())
+  const useTabs=lines.some(line=>line.includes('\t'))
   const usePipes=!useTabs&&lines.some(line=>line.includes('|'))
   if(!useTabs&&!usePipes){message('Para criar uma tabela, separe as colunas com a tecla Tab ou com |.');return}
-  const rows=lines.map(line=>(useTabs?line.split('\\t'):line.split('|')).map(cell=>cell.trim()))
+  const rows=lines.map(line=>(useTabs?line.split('\t'):line.split('|')).map(cell=>cell.trim()))
   const columns=Math.max(...rows.map(row=>row.length))
   if(rows.length>40||columns>8){message('A tabela aceita até 40 linhas e 8 colunas para preservar a legibilidade da página.');return}
   rows.forEach(row=>{while(row.length<columns)row.push('')})
@@ -1083,7 +1083,7 @@ async function buildOriginalDocxBlob(){
   docPrNumber=existingDocPr.reduce((max,node)=>Math.max(max,Number(node.getAttribute('id'))||0),0)+1
   const relForImage=async image=>{
    const extension=image.file.type==='image/png'?'png':'jpg'
-   const filename='image'+imageNumber+++'.'+extension
+   const filename='image'+imageNumber+'.'+extension;imageNumber++
    const relationshipId=(()=>{let id;do{id='rId'+nextRel++}while(usedIds.has(id));usedIds.add(id);return id})()
    const relationship=relXml.createElementNS(REL,'Relationship')
    relationship.setAttribute('Id',relationshipId)
@@ -1233,7 +1233,7 @@ $('docx').onclick=guard(async()=>{
  requireDocumentName()
  if(docxTemplateState){
   await exportOriginalDocx()
-  message('Documento Word exportado a partir do arquivo original. Formatação, tabelas, imagens, cabeçalhos, rodapés e estrutura foram preservados; somente os campos identificados foram preenchidos.')
+  message('Documento Word exportado a partir do arquivo original. Formatação, tabelas, imagens, cabeçalhos, rodapés e estrutura originais foram preservados; os novos elementos foram inseridos dentro das margens.')
   return
  }
  const {Document,Packer,Paragraph,TextRun,ImageRun,HeadingLevel,AlignmentType}=await import('https://cdn.jsdelivr.net/npm/docx@9.21.0/+esm')
