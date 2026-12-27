@@ -752,3 +752,23 @@ footer {
   .nomenclature-actions { flex-direction: column-reverse; }
   .nomenclature-actions button { width: 100%; }
 }
+
+
+/* Nome obrigatório e inclusão opcional da data atual */
+.settings .today-option {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  color: #555b70;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.settings .today-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--purple);
+}
