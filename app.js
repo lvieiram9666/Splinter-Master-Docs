@@ -1665,7 +1665,10 @@ function addAutoPageBreakMarkers(xml,body,docxState){
   if(pageBreakBefore)usedLines=0
   const drawingCount=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='drawing').length
   if(!text.trim()){
-   if(drawingCount)usedLines+=Math.max(4,Math.ceil(contentHeight/24/6))
+   if(drawingCount){
+    const imageHeightTwips=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='extent').reduce((sum,node)=>sum+(Number(node.getAttribute('cy'))||0)/635,0)
+    usedLines+=imageHeightTwips>0?Math.max(4,Math.ceil(imageHeightTwips/300)):Math.max(4,Math.ceil(capacity.linesPerPage*.18))
+   }
    else if(!manualBreak)usedLines+=.35
    if(manualBreak)usedLines=0
    continue
