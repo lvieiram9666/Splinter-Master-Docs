@@ -1623,7 +1623,8 @@ function insertLastRenderedPageBreakAt(paragraph,offset,xml,W){
    while(run&&run!==paragraph&&run.localName!=='r')run=run.parentNode
    if(!run)return false
    const marker=xml.createElementNS(W,'w:lastRenderedPageBreak')
-   if(contentNode.localName!=='t'||local===0){run.insertBefore(marker,contentNode);return true}
+   if(contentNode.localName!=='t'){run.insertBefore(marker,local===0?contentNode:contentNode.nextSibling);return true}
+   if(local===0){run.insertBefore(marker,contentNode);return true}
    if(local===value.length){run.insertBefore(marker,contentNode.nextSibling);return true}
    const tail=xml.createElementNS(W,'w:t')
    tail.textContent=value.slice(local)
