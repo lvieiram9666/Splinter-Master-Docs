@@ -846,7 +846,9 @@ function renderDocxTableEditor(){
  })
  grid.append(table)
  $('addTableRow').disabled=pendingTableRows.length>=40
- $('addTableColumn').disabled=Math.max(0,...pendingTableRows.map(row=>row.length))>=8
+ const columnCount=Math.max(0,...pendingTableRows.map(row=>row.length))
+ $('addTableColumn').disabled=columnCount>=8
+ $('removeTableColumn').disabled=columnCount<=1
 }
 $('addTableRow').onclick=()=>{
  if(pendingTableRows.length>=40)return
@@ -857,6 +859,11 @@ $('addTableColumn').onclick=()=>{
  const columns=Math.max(0,...pendingTableRows.map(row=>row.length))
  if(columns>=8)return
  pendingTableRows.forEach(row=>row.push(''));renderDocxTableEditor()
+}
+$('removeTableColumn').onclick=()=>{
+ const columns=Math.max(0,...pendingTableRows.map(row=>row.length))
+ if(columns<=1)return
+ pendingTableRows.forEach(row=>row.pop());renderDocxTableEditor()
 }
 function openDocxElementBuilder(type,item=null){
  if(!docxTemplateState){message('Envie primeiro um modelo Word (.docx) para inserir tabelas ou quadros sem reconstruir o documento original.');return}
