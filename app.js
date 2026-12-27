@@ -14,6 +14,8 @@ let docxPageBreaks=0
 let previewPageIndex=0
 let previewZoom=1.15
 let previewRenderVersion=0
+let previewDebounceTimer=null
+const previewStagingNodes=new Set()
 let documentFont='Arial'
 let documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
 let documentPage={width:11906,height:16838}
@@ -445,7 +447,23 @@ function createContentsPreview(){
 }
 function preview(){
  const heading=$('docHeading');if(heading)heading.textContent=title.value||'Novo documento'
- if(docxTemplateState){renderOriginalDocxPreview();return}
+ if(docxTemplateState){
+  if(previewDebounceTimer)clearTimeout(previewDebounceTimer)
+  const version=++previewRenderVersion
+  previewStagingNodes.forEach(node=>node.remove());previewStagingNodes.clear()
+  const frame=$('paper').closest('.paper-frame'),paper=$('paper')
+  paper.closest('.workspace')?.classList.add('docx-preview-workspace')
+  $('previewPagination').hidden=false
+  paper.classList.add('docx-preview');frame.classList.add('docx-preview-frame')
+  previewDebounceTimer=setTimeout(()=>{
+   previewDebounceTimer=null
+   renderOriginalDocxPreview(version)
+  },240)
+  return
+ }
+ if(previewDebounceTimer){clearTimeout(previewDebounceTimer);previewDebounceTimer=null}
+ previewRenderVersion++
+ previewStagingNodes.forEach(node=>node.remove());previewStagingNodes.clear()
  const paper=$('paper');paper.replaceChildren()
  paper.closest('.workspace')?.classList.remove('docx-preview-workspace')
  $('previewPagination').hidden=true
@@ -1506,23 +1524,26 @@ function fitVisibleDocxPage(){
  const page=pages[previewPageIndex]
  if(page)fitDocxPreviewPage(page)
 }
-async function renderOriginalDocxPreview(){
- const version=++previewRenderVersion
+async function renderOriginalDocxPreview(version){
  const paper=$('paper'),frame=paper.closest('.paper-frame'),workspace=paper.closest('.workspace')
+ let stage=null
+ if(version!==previewRenderVersion)return
  workspace?.classList.add('docx-preview-workspace')
  $('previewPagination').hidden=false
  paper.classList.add('docx-preview');frame.classList.add('docx-preview-frame')
- paper.replaceChildren()
- $('hint').textContent='Prévia paginada do Word original, incluindo a formatação, cabeçalhos e rodapés.'
  try{
   const blob=await buildOriginalDocxBlob()
   if(version!==previewRenderVersion)return
   const module=await import('https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/+esm')
   const renderAsync=module.renderAsync||module.default?.renderAsync||module.default
   if(typeof renderAsync!=='function')throw Error('Não foi possível iniciar a visualização do Word.')
-  await renderAsync(await blob.arrayBuffer(),paper,undefined,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true})
-  if(version!==previewRenderVersion)return
-  const pages=Array.from(paper.querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
+  stage=document.createElement('div')
+  stage.className='docx-preview-stage'
+  stage.style.width=Math.max(240,frame.clientWidth-28)+'px'
+  frame.append(stage);previewStagingNodes.add(stage)
+  await renderAsync(await blob.arrayBuffer(),stage,undefined,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true})
+  if(version!==previewRenderVersion){stage.remove();previewStagingNodes.delete(stage);return}
+  const pages=Array.from(stage.querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
   const unique=[...new Set(pages)]
   if(!unique.length)throw Error('O Word foi aberto, mas não foi possível identificar as páginas da prévia.')
   const select=$('previewPage');select.replaceChildren()
@@ -1536,7 +1557,11 @@ async function renderOriginalDocxPreview(){
   $('previousPage').disabled=previewPageIndex===0
   $('nextPage').disabled=previewPageIndex>=unique.length-1
   $('addPage').disabled=false
+  paper.replaceChildren(...Array.from(stage.childNodes))
+  stage.remove();previewStagingNodes.delete(stage)
+  fitVisibleDocxPage()
  }catch(error){
+  if(stage){stage.remove();previewStagingNodes.delete(stage)}
   if(version!==previewRenderVersion)return
   $('hint').textContent='Não foi possível renderizar a prévia completa: '+(error.message||'erro de leitura')+'. O DOCX original continua preservado na exportação.'
   $('pageCount').textContent='Prévia indisponível'
