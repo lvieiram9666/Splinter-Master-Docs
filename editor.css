@@ -1257,3 +1257,25 @@ footer{display:none}
 }
 .section-field-delete:hover{border-color:#bd5045;background:#43231f;color:#fff}
 .section-fields-empty{margin:0;padding:14px;border:1px dashed #57463b;border-radius:7px;color:#b7a99d;font-size:12px;line-height:1.5}
+
+.field-tools{
+ display:grid;grid-template-columns:minmax(125px,.8fr) minmax(0,1.35fr) auto;
+ align-items:end;gap:7px;min-width:0
+}
+.field-tools label{display:grid;gap:4px;min-width:0;color:#bcaea2;font-size:9px;font-weight:700}
+.field-tools select{
+ width:100%;min-width:0;min-height:31px;padding:5px 8px;border:1px solid #514238;border-radius:5px;
+ background:#191715;color:#eee6dd;font:10px 'DM Sans',sans-serif
+}
+.field-tools .field-equation-insert{
+ min-height:31px;padding:0 10px;border:1px solid #8a4a40;border-radius:5px;
+ background:#39231f;color:#efb4a8;font:700 9px 'DM Sans',sans-serif;white-space:nowrap;cursor:pointer
+}
+.field-tools .field-equation-insert:disabled{opacity:.4;cursor:not-allowed}
+.field-tools .field-equation-insert:not(:disabled):hover{background:#542b25;border-color:#c25044;color:#fff}
+.section-generic-field-card .generic-field-label{margin:0;color:#f0e7df;font-size:11px;font-weight:800}
+.section-field-card textarea{font-family:inherit}
+@media(max-width:560px){
+ .field-tools{grid-template-columns:minmax(0,1fr)}
+ .field-tools .field-equation-insert{width:100%}
+}
