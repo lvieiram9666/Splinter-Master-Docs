@@ -1204,3 +1204,47 @@ footer{display:none}
  background:#1c1816;color:#f0e7df;font:700 12px 'DM Sans',sans-serif
 }
 .section-field-heading .section-title-input:focus{outline:0;border-color:#c25044;box-shadow:0 0 0 2px #b43f352e}
+
+
+/* Fields in a single vertical reading order. */
+#inputs.inputs{
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ grid-auto-flow:row;
+ gap:10px;
+ margin-top:0
+}
+#inputs.inputs>.section-field-card,
+#inputs.inputs>label,
+#inputs.inputs>textarea{
+ grid-column:1;
+ width:100%;
+ min-width:0
+}
+#inputs.inputs>label{margin:7px 0 0}
+#inputs.inputs>.section-field-card{margin:0}
+.paper-frame.docx-preview-frame{position:relative}
+.docx-preview-stage{
+ position:absolute!important;
+ left:-100000px!important;
+ top:0!important;
+ display:block!important;
+ visibility:hidden!important;
+ pointer-events:none!important;
+ overflow:visible!important;
+ height:auto!important;
+ min-height:0!important;
+ z-index:-1!important
+}
+.docx-preview-stage .docx-wrapper{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ width:100%!important;
+ padding:0!important;
+ background:transparent!important
+}
+.docx-preview-stage .docx{
+ margin:0 auto 18px!important;
+ flex:0 0 auto
+}
