@@ -1396,6 +1396,12 @@ async function buildOriginalDocxBlob(){
   }
   if(node)insertPlacedNode(item,node)
  }
+ for(const section of docxTemplateState.sections||[]){
+  if(section.paragraphIndexes?.length||!section.headingId)continue
+  const heading=addedHeadingNodes.get(section.headingId)
+  const value=String(v[section.key]??'').trim()||'[INFORMAR]'
+  if(heading&&value)insertAfter(topLevelNode(heading),makeTextParagraph(value))
+ }
  let relXml=null,relRoot=null,relationships=[],nextRel=1
  let contentXml=null,contentRoot=null
  let imageNumber=1,docPrNumber=1
