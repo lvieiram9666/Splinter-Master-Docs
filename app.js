@@ -3,6 +3,46 @@ import {fields,fill,headings as templateHeadings,safeImageFilename} from './mode
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
+let documentFont='Arial'
+let documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
+let documentPage={width:11906,height:16838}
+let documentLayoutSource='Margens padrão do editor'
+function applyDocumentFormatting(){
+ const paper=$('paper')
+ if(paper)paper.style.fontFamily='"'+documentFont.replace(/["\\]/g,'')+'", sans-serif'
+ const style=$('documentPrintStyle')
+ if(style){
+  const width=Math.max(1,Number(documentPage.width)||11906)/1440
+  const height=Math.max(1,Number(documentPage.height)||16838)/1440
+  style.textContent='@page{size:'+width+'in '+height+'in;margin:'+documentMargins.top+'cm '+documentMargins.right+'cm '+documentMargins.bottom+'cm '+documentMargins.left+'cm}'
+ }
+ const status=$('layoutStatus')
+ if(status)status.textContent=documentLayoutSource+': superior '+documentMargins.top.toFixed(1)+' cm · direita '+documentMargins.right.toFixed(1)+' cm · inferior '+documentMargins.bottom.toFixed(1)+' cm · esquerda '+documentMargins.left.toFixed(1)+' cm.'
+}
+function setDocumentLayout(layout){
+ const source=layout||{}
+ if(source.font)documentFont=String(source.font).trim().slice(0,60)
+ if(source.margins){
+  documentMargins={
+   top:Math.max(.5,Math.min(6,Number(source.margins.top)||2.5)),
+   right:Math.max(.5,Math.min(6,Number(source.margins.right)||2.5)),
+   bottom:Math.max(.5,Math.min(6,Number(source.margins.bottom)||2.5)),
+   left:Math.max(.5,Math.min(6,Number(source.margins.left)||2.5))
+  }
+ }
+ if(source.page&&Number(source.page.width)>0&&Number(source.page.height)>0){
+  documentPage={width:Number(source.page.width),height:Number(source.page.height)}
+ }
+ documentLayoutSource=source.source||'Margens padrão do editor'
+ const select=$('documentFont')
+ if(select&&documentFont){
+  if(!Array.from(select.options).some(option=>option.value===documentFont)){
+   const option=document.createElement('option');option.value=documentFont;option.textContent=documentFont+' (do modelo)';select.append(option)
+  }
+  select.value=documentFont
+ }
+ applyDocumentFormatting()
+}
 function message(m){info.textContent=m}
 async function api(path,b,timeoutMs=0){
  const r=await fetch('/'+path,{
@@ -211,6 +251,12 @@ $('nomenclaturePanel').hidden=true
 renderNomenclatureBuilder()
 renderNomenclatureFields()
 renderImageManager()
+$('documentFont').addEventListener('change',()=>{
+ documentFont=$('documentFont').value
+ applyDocumentFormatting();preview()
+})
+$('includeContents').addEventListener('change',preview)
+applyDocumentFormatting()
 updateNomenclatureToggle()
 let documentImages=[]
 function addImageOption(select,value,label){
@@ -244,7 +290,7 @@ function renderImageManager(){
   const positionLabel=document.createElement('label');positionLabel.textContent='Posição no documento'
   const position=document.createElement('select')
   addImageOption(position,'start','Início do documento')
-  hs.forEach(h=>addImageOption(position,h.id,'Depois de: '+h.text))
+  hs.forEach(h=>addImageOption(position,h.id,'Depois de: '+(h.field?String(v[h.field]||h.text):h.text)))
   addImageOption(position,'end','Final do documento')
   position.value=hs.some(h=>h.id===image.anchor)||image.anchor==='start'||image.anchor==='end'?image.anchor:'end'
   image.anchor=position.value
@@ -279,13 +325,26 @@ function appendImagePreview(paper,image){
  const caption=document.createElement('figcaption');caption.textContent=image.filename
  figure.append(img,caption);paper.append(figure)
 }
+function createContentsPreview(){
+ const hs=templateHeadings(t.value)
+ if(!$('includeContents')?.checked||!hs.length)return null
+ const section=document.createElement('section');section.className='paper-toc'
+ const heading=document.createElement('h2');heading.textContent='Sumário';section.append(heading)
+ hs.forEach(item=>{
+  const row=document.createElement('p');row.className='paper-toc-level-'+item.level
+  row.textContent=String(item.field?(v[item.field]||item.text):item.text)
+  section.append(row)
+ })
+ return section
+}
 function preview(){
  const heading=$('docHeading');if(heading)heading.textContent=title.value||'Novo documento'
  const paper=$('paper');paper.replaceChildren()
  const lines=t.value.split('\n'),hs=templateHeadings(t.value),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
  const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>appendImagePreview(paper,image))
  appendImages('start')
- let activeHeading=null
+ let activeHeading=null,tocInserted=false
+ const contents=createContentsPreview()
  lines.forEach((line,index)=>{
   const current=byLine.get(index)
   if(current&&activeHeading)appendImages(activeHeading.id)
@@ -293,19 +352,22 @@ function preview(){
   const match=line.match(/^(#{1,6})\s+(.*)$/)
   const el=document.createElement(match?'h'+match[1].length:'div')
   el.textContent=fill(match?match[2]:line,v)||'\u00a0';paper.append(el)
+  if(contents&&!tocInserted&&match&&match[1].length===1){paper.append(contents);tocInserted=true}
  })
+ if(contents&&!tocInserted)paper.insertBefore(contents,paper.firstChild)
  if(activeHeading)appendImages(activeHeading.id)
  appendImages('end')
  const valid=new Set(['start','end',...hs.map(h=>h.id)])
  documentImages.filter(image=>!valid.has(image.anchor)).forEach(image=>appendImagePreview(paper,image))
  $('hint').textContent='Títulos detectados automaticamente. As imagens aparecem na posição escolhida.'
+ applyDocumentFormatting()
 }
 function render(){
  $('inputs').replaceChildren()
  const values=Object.create(null)
  for(const k of fields(t.value)){
   const label=document.createElement('label'),input=document.createElement('textarea')
-  label.textContent=k.replaceAll('_',' ');label.htmlFor=input.id='field-'+k
+  label.textContent=k.replaceAll('_',' ');label.classList.toggle('heading-field-label',/^Título [123] - /.test(k));label.htmlFor=input.id='field-'+k
   input.value=values[k]=Object.hasOwn(v,k)?v[k]:''
   input.rows=Math.min(7,Math.max(2,Math.ceil(input.value.length/50),input.value.split('\n').length))
   input.oninput=()=>{v[k]=input.value;preview()}
@@ -320,17 +382,39 @@ function mode(code){
 let raw='',id='',originalId='',dirty=false
 function scan(){
  raw=t.value;originalId=id;dirty=false
- const {template,edits}=detect(raw);t.value=template
+ const previousValues={...v}
+ const {template,edits,values:detectedValues={}}=detect(raw);t.value=template
+ v=Object.fromEntries(fields(template).map(key=>[key,Object.hasOwn(previousValues,key)?previousValues[key]:(detectedValues[key]||'')]))
  $('restore').hidden=!edits.length
  render()
  const n=fields(template).length,headingCount=templateHeadings(template).length
- $('found').textContent=(n>40?'Mais de 40 campos. Reduza o modelo antes de gerar.':edits.length===1&&edits[0].key==='Conteúdo'?'Não encontramos lacunas. Criamos um campo de conteúdo para você.':n+' campo(s) identificado(s).')+(headingCount?' '+headingCount+' título(s) detectado(s) automaticamente.':'')
+ $('found').textContent=(n>40?'Mais de 40 campos. Reduza o modelo antes de gerar.':n+' campo(s) identificado(s).')+(headingCount?' '+headingCount+' título(s) transformado(s) em campos (níveis 1, 2 e 3).':'')
  renderImageManager()
 }
 $('restore').onclick=()=>{t.value=raw;id=originalId;dirty=true;$('restore').hidden=true;$('found').textContent='Modelo original restaurado.';preview()}
 $('scan').onclick=()=>{if(dirty)scan();mode(false)}
 $('edit').onclick=$('scan').onclick
 $('source').onclick=()=>mode(true)
+$('showHeadingCreator').onclick=()=>{
+ $('headingCreator').hidden=false
+ $('newHeadingText').focus()
+}
+$('cancelHeading').onclick=()=>{$('headingCreator').hidden=true;$('newHeadingText').value=''}
+$('insertHeading').onclick=()=>{
+ const label=$('newHeadingText').value.trim(),level=Math.max(1,Math.min(3,Number($('headingLevel').value)||1))
+ if(!label){$('newHeadingText').focus();message('Informe o texto do título.');return}
+ const base='Título '+level+' - '+label.replace(/[{}]/g,'').slice(0,45)
+ let key=base,suffix=2
+ while(fields(t.value).includes(key))key=base+' '+suffix++
+ const line='\n\n'+'#'.repeat(level)+' {{'+key+'}}'
+ t.value=t.value.trimEnd()+line+'\n'
+ v[key]=label
+ dirty=true
+ scan();mode(false)
+ $('headingCreator').hidden=true;$('newHeadingText').value=''
+ renderImageManager();preview()
+ message('Título adicionado como campo editável. Altere o texto na lista de campos.')
+}
 function load(text,name){
  t.value=text;v={};$('undo').hidden=true;scan();mode(!fields(t.value).length)
  $('templateStatus').textContent='Template carregado: '+name
