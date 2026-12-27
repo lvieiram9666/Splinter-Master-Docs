@@ -4,6 +4,7 @@ import {quota,day} from './quota.js'
 import {fields,fill,headings,safeImageFilename,sectionFields} from './model.js'
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 import {detect} from './detect.js'
+import {extractDocxParagraphText} from './docx-material.js'
 test('campos repetidos, acentos e lacunas',()=>{
  assert.deepEqual(fields('{{ação}} {{ação}} {{Setor 1}}'),['ação','Setor 1'])
  assert.equal(fill('{{x}} - {{y}}',{x:'A'}),'A - [INFORMAR]')
@@ -613,4 +614,14 @@ test('parser de material aceita entrada ausente como texto vazio sem falha de sp
  const result=detect(undefined)
  assert.equal(typeof result.template,'string')
  assert.deepEqual(result.edits,[])
+})
+
+test('extrai texto de DOCX diretamente do XML, preservando parágrafos, tabulações e quebras',()=>{
+ const xml='<w:document><w:body>'+
+  '<w:p><w:r><w:t>Resumo &amp; objetivo</w:t></w:r></w:p>'+
+  '<w:p><w:r><w:t>Linha 1</w:t><w:tab/><w:t>coluna 2</w:t><w:br/><w:t>continuação</w:t></w:r></w:p>'+
+  '<w:p><w:r><w:t>A&#231;&#227;o &#x00A9;</w:t></w:r></w:p>'+
+  '</w:body></w:document>'
+ assert.equal(extractDocxParagraphText(xml),'Resumo & objetivo\n\nLinha 1\tcoluna 2\ncontinuação\n\nAção ©')
+ assert.equal(extractDocxParagraphText(undefined),'')
 })

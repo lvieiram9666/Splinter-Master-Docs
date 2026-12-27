@@ -1,4 +1,5 @@
 import {detect} from './detect.js'
+import {extractDocxParagraphText} from './docx-material.js'
 import {fields,fill,headings as templateHeadings,safeImageFilename,sectionFields} from './model.js'
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
@@ -964,19 +965,20 @@ async function readPdfTemplate(file){
  }).join('\n')).join('\n\n')
  return {text:promotePlainTextHeadings(text),layout}
 }
+async function readDocxMaterial(file){
+ message('Lendo o Word e extraindo o conteúdo para as anotações…')
+ const module=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
+ const JSZip=module.default||module
+ const zip=await JSZip.loadAsync(await file.arrayBuffer())
+ const documentXml=zip.file('word/document.xml')
+ if(!documentXml)throw Error('O arquivo Word não contém o documento principal. Salve novamente como .docx e tente outra vez.')
+ const text=extractDocxParagraphText(await documentXml.async('text'))
+ if(!text.trim())throw Error('Não foi encontrado texto no documento Word.')
+ return promotePlainTextHeadings(text)
+}
 async function readLocalDocument(file){
  const ext=fileExtension(file)
- if(ext==='docx'){
-  message('Lendo o Word e reconhecendo os estilos de título…')
-  const mammoth=await import('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm')
-  const styleMap=[
-   "p[style-name='Heading 1'] => h1:fresh","p[style-name='Heading 2'] => h2:fresh",
-   "p[style-name='Heading 3'] => h3:fresh","p[style-name='Título 1'] => h1:fresh",
-   "p[style-name='Título 2'] => h2:fresh","p[style-name='Título 3'] => h3:fresh"
-  ]
-  const result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()},{styleMap})
-  return htmlToTemplateText(result.value)
- }
+ if(ext==='docx')return await readDocxMaterial(file)
  if(ext==='pdf')return (await readPdfTemplate(file)).text
  if(ext==='html'||ext==='htm')return htmlToTemplateText(await file.text())
  return promotePlainTextHeadings(await file.text())
