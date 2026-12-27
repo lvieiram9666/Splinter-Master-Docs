@@ -148,6 +148,8 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(app.includes("image.newPage"))
  assert.ok(app.includes('function fitDocxPreviewPage(page)'))
  assert.ok(app.includes('availableHeight/height'))
+ assert.ok(app.includes('Math.min(980,window.innerHeight*.84)'))
+ assert.ok(app.includes('frame.clientWidth-14'))
  assert.ok(app.includes('window.addEventListener(\'resize\',fitVisibleDocxPage)'))
  assert.ok(app.includes("repeatHeader=el(W,'w:tblHeader')"))
  assert.ok(html.includes('id="docxElementAnchor"')&&html.includes('id="docxElementPageMode"'))
