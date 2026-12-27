@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f6fb">
 <title>Editor — Splinter Master Docs</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/editor.css?v=20261227-element-editor-10">
+<link rel="stylesheet" href="/editor.css?v=20261227-element-editor-11">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.css">
 <style id="documentPrintStyle">@page{size:A4;margin:2.5cm}</style>
 </head>
@@ -281,6 +281,12 @@
         <button id="previousPage" type="button" aria-label="Página anterior">← Anterior</button>
         <label>Página <select id="previewPage" aria-label="Selecionar página"></select></label>
         <span id="pageCount">de 1</span>
+        <span class="preview-zoom" aria-label="Zoom da prévia">
+          <button id="zoomOut" type="button" aria-label="Diminuir zoom">−</button>
+          <strong id="previewZoomLabel">115%</strong>
+          <button id="zoomIn" type="button" aria-label="Aumentar zoom">＋</button>
+          <button id="zoomReset" type="button" aria-label="Restaurar zoom original">100%</button>
+        </span>
         <button id="nextPage" type="button" aria-label="Próxima página">Próxima →</button>
         <button id="addPage" type="button" class="add-page-button">＋ Adicionar página</button>
       </div>
@@ -301,6 +307,6 @@
   </footer>
 </main>
 
-<script type="module" src="/app.js?v=20261227-element-editor-10"></script>
+<script type="module" src="/app.js?v=20261227-element-editor-11"></script>
 </body>
 </html>
