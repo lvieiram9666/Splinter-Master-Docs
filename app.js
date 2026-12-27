@@ -896,7 +896,7 @@ async function buildOriginalDocxBlob(){
    const paragraph=xml.createElementNS(ns,'w:p'),run=xml.createElementNS(ns,'w:r'),br=xml.createElementNS(ns,'w:br')
    br.setAttributeNS(ns,'w:type','page');run.appendChild(br);paragraph.appendChild(run)
    const blank=xml.createElementNS(ns,'w:p'),blankRun=xml.createElementNS(ns,'w:r'),blankText=xml.createElementNS(ns,'w:t')
-   blankText.textContent='\\u00a0';blankRun.appendChild(blankText);blank.appendChild(blankRun)
+   blankText.textContent='\u00a0';blankRun.appendChild(blankText);blank.appendChild(blankRun)
    body.insertBefore(paragraph,section||null);body.insertBefore(blank,section||null)
   }
  }
