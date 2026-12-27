@@ -290,3 +290,21 @@ test('retired login routes return to email login without a Supabase lookup',asyn
   assert.equal(calls,0)
  }finally{globalThis.fetch=originalFetch}
 })
+
+test('marca BuroKratos e identidade visual ômega estão aplicadas',()=>{
+ const home=readFileSync(new URL('./index.html',import.meta.url),'utf8')
+ const login=readFileSync(new URL('./login.html',import.meta.url),'utf8')
+ const editor=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
+ const logo=readFileSync(new URL('./logo.svg',import.meta.url),'utf8')
+ const landingCss=readFileSync(new URL('./style.css',import.meta.url),'utf8')
+ const editorCss=readFileSync(new URL('./editor.css',import.meta.url),'utf8')
+ for(const page of [home,login,editor]){
+  assert.ok(page.includes('BuroKratos'))
+  assert.equal(/Splinter|Master Docs/.test(page),false)
+ }
+ assert.ok(logo.includes('Emblema original ômega'))
+ assert.ok(logo.includes('warRed'))
+ assert.ok(landingCss.includes('--purple:#a8322b'))
+ assert.ok(landingCss.includes('background:#171412'))
+ assert.ok(editorCss.includes('--purple:#a8322b'))
+})
