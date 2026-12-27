@@ -11,6 +11,7 @@ let editingDocxInsertionId=null
 let pendingTableRows=[]
 let docxPageBreaks=0
 let previewPageIndex=0
+let previewZoom=1.15
 let previewRenderVersion=0
 let documentFont='Arial'
 let documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
@@ -445,6 +446,7 @@ function preview(){
  const heading=$('docHeading');if(heading)heading.textContent=title.value||'Novo documento'
  if(docxTemplateState){renderOriginalDocxPreview();return}
  const paper=$('paper');paper.replaceChildren()
+ paper.closest('.workspace')?.classList.remove('docx-preview-workspace')
  $('previewPagination').hidden=true
  $('paper').classList.remove('docx-preview')
  $('paper').closest('.paper-frame').classList.remove('docx-preview-frame')
@@ -1365,11 +1367,16 @@ function fitDocxPreviewPage(page){
  const frame=$('paper').closest('.paper-frame')
  page.style.zoom='1'
  const width=Math.max(1,page.offsetWidth||page.getBoundingClientRect().width)
- const height=Math.max(1,page.offsetHeight||page.getBoundingClientRect().height)
- const availableWidth=Math.max(180,frame.clientWidth-14)
- const availableHeight=Math.max(320,Math.min(980,window.innerHeight*.84))
- const scale=Math.max(.1,Math.min(1,availableWidth/width,availableHeight/height))
+ const availableWidth=Math.max(220,frame.clientWidth-24)
+ const scale=Math.max(.25,Math.min(previewZoom,availableWidth/width))
  page.style.zoom=String(scale)
+ const label=$('previewZoomLabel')
+ if(label)label.textContent=Math.round(scale*100)+'%'
+}
+function fitVisibleDocxPage(){
+ const pages=Array.from($('paper').querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
+ const page=pages[previewPageIndex]
+ if(page)fitDocxPreviewPage(page)
 }
 function fitVisibleDocxPage(){
  const pages=Array.from($('paper').querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
@@ -1378,7 +1385,8 @@ function fitVisibleDocxPage(){
 }
 async function renderOriginalDocxPreview(){
  const version=++previewRenderVersion
- const paper=$('paper'),frame=paper.closest('.paper-frame')
+ const paper=$('paper'),frame=paper.closest('.paper-frame'),workspace=paper.closest('.workspace')
+ workspace?.classList.add('docx-preview-workspace')
  $('previewPagination').hidden=false
  paper.classList.add('docx-preview');frame.classList.add('docx-preview-frame')
  paper.replaceChildren()
@@ -1424,6 +1432,13 @@ function changePreviewPage(value){
 }
 window.addEventListener('resize',fitVisibleDocxPage)
 $('previewPage').onchange=()=>changePreviewPage($('previewPage').value)
+function changePreviewZoom(delta){
+ previewZoom=Math.max(.65,Math.min(1.8,Math.round((previewZoom+delta)*100)/100))
+ fitVisibleDocxPage()
+}
+$('zoomOut').onclick=()=>changePreviewZoom(-.1)
+$('zoomIn').onclick=()=>changePreviewZoom(.1)
+$('zoomReset').onclick=()=>{previewZoom=1;fitVisibleDocxPage()}
 $('previousPage').onclick=()=>changePreviewPage(previewPageIndex-1)
 $('nextPage').onclick=()=>changePreviewPage(previewPageIndex+1)
 $('addPage').onclick=()=>{
