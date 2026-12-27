@@ -302,7 +302,7 @@ test('marca BuroKratos e identidade visual ômega estão aplicadas',()=>{
   assert.ok(page.includes('BuroKratos'))
   assert.equal(/Splinter|Master Docs/.test(page),false)
  }
- assert.ok(logo.includes('Emblema original ômega'))
+ assert.ok(logo.includes('Símbolo ômega isolado'))
  assert.ok(logo.includes('warRed'))
  assert.equal(logo.includes('M74 205 175 30'),false)
  assert.equal(logo.includes('M77 202 173 36'),false)
