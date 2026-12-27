@@ -109,7 +109,7 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(app.includes('headingLevel(paragraph)'))
  assert.ok(app.includes('async function readTemplateDocument(file)'))
  assert.ok(app.includes('const imported=await readTemplateDocument(file)'))
- assert.ok(app.includes('function readDocxLayout'))
+ assert.ok(app.includes('async function readDocxTemplate(file)'))
  assert.ok(app.includes('setDocumentLayout(imported.layout)'))
  assert.ok(app.includes('top:twips(documentMargins.top)'))
  assert.ok(app.includes('font:documentFont'))
