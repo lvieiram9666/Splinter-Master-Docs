@@ -5,6 +5,8 @@ const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBa
 let v={},previous,me={loaded:false},busy=false
 let documentImages=[]
 let docxTemplateState=null
+let docxInsertions=[]
+let pendingDocxElementType=null
 let docxPageBreaks=0
 let previewPageIndex=0
 let previewRenderVersion=0
@@ -896,7 +898,6 @@ function replaceDocxTextRange(nodes,start,end,replacement){
  if(/^\s|\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
 }
 async function buildOriginalDocxBlob(){
- if(documentImages.length)throw Error('Para manter o modelo Word original intacto, remova as imagens extras adicionadas nesta sessão antes de exportar. As imagens que já estavam no arquivo serão preservadas.')
  const module=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
  const JSZip=module.default||module
  const zip=await JSZip.loadAsync(docxTemplateState.buffer.slice(0))
@@ -904,6 +905,16 @@ async function buildOriginalDocxBlob(){
  if(!entry)throw Error('O arquivo Word original não contém word/document.xml.')
  const xml=new DOMParser().parseFromString(await entry.async('text'),'application/xml')
  if(xml.getElementsByTagName('parsererror').length)throw Error('Não foi possível editar a estrutura XML do Word original.')
+ const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+ const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+ const REL='http://schemas.openxmlformats.org/package/2006/relationships'
+ const CT='http://schemas.openxmlformats.org/package/2006/content-types'
+ const WP='http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing'
+ const A='http://schemas.openxmlformats.org/drawingml/2006/main'
+ const PIC='http://schemas.openxmlformats.org/drawingml/2006/picture'
+ const el=(ns,name)=>xml.createElementNS(ns,name)
+ const wa=(node,name,value)=>node.setAttributeNS(W,'w:'+name,String(value))
+ const children=(node,name)=>Array.from(node?.children||[]).filter(child=>child.localName===name)
  const paragraphNodes=Array.from(xml.getElementsByTagName('*')).filter(node=>node.localName==='p')
  const editsByParagraph=new Map()
  for(const edit of docxTemplateState.edits||[]){
@@ -926,23 +937,233 @@ async function buildOriginalDocxBlob(){
    replaceDocxTextRange(nodes,token.index,token.index+token[0].length,value)
   }
  }
- if(docxPageBreaks>0){
-  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-  const body=Array.from(xml.getElementsByTagName('*')).find(node=>node.localName==='body')
-  if(!body)throw Error('Não foi possível localizar a seção principal do Word.')
-  let section=Array.from(body.children).find(node=>node.localName==='sectPr')
-  if(!section){
-   const lastParagraph=Array.from(body.children).reverse().find(node=>node.localName==='p')
-   const pPr=lastParagraph&&Array.from(lastParagraph.children).find(node=>node.localName==='pPr')
-   section=pPr&&Array.from(pPr.children).find(node=>node.localName==='sectPr')
-   if(section){pPr.removeChild(section);body.appendChild(section)}
+ const body=Array.from(xml.getElementsByTagName('*')).find(node=>node.localName==='body')
+ if(!body)throw Error('Não foi possível localizar a área principal do Word.')
+ let section=children(body,'sectPr')[0]||null
+ if(!section){
+  const lastParagraph=Array.from(body.getElementsByTagName('*')).reverse().find(node=>node.localName==='p')
+  const pPr=lastParagraph&&children(lastParagraph,'pPr')[0]
+  section=pPr&&children(pPr,'sectPr')[0]||null
+  if(section){section.parentNode.removeChild(section);body.appendChild(section)}
+ }
+ const insertBodyNode=node=>body.insertBefore(node,section||null)
+ const insertAfter=(reference,node)=>{
+  if(!reference?.parentNode)return insertBodyNode(node)
+  reference.parentNode.insertBefore(node,reference.nextSibling)
+ }
+ const topLevelNode=node=>{
+  let current=node
+  while(current?.parentNode&&current.parentNode!==body)current=current.parentNode
+  return current?.parentNode===body?current:null
+ }
+ const makeTextParagraph=(text,bold=false)=>{
+  const paragraph=el(W,'w:p'),run=el(W,'w:r')
+  if(bold){const rPr=el(W,'w:rPr'),b=el(W,'w:b');rPr.appendChild(b);run.appendChild(rPr)}
+  const lines=String(text??'').split(/\r?\n/)
+  lines.forEach((line,index)=>{
+   if(index){const br=el(W,'w:br');run.appendChild(br)}
+   const node=el(W,'w:t');node.textContent=line
+   if(/^\s|\s$/.test(line))node.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
+   run.appendChild(node)
+  })
+  paragraph.appendChild(run)
+  return paragraph
+ }
+ const stylesEntry=zip.file('word/styles.xml')
+ const stylesXml=stylesEntry?new DOMParser().parseFromString(await stylesEntry.async('text'),'application/xml'):null
+ const headingStyleId=level=>{
+  if(!stylesXml)return ''
+  const styles=Array.from(stylesXml.getElementsByTagName('*')).filter(node=>node.localName==='style')
+  for(const style of styles){
+   const styleId=style.getAttributeNS(W,'styleId')||style.getAttribute('w:styleId')||''
+   const nameNode=Array.from(style.getElementsByTagName('*')).find(node=>node.localName==='name')
+   const name=nameNode?.getAttributeNS(W,'val')||nameNode?.getAttribute('w:val')||''
+   const combined=styleId+' '+name
+   const match=combined.match(/(?:heading|t[ií]tulo)\s*([1-3])|(?:heading|t[ií]tulo)([1-3])/i)
+   if(match&&Number(match[1]||match[2])===level)return styleId
   }
+  return ''
+ }
+ const makeHeadingParagraph=item=>{
+  const paragraph=el(W,'w:p'),pPr=el(W,'w:pPr'),styleId=headingStyleId(item.level)
+  if(styleId){const pStyle=el(W,'w:pStyle');wa(pStyle,'val',styleId);pPr.appendChild(pStyle)}
+  else{const outline=el(W,'w:outlineLvl');wa(outline,'val',Math.max(0,item.level-1));pPr.appendChild(outline)}
+  paragraph.appendChild(pPr)
+  const run=el(W,'w:r')
+  if(!styleId){
+   const rPr=el(W,'w:rPr'),bold=el(W,'w:b'),size=el(W,'w:sz')
+   wa(size,'val',item.level===1?32:item.level===2?28:24);rPr.append(bold,size);run.appendChild(rPr)
+  }
+  const text=el(W,'w:t');text.textContent=String(v[item.key]??item.text??'Título').trim()||'Título'
+  run.appendChild(text);paragraph.appendChild(run)
+  return paragraph
+ }
+ const pageWidthTwips=Math.max(1,Number(documentPage.width)||11906)
+ const marginLeftTwips=Math.round((Number(documentMargins.left)||2.5)*567)
+ const marginRightTwips=Math.round((Number(documentMargins.right)||2.5)*567)
+ const contentWidthTwips=Math.max(720,pageWidthTwips-marginLeftTwips-marginRightTwips)
+ const makeTableNode=(rows,widthPercent,closed)=>{
+  const columnCount=Math.max(1,...rows.map(row=>row.length))
+  const widthTwips=Math.max(720,Math.min(contentWidthTwips,Math.round(contentWidthTwips*Math.max(20,Math.min(100,widthPercent||100))/100)))
+  const baseWidth=Math.floor(widthTwips/columnCount)
+  const table=el(W,'w:tbl'),properties=el(W,'w:tblPr'),tableWidth=el(W,'w:tblW')
+  wa(tableWidth,'w',widthTwips);wa(tableWidth,'type','dxa');properties.appendChild(tableWidth)
+  const layout=el(W,'w:tblLayout');wa(layout,'type','fixed');properties.appendChild(layout)
+  if(widthPercent<100){const alignment=el(W,'w:jc');wa(alignment,'val','center');properties.appendChild(alignment)}
+  const borders=el(W,'w:tblBorders')
+  const borderNames=['top','left','bottom','right','insideH','insideV']
+  for(const name of borderNames){
+   const border=el(W,'w:'+name)
+   const visible=closed?['top','left','bottom','right'].includes(name):['top','bottom','insideH'].includes(name)
+   wa(border,'val',visible?'single':'nil')
+   if(visible){wa(border,'sz',closed?10:(name==='insideH'?4:8));wa(border,'space',0);wa(border,'color',closed?'333333':'777777')}
+   borders.appendChild(border)
+  }
+  properties.appendChild(borders)
+  const margins=el(W,'w:tblCellMar')
+  for(const name of ['top','left','bottom','right']){
+   const side=el(W,'w:'+name);wa(side,'w',name==='left'||name==='right'?120:90);wa(side,'type','dxa');margins.appendChild(side)
+  }
+  properties.appendChild(margins)
+  table.appendChild(properties)
+  const grid=el(W,'w:tblGrid')
+  for(let col=0;col<columnCount;col++){const column=el(W,'w:gridCol');column.setAttributeNS(W,'w:w',String(col===columnCount-1?widthTwips-baseWidth*(columnCount-1):baseWidth));grid.appendChild(column)}
+  table.appendChild(grid)
+  rows.forEach((row,rowIndex)=>{
+   const tr=el(W,'w:tr')
+   row.forEach((value,colIndex)=>{
+    const cell=el(W,'w:tc'),tcPr=el(W,'w:tcPr'),cellWidth=el(W,'w:tcW')
+    wa(cellWidth,'w',colIndex===columnCount-1?widthTwips-baseWidth*(columnCount-1):baseWidth);wa(cellWidth,'type','dxa');tcPr.appendChild(cellWidth)
+    if(!closed&&rowIndex===0){const shading=el(W,'w:shd');wa(shading,'fill','F2F2F2');wa(shading,'val','clear');tcPr.appendChild(shading)}
+    cell.appendChild(tcPr)
+    const values=String(value??'').split(/\r?\n/)
+    values.forEach(line=>cell.appendChild(makeTextParagraph(line,!closed&&rowIndex===0)))
+    tr.appendChild(cell)
+   })
+   while(children(tr,'tc').length<columnCount){
+    const cell=el(W,'w:tc'),tcPr=el(W,'w:tcPr'),cellWidth=el(W,'w:tcW')
+    wa(cellWidth,'w',baseWidth);wa(cellWidth,'type','dxa');tcPr.appendChild(cellWidth);cell.appendChild(tcPr);cell.appendChild(makeTextParagraph(''))
+    tr.appendChild(cell)
+   }
+   table.appendChild(tr)
+  })
+  return table
+ }
+ const addedHeadingNodes=new Map()
+ for(const item of docxInsertions){
+  let node=null
+  if(item.type==='heading'){
+   node=makeHeadingParagraph(item)
+   if(item.headingId)addedHeadingNodes.set(item.headingId,node)
+  }else if(item.type==='table'){
+   node=makeTableNode(item.rows||[['']],100,false)
+  }else if(item.type==='box'){
+   node=makeTableNode([[item.text||'']],Number(item.width)||100,true)
+  }
+  if(node)insertBodyNode(node)
+ }
+ let relXml=null,relRoot=null,relationships=[],nextRel=1
+ let contentXml=null,contentRoot=null
+ let imageNumber=1,docPrNumber=1
+ if(documentImages.length){
+  const relEntry=zip.file('word/_rels/document.xml.rels')
+  relXml=relEntry?new DOMParser().parseFromString(await relEntry.async('text'),'application/xml')
+   :new DOMParser().parseFromString('<Relationships xmlns="'+REL+'"></Relationships>','application/xml')
+  relRoot=relXml.documentElement
+  relationships=Array.from(relRoot.getElementsByTagName('*')).filter(node=>node.localName==='Relationship')
+  const usedIds=new Set(relationships.map(node=>node.getAttribute('Id')))
+  const contentEntry=zip.file('[Content_Types].xml')
+  if(!contentEntry)throw Error('O Word original não contém [Content_Types].xml para registrar as imagens.')
+  contentXml=new DOMParser().parseFromString(await contentEntry.async('text'),'application/xml')
+  contentRoot=contentXml.documentElement
+  const contentDefaults=Array.from(contentRoot.getElementsByTagName('*')).filter(node=>node.localName==='Default')
+  const existingMedia=Object.keys(zip.files).filter(path=>/^word\/media\/image\d+\.(?:png|jpg|jpeg)$/i.test(path))
+  imageNumber=existingMedia.reduce((max,path)=>Math.max(max,Number(path.match(/image(\d+)/i)?.[1]||0)),0)+1
+  const existingDocPr=Array.from(xml.getElementsByTagName('*')).filter(node=>node.localName==='docPr')
+  docPrNumber=existingDocPr.reduce((max,node)=>Math.max(max,Number(node.getAttribute('id'))||0),0)+1
+  const relForImage=async image=>{
+   const extension=image.file.type==='image/png'?'png':'jpg'
+   const filename='image'+imageNumber+++'.'+extension
+   const relationshipId=(()=>{let id;do{id='rId'+nextRel++}while(usedIds.has(id));usedIds.add(id);return id})()
+   const relationship=relXml.createElementNS(REL,'Relationship')
+   relationship.setAttribute('Id',relationshipId)
+   relationship.setAttribute('Type',R+'/image')
+   relationship.setAttribute('Target','media/'+filename)
+   relRoot.appendChild(relationship)
+   if(!contentDefaults.some(node=>(node.getAttribute('Extension')||'').toLowerCase()===extension)){
+    const def=contentXml.createElementNS(CT,'Default')
+    def.setAttribute('Extension',extension);def.setAttribute('ContentType',extension==='png'?'image/png':'image/jpeg')
+    contentRoot.appendChild(def)
+    contentDefaults.push(def)
+   }
+   zip.file('word/media/'+filename,await image.file.arrayBuffer())
+   return relationshipId
+  }
+  const makeImageParagraph=async image=>{
+   const bitmap=await createImageBitmap(image.file)
+   const maxWidthEmu=contentWidthTwips*635*Math.max(.1,Math.min(1,Number(image.width)||70)/100)
+   const cx=Math.max(1,Math.round(maxWidthEmu))
+   const cy=Math.max(1,Math.round(cx*bitmap.height/bitmap.width))
+   bitmap.close?.()
+   const relationshipId=await relForImage(image)
+   const paragraph=el(W,'w:p'),pPr=el(W,'w:pPr'),align=el(W,'w:jc')
+   wa(align,'val',image.alignment==='left'?'left':image.alignment==='right'?'right':'center')
+   pPr.appendChild(align);paragraph.appendChild(pPr)
+   const run=el(W,'w:r'),drawing=el(W,'w:drawing'),inline=el(WP,'wp:inline')
+   for(const side of ['distT','distB','distL','distR'])inline.setAttribute(side,'0')
+   const extent=el(WP,'wp:extent');extent.setAttribute('cx',String(cx));extent.setAttribute('cy',String(cy));inline.appendChild(extent)
+   const docPr=el(WP,'wp:docPr');docPr.setAttribute('id',String(docPrNumber++));docPr.setAttribute('name',image.filename||'Imagem');docPr.setAttribute('descr',image.filename||'Imagem');inline.appendChild(docPr)
+   const frame=el(WP,'wp:cNvGraphicFramePr'),locks=el(A,'a:graphicFrameLocks');locks.setAttribute('noChangeAspect','1');frame.appendChild(locks);inline.appendChild(frame)
+   const graphic=el(A,'a:graphic'),graphicData=el(A,'a:graphicData');graphicData.setAttribute('uri',PIC)
+   const picture=el(PIC,'pic:pic'),nonVisual=el(PIC,'pic:nvPicPr'),nonVisualProps=el(PIC,'pic:cNvPr')
+   nonVisualProps.setAttribute('id','0');nonVisualProps.setAttribute('name',image.filename||'Imagem');nonVisual.appendChild(nonVisualProps);nonVisual.appendChild(el(PIC,'pic:cNvPicPr'));picture.appendChild(nonVisual)
+   const fill=el(PIC,'pic:blipFill'),blip=el(A,'a:blip');blip.setAttributeNS(R,'r:embed',relationshipId);fill.appendChild(blip)
+   const stretch=el(A,'a:stretch');stretch.appendChild(el(A,'a:fillRect'));fill.appendChild(stretch);picture.appendChild(fill)
+   const shape=el(PIC,'pic:spPr'),transform=el(A,'a:xfrm'),offset=el(A,'a:off'),pictureExtent=el(A,'a:ext')
+   offset.setAttribute('x','0');offset.setAttribute('y','0');pictureExtent.setAttribute('cx',String(cx));pictureExtent.setAttribute('cy',String(cy));transform.append(offset,pictureExtent);shape.appendChild(transform)
+   const geometry=el(A,'a:prstGeom');geometry.setAttribute('prst','rect');geometry.appendChild(el(A,'a:avLst'));shape.appendChild(geometry);picture.appendChild(shape)
+   graphicData.appendChild(picture);graphic.appendChild(graphicData);inline.appendChild(graphic);drawing.appendChild(inline);run.appendChild(drawing);paragraph.appendChild(run)
+   return paragraph
+  }
+  const afterAnchor=new Map()
+  let startAnchor=null
+  for(const image of documentImages){
+   const node=await makeImageParagraph(image)
+   if(image.anchor==='start'){
+    if(startAnchor)insertAfter(startAnchor,node)
+    else{
+     const first=Array.from(body.children).find(child=>child!==section)
+     body.insertBefore(node,first||section||null)
+    }
+    startAnchor=node
+    continue
+   }
+   if(image.anchor==='end'||!image.anchor){insertBodyNode(node);continue}
+   let anchor=addedHeadingNodes.get(image.anchor)||null
+   if(!anchor){
+    const heading=templateHeadings(t.value).find(item=>item.id===image.anchor)
+    const edit=heading?.field?(docxTemplateState.edits||[]).find(item=>item.key===heading.field):null
+    let paragraph=edit?paragraphNodes[edit.paragraphIndex]:null
+    if(!paragraph&&heading){
+     const candidate=String(v[heading.field]||heading.text||'').trim()
+     paragraph=paragraphNodes.find(node=>Array.from(node.getElementsByTagName('*')).filter(child=>child.localName==='t').map(child=>child.textContent||'').join('').trim()===candidate)||null
+    }
+    anchor=paragraph?topLevelNode(paragraph):null
+   }
+   const key=image.anchor
+   const cursor=afterAnchor.get(key)||anchor
+   if(cursor){insertAfter(cursor,node);afterAnchor.set(key,node)}
+   else insertBodyNode(node)
+  }
+  zip.file('word/_rels/document.xml.rels',new XMLSerializer().serializeToString(relXml))
+  zip.file('[Content_Types].xml',new XMLSerializer().serializeToString(contentXml))
+ }
+ if(docxPageBreaks>0){
   for(let i=0;i<docxPageBreaks;i++){
-   const paragraph=xml.createElementNS(ns,'w:p'),run=xml.createElementNS(ns,'w:r'),br=xml.createElementNS(ns,'w:br')
-   br.setAttributeNS(ns,'w:type','page');run.appendChild(br);paragraph.appendChild(run)
-   const blank=xml.createElementNS(ns,'w:p'),blankRun=xml.createElementNS(ns,'w:r'),blankText=xml.createElementNS(ns,'w:t')
-   blankText.textContent='\u00a0';blankRun.appendChild(blankText);blank.appendChild(blankRun)
-   body.insertBefore(paragraph,section||null);body.insertBefore(blank,section||null)
+   const paragraph=el(W,'w:p'),run=el(W,'w:r'),br=el(W,'w:br')
+   wa(br,'type','page');run.appendChild(br);paragraph.appendChild(run)
+   const blank=makeTextParagraph('\u00a0')
+   insertBodyNode(paragraph);insertBodyNode(blank)
   }
  }
  zip.file('word/document.xml',new XMLSerializer().serializeToString(xml))
