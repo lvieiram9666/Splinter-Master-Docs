@@ -12,9 +12,9 @@ Cadastre em **Settings → Variables and Secrets**:
 
 - `SUPABASE_URL`: URL do projeto Supabase.
 - `SUPABASE_SERVICE_ROLE_KEY`: chave secreta service_role do Supabase. Nunca use no navegador.
-- `AI_KEY`: chave da API de IA.
+- `MANUS_API_KEY`: chave da API da Manus. Cadastre como Secret; nunca coloque o valor no repositório.
 
-Variáveis opcionais: `AI_URL`, `AI_MODEL`, `AI_TRANSCRIPTION_URL`, `AI_TRANSCRIPTION_MODEL`.
+Não há variáveis públicas para a chave nem configuração de OpenAI.
 
 ### Autenticação
 
@@ -24,7 +24,7 @@ A página `/entrar` oferece cadastro e login exclusivamente por e-mail e senha. 
 
 A migration cria a tabela privada `app_sessions` e funções RPC para consumir, consultar e devolver ações de IA. A aplicação acessa essas estruturas exclusivamente com `service_role`, no backend.
 
-As sessões ficam persistidas no Supabase. O limite diário de duas ações é aplicado atomicamente no banco, no fuso de São Paulo.
+As sessões ficam persistidas no Supabase. O limite diário de 10 ações é aplicado atomicamente no banco, no fuso de São Paulo. A organização e a transcrição usam tarefas assíncronas da Manus; o Worker acompanha o resultado e devolve o crédito interno quando a tarefa falha. Os créditos internos do BuroKratos são independentes do saldo variável da conta Manus.
 
 ### Desenvolvimento
 

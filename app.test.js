@@ -501,51 +501,107 @@ test('o botão de custo de IA está aninhado no painel de anotações e anexos',
 })
 
 
-test('explica a causa retornada pela OpenAI quando a geração recebe HTTP 429',async()=>{
+test('cria tarefas privadas de preenchimento na API Manus e reserva um crédito interno',async()=>{
  const originalFetch=globalThis.fetch
  const calls=[]
  globalThis.fetch=async(input,options={})=>{
-  const target=String(input)
-  calls.push(target)
-  if(target.includes('/rest/v1/app_sessions?')) return new Response(JSON.stringify([{
-   user_id:'00000000-0000-4000-8000-000000000001',
-   email:'teste@example.com',
-   payload:{name:'Teste'}
+  const target=String(input);calls.push({target,options})
+  if(target.includes('/rest/v1/app_sessions?'))return new Response(JSON.stringify([{
+   user_id:'00000000-0000-4000-8000-000000000001',email:'teste@example.com',payload:{name:'Teste'}
   }]),{status:200})
-  if(target.includes('/rest/v1/rpc/consume_ai_action')) return new Response('9',{status:200})
-  if(target==='https://api.openai.com/v1/chat/completions') return new Response(JSON.stringify({
-   error:{
-    message:'You exceeded your current quota. Please check your plan and billing details.',
-    type:'insufficient_quota',
-    param:null,
-    code:'insufficient_quota'
-   }
-  }),{status:429,headers:{'content-type':'application/json'}})
-  if(target.includes('/rest/v1/rpc/release_ai_action')) return new Response(null,{status:204})
+  if(target.includes('/rest/v1/rpc/consume_ai_action'))return new Response('9',{status:200})
+  if(target.includes('/rest/v1/ai_tasks?select=id'))return new Response(JSON.stringify([{
+   id:'10000000-0000-4000-8000-000000000001',user_id:'00000000-0000-4000-8000-000000000001',action:'generation'
+  }]),{status:201,headers:{'content-type':'application/json'}})
+  if(target==='https://api.manus.ai/v2/task.create'){
+   const request=JSON.parse(options.body)
+   assert.equal(options.headers['x-manus-api-key'],'manus-test-key')
+   assert.equal(request.agent_profile,'lite')
+   assert.equal(request.locale,'pt-BR')
+   assert.equal(request.share_visibility,'private')
+   assert.equal(request.clear_connectors,true)
+   assert.deepEqual(request.structured_output_schema.required,['Nome'])
+   return new Response(JSON.stringify({ok:true,task_id:'ManusTask12345678901234'}),{status:200})
+  }
+  if(target.includes('/rest/v1/ai_tasks?id=eq.'))return new Response(null,{status:204})
   throw Error('Requisição inesperada: '+target)
  }
  try{
   const response=await worker.fetch(new Request('https://splinter.example/ai',{
    method:'POST',
-   headers:{
-    origin:'https://splinter.example',
-    cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb',
-    'content-type':'application/json'
-   },
-   body:JSON.stringify({
-    template:'{{Nome}}',
-    values:{Nome:''},
-    notes:'Notas sintéticas para teste'
-   })
+   headers:{origin:'https://splinter.example',cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb','content-type':'application/json'},
+   body:JSON.stringify({template:'{{Nome}}',values:{Nome:''},notes:'Notas sintéticas para teste'})
   }),{
-   SUPABASE_URL:'https://project.supabase.co',
-   SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',
-   AI_KEY:'sk-test'
+   SUPABASE_URL:'https://project.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',MANUS_API_KEY:'manus-test-key'
   })
-  assert.equal(response.status,502)
-  const body=await response.json()
-  assert.match(body.error,/HTTP 429, código insufficient_quota/)
-  assert.match(body.error,/saldo e os limites de gastos/)
-  assert.ok(calls.some(url=>url.includes('/rest/v1/rpc/release_ai_action')),'o crédito interno deve ser devolvido quando a OpenAI falha')
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{taskId:'10000000-0000-4000-8000-000000000001',left:9})
+  assert.ok(calls.some(call=>call.target.includes('/rest/v1/rpc/consume_ai_action')))
+  assert.equal(calls.some(call=>call.target.includes('api.openai.com')),false)
+ }finally{globalThis.fetch=originalFetch}
+})
+
+test('consulta o resultado Manus e só devolve os campos à própria conta',async()=>{
+ const originalFetch=globalThis.fetch
+ const calls=[]
+ globalThis.fetch=async(input,options={})=>{
+  const target=String(input);calls.push(target)
+  if(target.includes('/rest/v1/app_sessions?'))return new Response(JSON.stringify([{
+   user_id:'00000000-0000-4000-8000-000000000001',email:'teste@example.com',payload:{name:'Teste'}
+  }]),{status:200})
+  if(target.includes('/rest/v1/ai_tasks?id=eq.')){
+   return new Response(JSON.stringify([{
+    id:'10000000-0000-4000-8000-000000000001',
+    user_id:'00000000-0000-4000-8000-000000000001',
+    action:'generation',field_keys:['Nome'],provider_task_id:'ManusTask12345678901234',
+    status:'queued',result:null,refunded_at:null
+   }]),{status:200})
+  }
+  if(target.startsWith('https://api.manus.ai/v2/task.listMessages?'))return new Response(JSON.stringify({
+   ok:true,messages:[{type:'structured_output_result',structured_output_result:{success:true,value:{Nome:'João'}}}]
+  }),{status:200})
+  if(target.includes('/rest/v1/ai_tasks?id=eq.')&&options.method==='PATCH')return new Response(null,{status:204})
+  if(target.includes('/rest/v1/rpc/current_ai_actions'))return new Response('8',{status:200})
+  throw Error('Requisição inesperada: '+target)
+ }
+ try{
+  const response=await worker.fetch(new Request('https://splinter.example/ai/status?task=10000000-0000-4000-8000-000000000001',{
+   headers:{cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb'}
+  }),{SUPABASE_URL:'https://project.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',MANUS_API_KEY:'manus-test-key'})
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{state:'completed',values:{Nome:'João'},left:8})
+  assert.ok(calls.some(url=>url.includes('user_id=eq.00000000-0000-4000-8000-000000000001')))
+ }finally{globalThis.fetch=originalFetch}
+})
+
+test('falhas da Manus devolvem o crédito interno uma única vez pelo RPC atômico',async()=>{
+ const originalFetch=globalThis.fetch
+ const calls=[]
+ globalThis.fetch=async(input,options={})=>{
+  const target=String(input);calls.push({target,options})
+  if(target.includes('/rest/v1/app_sessions?'))return new Response(JSON.stringify([{
+   user_id:'00000000-0000-4000-8000-000000000001',email:'teste@example.com',payload:{name:'Teste'}
+  }]),{status:200})
+  if(target.includes('/rest/v1/ai_tasks?id=eq.')){
+   return new Response(JSON.stringify([{
+    id:'10000000-0000-4000-8000-000000000001',user_id:'00000000-0000-4000-8000-000000000001',
+    action:'generation',field_keys:['Nome'],status:'queued',provider_task_id:'ManusTask12345678901234',refunded_at:null
+   }]),{status:200})
+  }
+  if(target.startsWith('https://api.manus.ai/v2/task.listMessages?'))return new Response(JSON.stringify({
+   ok:true,messages:[{type:'structured_output_result',structured_output_result:{success:false,value:{Nome:''},error:'Falha simulada'}}]
+  }),{status:200})
+  if(target.includes('/rest/v1/ai_tasks?id=eq.')&&options.method==='PATCH')return new Response(null,{status:204})
+  if(target.includes('/rest/v1/rpc/refund_ai_task'))return new Response('true',{status:200})
+  if(target.includes('/rest/v1/rpc/current_ai_actions'))return new Response('10',{status:200})
+  throw Error('Requisição inesperada: '+target)
+ }
+ try{
+  const response=await worker.fetch(new Request('https://splinter.example/ai/status?task=10000000-0000-4000-8000-000000000001',{
+   headers:{cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb'}
+  }),{SUPABASE_URL:'https://project.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',MANUS_API_KEY:'manus-test-key'})
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{state:'failed',error:'Falha simulada',left:10})
+  assert.equal(calls.filter(call=>call.target.includes('/rest/v1/rpc/refund_ai_task')).length,1)
  }finally{globalThis.fetch=originalFetch}
 })

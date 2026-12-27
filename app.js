@@ -1320,15 +1320,29 @@ async function extractVideoAudio(file){
   await context.close().catch(()=>{})
  }
 }
+async function waitForManusTask(taskId,kind){
+ while(true){
+  const result=await api('ai/status?task='+encodeURIComponent(taskId))
+  if(result.state==='completed'||result.state==='failed'){
+   if(Number.isInteger(result.left)){me.left=result.left;status()}
+   if(result.state==='failed')throw Error(result.error||'A tarefa da Manus não foi concluída.')
+   return result
+  }
+  if(kind==='transcription')$('notesStatus').textContent=result.progress||'A Manus está transcrevendo o áudio…'
+  else message(result.progress||'A Manus está organizando as informações e preenchendo os campos…')
+  await new Promise(resolve=>setTimeout(resolve,2500))
+ }
+}
 async function transcribe(file,name){
  if(file.size>25*1024*1024)throw Error('O áudio ultrapassa 25 MB. Reduza ou divida o arquivo.')
  const form=new FormData();form.append('file',file,name)
- const response=await fetch('/transcribe',{method:'POST',body:form})
- const data=await response.json()
- if(response.status===401){location.replace('/?login=expired');throw Error('Sua sessão expirou.')}
- if(!response.ok)throw Error(data.error||'Não foi possível transcrever o arquivo.')
+ const response=await fetch('/transcribe',{method:'POST',body:form,credentials:'same-origin',cache:'no-store'})
+ const data=await response.json().catch(()=>({}))
+ if(response.status===401){location.replace('/entrar?login=expired');throw Error('Sua sessão expirou.')}
+ if(!response.ok)throw Error(data.error||'Não foi possível enviar o áudio para a Manus.')
  me.left=data.left;status()
- return data.text
+ const completed=await waitForManusTask(data.taskId,'transcription')
+ return completed.text
 }
 $('notesUpload').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
@@ -1364,9 +1378,10 @@ $('generate').onclick=guard(async()=>{
  const notes=$('notes').value.trim()
  if(!notes&&!Object.values(v).some(x=>String(x||'').trim()))throw Error('As anotações são opcionais. Para preencher com IA, adicione material ou preencha ao menos um campo.')
  const original=JSON.stringify(payload())
- $('generate').disabled=true;message('Organizando as informações e preenchendo os campos…')
- const result=await api('ai',{...payload(),notes})
- me.left=result.left;status()
+ $('generate').disabled=true;message('Enviando a solicitação para a Manus…')
+ const task=await api('ai',{...payload(),notes})
+ me.left=task.left;status()
+ const result=await waitForManusTask(task.taskId,'generation')
  if(original!==JSON.stringify(payload())&&!confirm('O documento mudou durante a geração. Aplicar as sugestões?'))return
  previous=v;v=result.values;render();mode(false);$('undo').hidden=false
  message('Preenchimento concluído. Confira os campos antes de salvar.')
