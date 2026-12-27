@@ -20,6 +20,10 @@ function applyDocumentFormatting(){
  if(status)status.textContent=documentLayoutSource+': superior '+documentMargins.top.toFixed(1)+' cm · direita '+documentMargins.right.toFixed(1)+' cm · inferior '+documentMargins.bottom.toFixed(1)+' cm · esquerda '+documentMargins.left.toFixed(1)+' cm.'
 }
 function setDocumentLayout(layout){
+ documentFont='Arial'
+ documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
+ documentPage={width:11906,height:16838}
+ documentLayoutSource='Margens padrão do editor'
  const source=layout||{}
  if(source.font)documentFont=String(source.font).trim().slice(0,60)
  if(source.margins){
@@ -692,7 +696,8 @@ $('docx').onclick=guard(async()=>{
  requireDocumentName()
  const {Document,Packer,Paragraph,TextRun,ImageRun,HeadingLevel,AlignmentType}=await import('https://cdn.jsdelivr.net/npm/docx@9.21.0/+esm')
  const lines=t.value.split('\n'),hs=templateHeadings(t.value),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
- const children=[],buildImageParagraphs=async anchor=>{
+ const children=[],contentsMarker={insertContents:true}
+ const buildImageParagraphs=async anchor=>{
   const blocks=[]
   for(const image of documentImages.filter(item=>item.anchor===anchor)){
    const bitmap=await createImageBitmap(image.file)
@@ -707,8 +712,24 @@ $('docx').onclick=guard(async()=>{
   }
   return blocks
  }
+ const buildContentsParagraphs=()=>{
+  const output=[new Paragraph({
+   children:[new TextRun({text:'Sumário',font:documentFont,bold:true,size:30})],
+   heading:HeadingLevel.HEADING_1,spacing:{before:260,after:160,keepNext:true}
+  })]
+  hs.forEach(item=>{
+   const line=lines[item.lineIndex]||'',match=line.match(/^(#{1,6})\s+(.*)$/)
+   const label=match?fill(match[2],v).trim():String(item.field?(v[item.field]||item.text):item.text)
+   output.push(new Paragraph({
+    children:[new TextRun({text:label,font:documentFont,size:item.level===1?24:item.level===2?22:20})],
+    indent:{left:(item.level-1)*360},
+    spacing:{after:80}
+   }))
+  })
+  return output
+ }
  const resolved=await buildImageParagraphs('start')
- let activeHeading=null
+ let activeHeading=null,tocInserted=false
  lines.forEach((line,index)=>{
   const current=byLine.get(index)
   if(current&&activeHeading)children.push({imageAnchor:activeHeading.id})
@@ -717,29 +738,52 @@ $('docx').onclick=guard(async()=>{
   const text=fill(heading?heading[2]:line,v).trim()
   if(!text){children.push(new Paragraph({text:'',spacing:{after:100}}));return}
   if(heading){
-   const level=Number(heading[1].length)
-   const style=level===1?HeadingLevel.TITLE:HeadingLevel['HEADING_'+Math.min(6,level-1)]
-   children.push(new Paragraph({children:[new TextRun(text)],heading:style,spacing:{before:240,after:120,keepNext:true}}))
+   const level=Math.min(3,Number(heading[1].length))
+   const style=HeadingLevel['HEADING_'+level]
+   const fontSize=level===1?36:level===2?32:28
+   children.push(new Paragraph({
+    children:[new TextRun({text,font:documentFont,bold:true,size:fontSize})],
+    heading:style,spacing:{before:level===1?300:240,after:120,keepNext:true}
+   }))
+   if($('includeContents').checked&&!tocInserted&&level===1){
+    children.push(contentsMarker);tocInserted=true
+   }
   }else if(/^[-•]\s+/.test(text)){
-   children.push(new Paragraph({text:text.replace(/^[-•]\s+/,''),bullet:{indent:360},spacing:{after:80}}))
+   children.push(new Paragraph({
+    children:[new TextRun({text:text.replace(/^[-•]\s+/,''),font:documentFont,size:24})],
+    bullet:{indent:360},spacing:{after:80}
+   }))
   }else{
-   text.split('\n').forEach(paragraph=>children.push(new Paragraph({children:[new TextRun(paragraph)],spacing:{after:120,line:300}})))
+   text.split('\n').forEach(paragraph=>children.push(new Paragraph({
+    children:[new TextRun({text:paragraph,font:documentFont,size:24})],
+    spacing:{after:120,line:300}
+   })))
   }
  })
+ if($('includeContents').checked&&!tocInserted)children.unshift(contentsMarker)
  if(activeHeading)children.push({imageAnchor:activeHeading.id})
  children.push({imageAnchor:'end'})
  for(const child of children){
   if(child.imageAnchor){resolved.push(...await buildImageParagraphs(child.imageAnchor));continue}
+  if(child.insertContents){resolved.push(...buildContentsParagraphs());continue}
   resolved.push(child)
  }
+ const twips=value=>Math.round(Math.max(.5,Math.min(6,Number(value)||2.5))*567)
  const doc=new Document({
   title:title.value,
-  sections:[{properties:{page:{margin:{top:1440,right:1440,bottom:1440,left:1440}}},children:resolved}]
+  sections:[{properties:{page:{
+   margin:{
+    top:twips(documentMargins.top),right:twips(documentMargins.right),
+    bottom:twips(documentMargins.bottom),left:twips(documentMargins.left)
+   },
+   size:{width:documentPage.width,height:documentPage.height}
+  }},children:resolved}]
  })
  const blob=await Packer.toBlob(doc),url=URL.createObjectURL(blob),a=document.createElement('a')
  a.download=safeDocumentFilename(title.value)+'.docx';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
- message('Documento Word exportado'+(documentImages.length?' com '+documentImages.length+' imagem(ns).':'.'))
+ message('Documento Word exportado'+(documentImages.length?' com '+documentImages.length+' imagem(ns).':'')+($('includeContents').checked?' e sumário automático.':'.'))
 })
+
 status()
 try{
  me=await api('me',null,15000);me.loaded=true;status()
