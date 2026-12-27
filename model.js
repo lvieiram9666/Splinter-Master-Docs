@@ -38,14 +38,23 @@ export function sectionFields(source) {
       titleField: titlePlaceholder ? titlePlaceholder[1] : null
     });
   });
+  const usedTitleFields = new Set(fields(source));
   return marks.map((heading, index) => {
     const nextHeadingLine = marks[index + 1]?.lineIndex ?? lines.length;
+    let titleField = heading.titleField;
+    if (!titleField) {
+      const base = 'titulo_secao_' + (index + 1);
+      titleField = base;
+      let suffix = 2;
+      while (usedTitleFields.has(titleField)) titleField = base + '_' + suffix++;
+    }
+    usedTitleFields.add(titleField);
     const bodyEndLine = nextHeadingLine - 1;
     const initial = lines.slice(heading.lineIndex + 1, nextHeadingLine).join('\n').trim();
     return {
       key: 'secao_' + (index + 1),
       label: heading.label,
-      titleField: heading.titleField,
+      titleField,
       level: heading.level,
       headingLineIndex: heading.lineIndex,
       bodyStartLine: heading.lineIndex + 1,
