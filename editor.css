@@ -941,3 +941,6 @@ footer {
 #paper.docx-preview .docx-wrapper{display:flex!important;flex-direction:column!important;align-items:center!important;gap:10px!important;width:100%!important;padding:0!important;background:transparent!important}
 #paper.docx-preview .docx{margin:0 auto!important;flex:0 0 auto}
 #paper.docx-preview .docx[hidden]{display:none!important}
+
+.image-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:650px){.image-controls{grid-template-columns:1fr 1fr}.image-controls label:first-child{grid-column:1/-1}}
