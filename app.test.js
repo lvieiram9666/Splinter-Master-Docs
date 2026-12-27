@@ -28,6 +28,7 @@ test('reconhece automaticamente títulos estruturados em vários níveis',()=>{
   {level:1,text:'Relatório'},{level:2,text:'Objetivo'},{level:3,text:'Resultados'}
  ])
  assert.equal(headings(source)[1].id,'heading-2')
+ assert.equal(detect(source).template,source)
 })
 test('nome de arquivo de imagem remove caminhos e caracteres inseguros',()=>{
  assert.equal(safeImageFilename('../minha foto 01.jpg'),'minha-foto-01.jpg')
