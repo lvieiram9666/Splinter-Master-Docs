@@ -667,3 +667,88 @@ footer {
   .nomenclature-element { align-items: stretch; flex-direction: column; }
   .nomenclature-element button { align-self: flex-end; }
 }
+
+
+/* Fluxo salvo: primeiro configura, depois seleciona */
+.nomenclature-selection-panel {
+  margin: -2px 0 20px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 22px #20224a08;
+}
+.nomenclature-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.nomenclature-select-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.nomenclature-select-field > span {
+  color: #555b70;
+  font-size: 13px;
+  font-weight: 800;
+}
+.nomenclature-select-field select {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid #e0e3ec;
+  border-radius: 9px;
+  background: #fff;
+  color: #33364b;
+  font-size: 14px;
+}
+.nomenclature-select-field select:focus {
+  outline: none;
+  border-color: #9c88d8;
+  box-shadow: 0 0 0 3px #8e70d51a;
+}
+.nomenclature-options-title {
+  margin: 15px 0 8px;
+  color: #666b7d;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.nomenclature-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #edf0f5;
+}
+.nomenclature-actions button {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.nomenclature-cancel {
+  border: 1px solid #dfe2eb;
+  background: #fff;
+  color: #555a70;
+}
+.nomenclature-save {
+  border: 1px solid var(--purple);
+  background: var(--purple);
+  color: #fff;
+}
+.nomenclature-save:hover {
+  border-color: var(--purple-dark);
+  background: var(--purple-dark);
+}
+@media (max-width: 760px) {
+  .nomenclature-selection-panel { padding: 16px; }
+  .nomenclature-fields { grid-template-columns: 1fr; }
+  .nomenclature-actions { flex-direction: column-reverse; }
+  .nomenclature-actions button { width: 100%; }
+}
