@@ -1,6 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 
-:root{--paper:#f4f2ed;--surface:#fff;--ink:#20232a;--muted:#686d72;--line:#deded7;--purple:#6e59a8;--purple-dark:#493879;--purple-soft:#efebf7;--green:#dfe9dc;--green-ink:#466449;--blue:#e4edf3;--blue-ink:#476477;--shadow:0 20px 55px rgba(39,38,35,.09)}
+:root{--paper:#171412;--surface:#24201d;--ink:#f0e8dc;--muted:#b8ada0;--line:#493a33;--purple:#a8322b;--purple-dark:#701b19;--purple-soft:#3b2421;--green:#43332b;--green-ink:#d6b98c;--blue:#29292a;--blue-ink:#d2c5b3;--shadow:0 20px 55px rgba(0,0,0,.35)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:100px}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 'DM Sans',sans-serif;overflow-x:hidden}
@@ -358,3 +358,62 @@ h1 em,h2 em{font-style:normal;color:var(--purple)}
 @media(max-width:420px){
   .site-header .login-link{min-height:40px;padding:0 15px;font-size:12px}
 }
+
+/* BuroKratos — carvão, aço envelhecido e vermelho de guerra. */
+:root{color-scheme:dark}
+body{background:#171412;color:#f0e8dc}
+.site-header,.site-footer{background:#141211;color:#eee5d8;border-color:#45352f}
+.site-header{box-shadow:0 8px 28px rgba(0,0,0,.26)}
+.brand{font-family:'Cinzel',Georgia,serif;letter-spacing:.015em;color:#f1e6d5}
+.brand b{color:#b63a31}
+.site-header nav a,.login-link{color:#c5b9aa}
+.site-header nav a:hover,.login-link:hover{color:#e65a49}
+.site-header .login-link,.button-primary{background:#92221f;border-color:#b33a31;color:#fff}
+.site-header .login-link:hover,.button-primary:hover{background:#681715;border-color:#d14b3e}
+.button-dark,.inline-cta{background:#29211d;color:#f1e8dd;border-color:#655043}
+.button-dark:hover,.inline-cta:hover{background:#3a2923}
+.button-quiet{background:#211c19;border-color:#59463b;color:#e8ddcf}
+.hero{background:radial-gradient(ellipse at 78% 18%,rgba(117,35,29,.22),transparent 42%),linear-gradient(125deg,#171412 0%,#201a17 55%,#151211 100%)}
+.hero:after{background:#6d211d}
+.hero h1,.section-heading h2,.product-copy h2,.trust-copy h2,.closing-copy h2{color:#f3eadf}
+.hero-lead,.section-heading>p,.product-copy>p,.trust-copy>p{color:#c0b4a7}
+.eyebrow{color:#d49a69}.eyebrow-mark{background:#a8322b}
+.hero-visual,.product-preview{background:#211b18;border-color:#5a4034;box-shadow:0 22px 60px rgba(0,0,0,.4)}
+.visual-topline,.document-meta,.visual-caption{color:#c3b4a4}
+.source-card,.preview-block,.preview-output{background:#2a2420;border-color:#514138;color:#f0e7dc}
+.source-card strong,.preview-block-heading strong,.preview-ai strong{color:#f5ebdf}
+.source-card small,.preview-block>p,.preview-ai p{color:#b9aa9a}
+.ai-status,.preview-ai{background:#382321;border-color:#704039;color:#f3e5d8}
+.ai-orb{background:#4a2924;color:#e35b4b}
+.document-column{background:#302923;border-color:#55463a}
+.document-sheet{background:#f0e8dc;color:#28211d;border-color:#c9b9a4}
+.document-sheet h2,.document-sheet h3{color:#771f1b}
+.document-intro,.document-note{color:#574a40}.skeleton-line{background:#d8ccbc}
+.review-stamp{color:#78231e;border-color:#cbb9a5}
+.principle-strip{background:#261e1a;border-color:#4d3b32}
+.principle-strip p{color:#c0b3a4}.principle-strip strong{color:#eee2d2}
+.section,.problem-section,.plans-section{background:#191614}
+.workflow-section,.trust-section{background:#211b18;border-color:#49362e}
+.comparison-card,.workflow-step,.plan-card{background:#26201c;border-color:#514037;color:#eee4d8}
+.comparison-after,.plan-featured{background:#32201d;border-color:#78423a}
+.comparison-heading h3,.workflow-step h3,.plan-card h3{color:#f2e7da}
+.comparison-card li,.workflow-step p,.plan-card>p,.plan-card li{color:#c3b5a5;border-color:#4a3b33}
+.comparison-card li:before{background:#a83a30}
+.step-purple,.step-blue,.step-green,.step-ink{background:#392b26;color:#d8bba0;box-shadow:none}
+.step-tag{background:#342823;color:#d6b18a}
+.product-points b,.trust-items strong{color:#f1e5d6}
+.product-points span,.trust-items small,.plan-footnote{color:#b9aa9b}
+.product-points div{border-color:#9b302a}
+.preview-header{color:#c4b4a4;border-color:#59463b}
+.preview-output-title{color:#392a23}
+.preview-output-heading,.preview-output-subheading,.preview-output-line{background:#d8ccbc}
+.trust-mark,.closing-logo{background:#211a17;border-color:#60483b}
+.trust-items>div,.trust-items>div:first-child{border-color:#49382f}
+.trust-items>div>b{color:#d16a54}
+.plan-label{color:#c6b29e}.plan-price{color:#df6b55}
+.plan-coming{border-color:#79443a;color:#e3b28f}
+.closing-section{background:linear-gradient(115deg,#30211d,#211916);border-color:#634238}
+.closing-copy p{color:#c5b5a4}
+.hero-assurances span{color:#d0c1b0}.hero-assurances b{color:#dc7965}
+.login-notice{background:#33221f;border-color:#77443b;color:#f1dfd2}
+@media(max-width:760px){.site-header{background:#141211}.section{background:#191614}}
