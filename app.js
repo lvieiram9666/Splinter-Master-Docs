@@ -1366,8 +1366,8 @@ function fitDocxPreviewPage(page){
  page.style.zoom='1'
  const width=Math.max(1,page.offsetWidth||page.getBoundingClientRect().width)
  const height=Math.max(1,page.offsetHeight||page.getBoundingClientRect().height)
- const availableWidth=Math.max(180,frame.clientWidth-34)
- const availableHeight=Math.max(260,Math.min(680,window.innerHeight*.66))
+ const availableWidth=Math.max(180,frame.clientWidth-14)
+ const availableHeight=Math.max(320,Math.min(980,window.innerHeight*.84))
  const scale=Math.max(.1,Math.min(1,availableWidth/width,availableHeight/height))
  page.style.zoom=String(scale)
 }
