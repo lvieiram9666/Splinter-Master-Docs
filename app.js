@@ -1378,11 +1378,6 @@ function fitVisibleDocxPage(){
  const page=pages[previewPageIndex]
  if(page)fitDocxPreviewPage(page)
 }
-function fitVisibleDocxPage(){
- const pages=Array.from($('paper').querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
- const page=pages[previewPageIndex]
- if(page)fitDocxPreviewPage(page)
-}
 async function renderOriginalDocxPreview(){
  const version=++previewRenderVersion
  const paper=$('paper'),frame=paper.closest('.paper-frame'),workspace=paper.closest('.workspace')
