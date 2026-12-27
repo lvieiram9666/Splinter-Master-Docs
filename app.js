@@ -662,11 +662,19 @@ function createAutoPreviewPage(pageNumber){
  page.append(content)
  return {page,content}
 }
-function paginatePreviewBlocks(blocks){
+async function paginatePreviewBlocks(blocks,version){
+ const images=blocks.flatMap(block=>Array.from(block?.querySelectorAll?.('img')||[]))
+ await Promise.all(images.map(img=>{
+  if(typeof img.decode==='function')return img.decode().catch(()=>{})
+  if(img.complete)return Promise.resolve()
+  return new Promise(resolve=>{
+   img.addEventListener('load',resolve,{once:true})
+   img.addEventListener('error',resolve,{once:true})
+  })
+ }))
+ if(version!==previewRenderVersion)return
  const paper=$('paper'),pages=[]
  let current=null
- const pageWidth=Math.max(1,Number(documentPage.width)||11906)/15
- const pageHeight=Math.max(1,Number(documentPage.height)||16838)/15
  const addPage=()=>{
   const created=createAutoPreviewPage(pages.length+1)
   pages.push(created.page);paper.append(created.page);current=created.content
@@ -747,7 +755,7 @@ function preview(){
   return
  }
  if(previewDebounceTimer){clearTimeout(previewDebounceTimer);previewDebounceTimer=null}
- previewRenderVersion++
+ const version=++previewRenderVersion
  previewStagingNodes.forEach(node=>node.remove());previewStagingNodes.clear()
  const paper=$('paper');paper.replaceChildren();paper.classList.remove('paper-pages')
  paper.closest('.workspace')?.classList.remove('docx-preview-workspace')
@@ -795,7 +803,11 @@ function preview(){
  documentImages.filter(image=>!valid.has(image.anchor)).forEach(image=>blocks.push(appendImagePreview(null,image)))
  $('hint').textContent='Paginação automática: as páginas são criadas conforme o conteúdo, o tamanho do papel e as margens do documento.'
  applyDocumentFormatting()
- paginatePreviewBlocks(blocks)
+ paginatePreviewBlocks(blocks,version).catch(error=>{
+  if(version!==previewRenderVersion)return
+  console.error('BuroKratos automatic pagination failed',error)
+  message('Não foi possível calcular a prévia paginada. O arquivo Word ainda será paginado automaticamente ao abrir no editor de documentos.')
+ })
 }
 function sectionHeadingId(section){
  return section.headingId||'heading-'+section.headingLineIndex
