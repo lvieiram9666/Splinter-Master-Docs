@@ -28,7 +28,14 @@ test('reconhece automaticamente títulos estruturados em vários níveis',()=>{
   {level:1,text:'Relatório'},{level:2,text:'Objetivo'},{level:3,text:'Resultados'}
  ])
  assert.equal(headings(source)[1].id,'heading-2')
- assert.equal(detect(source).template,source)
+ const detected=detect(source)
+ assert.ok(detected.template.includes('# '+open+'Título 1 - Relatório'+close))
+ assert.ok(detected.template.includes('## '+open+'Título 2 - Objetivo'+close))
+ assert.ok(detected.template.includes('### '+open+'Título 3 - Resultados'+close))
+ assert.equal(detected.values['Título 1 - Relatório'],'Relatório')
+ assert.equal(detected.values['Título 2 - Objetivo'],'Objetivo')
+ assert.equal(detected.values['Título 3 - Resultados'],'Resultados')
+ assert.equal(headings(detected.template)[2].field,'Título 3 - Resultados')
 })
 test('nome de arquivo de imagem remove caminhos e caracteres inseguros',()=>{
  assert.equal(safeImageFilename('../minha foto 01.jpg'),'minha-foto-01.jpg')
