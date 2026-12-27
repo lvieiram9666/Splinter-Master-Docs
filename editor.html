@@ -83,33 +83,33 @@
     </label>
     <div class="nomenclature-entry">
       <div>
-        <strong>Nomenclatura padrão</strong>
-        <p>Defina os campos e as opções uma vez. Depois, escolha o que entra em cada nome.</p>
+        <strong>Nomenclatura</strong>
+        <p>A nomenclatura é composta por campos. Defina os campos e suas opções uma vez; depois, selecione quais entram no nome de cada documento.</p>
       </div>
-      <button id="toggleNomenclature" type="button" aria-expanded="false">Criar nomenclatura padrão</button>
+      <button id="toggleNomenclature" type="button" aria-expanded="false">Criar nomenclatura</button>
     </div>
   </section>
 
   <section id="nomenclatureSelectionPanel" class="nomenclature-selection-panel" hidden aria-label="Selecionar campos do nome">
     <div class="nomenclature-heading">
       <div>
-        <h2>Selecione a nomenclatura</h2>
-        <p>Todos os campos são opcionais. Só as opções escolhidas entram no nome do documento.</p>
+        <h2>Campos da nomenclatura</h2>
+        <p>Selecione uma opção para cada campo que deseja incluir. Os campos não selecionados ficam fora do nome do documento.</p>
       </div>
-      <button id="editNomenclature" type="button">Editar padrão</button>
+      <button id="editNomenclature" type="button">Editar nomenclatura</button>
     </div>
     <div id="nomenclatureFields" class="nomenclature-fields"></div>
   </section>
 
-  <section id="nomenclaturePanel" class="nomenclature-panel" hidden aria-label="Configurar nomenclatura padrão">
+  <section id="nomenclaturePanel" class="nomenclature-panel" hidden aria-label="Configurar nomenclatura">
     <div class="nomenclature-heading">
       <div>
-        <h2>Configure a nomenclatura padrão</h2>
-        <p>Crie campos como Setor e cadastre as opções que poderão ser selecionadas depois.</p>
+        <h2>Configure a nomenclatura</h2>
+        <p>Adicione campos à nomenclatura. Cada campo terá opções próprias para seleção ao montar o nome do documento.</p>
       </div>
       <button id="addNomenclaturePart" type="button">+ Adicionar campo</button>
     </div>
-    <p id="nomenclatureEmpty" class="nomenclature-empty">Nenhum campo criado. Adicione um campo, por exemplo, Setor, e cadastre opções como Financeiro e Contabilidade.</p>
+    <p id="nomenclatureEmpty" class="nomenclature-empty">A nomenclatura ainda não possui campos. Adicione um campo, por exemplo, Setor, e cadastre opções como Financeiro e Contabilidade.</p>
     <div id="nomenclatureParts" class="nomenclature-parts"></div>
     <div class="nomenclature-actions">
       <button id="cancelNomenclature" type="button" class="nomenclature-cancel">Cancelar</button>
