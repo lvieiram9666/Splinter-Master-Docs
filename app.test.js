@@ -114,7 +114,7 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(app.includes('async function exportOriginalDocx()'))
  assert.ok(app.includes("docxTemplateState=imported.buffer?"))
  assert.ok(app.includes("zip.file('word/document.xml'"))
- assert.ok(app.includes("if(docxTemplateState){\\n  await exportOriginalDocx()"))
+ assert.ok(app.includes("if(docxTemplateState){\n  await exportOriginalDocx()"))
  assert.ok(app.includes('top:twips(documentMargins.top)'))
  assert.ok(app.includes('font:documentFont'))
  assert.ok(readFileSync(new URL('./editor.css',import.meta.url),'utf8').includes('var(--document-font'))
