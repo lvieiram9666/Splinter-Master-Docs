@@ -894,7 +894,19 @@ footer {
 .preview-pagination button,.preview-pagination select{min-height:36px;padding:6px 11px;border:1px solid #dedbe8;border-radius:7px;background:#fff;color:#373449;font:600 13px inherit}
 .preview-pagination label{display:flex;align-items:center;gap:7px;color:#555267;font-size:13px;font-weight:600}
 .preview-pagination .add-page-button{border-color:#6d55aa;background:#6d55aa;color:#fff}
-.workspace.docx-preview-workspace > .preview-panel{grid-column:1/-1}
+.workspace.docx-preview-workspace{
+  grid-template-columns:minmax(290px,.72fr) minmax(0,1.28fr);
+  align-items:start;
+  gap:16px;
+}
+.workspace.docx-preview-workspace > .fields-panel,
+.workspace.docx-preview-workspace > .preview-panel{
+  grid-column:auto;
+  min-width:0;
+}
+@media(max-width:760px){
+  .workspace.docx-preview-workspace{grid-template-columns:minmax(0,1fr)}
+}
 .paper-frame.docx-preview-frame{padding:12px 12px 18px;overflow:visible}
 #paper.docx-preview{max-width:none;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;white-space:normal;overflow:visible}
 #paper.docx-preview .docx-wrapper{padding:0!important;background:transparent!important}
