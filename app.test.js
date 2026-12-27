@@ -102,7 +102,7 @@ import {readFileSync} from 'node:fs'
 
 test('módulos do editor permanecem publicados como assets do navegador',()=>{
  const ignored=readFileSync(new URL('./.assetsignore',import.meta.url),'utf8').split(String.fromCharCode(10)).map(line=>line.trim())
- for(const file of ['model.js','detect.js','docx-material.js']) assert.equal(ignored.includes(file),false,file+' não pode ser ignorado: o app.js importa esse módulo no navegador')
+ for(const file of ['model.js','detect.js','docx-material.js','docx-pagination.js']) assert.equal(ignored.includes(file),false,file+' não pode ser ignorado: o app.js importa esse módulo no navegador')
  const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
  const landing=readFileSync(new URL('./index.html',import.meta.url),'utf8')
  const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')

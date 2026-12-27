@@ -1612,23 +1612,24 @@ function replaceDocxTextRange(nodes,start,end,replacement){
  if(/^\s|\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
 }
 function insertLastRenderedPageBreakAt(paragraph,offset,xml,W){
- const textNodes=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='t')
+ const contentNodes=Array.from(paragraph.getElementsByTagName('*')).filter(node=>['t','br','tab'].includes(node.localName))
  let cursor=0
- for(const textNode of textNodes){
-  const value=textNode.textContent||'',next=cursor+value.length
+ for(const contentNode of contentNodes){
+  const value=contentNode.localName==='t'?(contentNode.textContent||''):(contentNode.localName==='br'?'\\n':'\\t')
+  const next=cursor+value.length
   if(offset<=next){
    const local=Math.max(0,Math.min(value.length,offset-cursor))
-   let run=textNode.parentNode
+   let run=contentNode.parentNode
    while(run&&run!==paragraph&&run.localName!=='r')run=run.parentNode
    if(!run)return false
    const marker=xml.createElementNS(W,'w:lastRenderedPageBreak')
-   if(local===0){run.insertBefore(marker,textNode);return true}
-   if(local===value.length){run.insertBefore(marker,textNode.nextSibling);return true}
+   if(contentNode.localName!=='t'||local===0){run.insertBefore(marker,contentNode);return true}
+   if(local===value.length){run.insertBefore(marker,contentNode.nextSibling);return true}
    const tail=xml.createElementNS(W,'w:t')
    tail.textContent=value.slice(local)
    if(/^\\s|\\s$/.test(tail.textContent))tail.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
-   textNode.textContent=value.slice(0,local)
-   run.insertBefore(marker,textNode.nextSibling)
+   contentNode.textContent=value.slice(0,local)
+   run.insertBefore(marker,contentNode.nextSibling)
    run.insertBefore(tail,marker.nextSibling)
    return true
   }
@@ -1656,8 +1657,8 @@ function addAutoPageBreakMarkers(xml,body,docxState){
   return false
  }
  for(const paragraph of paragraphs){
-  const textNodes=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='t')
-  const text=textNodes.map(node=>node.textContent||'').join('')
+  const contentNodes=Array.from(paragraph.getElementsByTagName('*')).filter(node=>['t','br','tab'].includes(node.localName))
+  const text=contentNodes.map(node=>node.localName==='t'?(node.textContent||''):node.localName==='br'?'\\n':'\\t').join('')
   const pageBreakBefore=Array.from(paragraph.getElementsByTagName('*')).some(node=>node.localName==='pageBreakBefore')
   const manualBreak=Array.from(paragraph.getElementsByTagName('*')).some(node=>node.localName==='br'&&(node.getAttributeNS(W,'type')||node.getAttribute('w:type'))==='page')
   if(pageBreakBefore)usedLines=0
