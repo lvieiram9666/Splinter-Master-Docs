@@ -7,6 +7,10 @@ let documentFont='Arial'
 let documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
 let documentPage={width:11906,height:16838}
 let documentLayoutSource='Margens padrão do editor'
+function cmFromTwips(value,fallback=2.54){
+ const number=Number(value)
+ return Number.isFinite(number)&&number>0?Math.max(.5,Math.min(6,number/567)):fallback
+}
 function applyDocumentFormatting(){
  const safeFont=documentFont.replace(/["\\]/g,'')
  document.documentElement.style.setProperty('--document-font','"'+safeFont+'"')
@@ -338,7 +342,7 @@ function createContentsPreview(){
  const heading=document.createElement('h2');heading.textContent='Sumário';section.append(heading)
  hs.forEach(item=>{
   const row=document.createElement('p');row.className='paper-toc-level-'+item.level
-  row.textContent=String(item.field?(v[item.field]||item.text):item.text)
+  row.textContent=String(item.field?(v[item.field]||'[INFORMAR]'):item.text)
   section.append(row)
  })
  return section
