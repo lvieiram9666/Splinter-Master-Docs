@@ -23,7 +23,7 @@ test('nomenclatura salva campos e apresenta somente as opções selecionadas',()
  assert.equal(buildDocumentName('Relatório mensal',parts,{setor:'Financeiro'},true,new Date('2026-12-27T12:00:00-03:00')),'Relatório mensal - Data 27/12/2026 - Setor Financeiro')
 })
 test('reconhece automaticamente títulos estruturados em vários níveis',()=>{
- const source='# Relatório\\n\\n## Objetivo\\n{{objetivo}}\\n### Resultados\\n{{resultados}}'
+ const source='# Relatório\n\n## Objetivo\n{{objetivo}}\n### Resultados\n{{resultados}}'
  assert.deepEqual(headings(source).map(item=>({level:item.level,text:item.text})),[
   {level:1,text:'Relatório'},{level:2,text:'Objetivo'},{level:3,text:'Resultados'}
  ])
@@ -67,8 +67,14 @@ test('sem asteriscos e com dados existentes',()=>{
  assert.ok(r.template.includes('Local: Rio'))
  assert.equal(detect('Texto já pronto.').template,'Texto já pronto.\n\n{{Conteúdo}}')
 })
-test('preserva listas, negrito, multiplicação e marcadores anteriores',()=>{
- for(const m of [...Object.values(models),'* item\n**negrito**\n2 * 3\n{{nome}}'])assert.equal(detect(m).template,m)
+test('preserva modelos e transforma os títulos em campos editáveis',()=>{
+ for(const model of Object.values(models)){
+  const result=detect(model)
+  assert.ok(result.template.includes('## {{Título 2 - Objetivo}}'))
+  assert.equal(result.values['Título 2 - Objetivo'],'Objetivo')
+ }
+ const sample='* item\n**negrito**\n2 * 3\n{{nome}}'
+ assert.equal(detect(sample).template,sample)
 })
 import {readFileSync} from 'node:fs'
 
