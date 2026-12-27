@@ -69,7 +69,7 @@ function requireDocumentName(){
 }
 function updateNomenclatureToggle(){
  const open=!$('nomenclaturePanel').hidden
- $('toggleNomenclature').textContent=open?'Fechar configuração':(nomenclatureParts.length?'Editar nomenclatura padrão':'Criar nomenclatura padrão')
+ $('toggleNomenclature').textContent=open?'Fechar configuração':(nomenclatureParts.length?'Editar nomenclatura':'Criar nomenclatura')
  $('toggleNomenclature').setAttribute('aria-expanded',String(open))
 }
 function renderNomenclatureBuilder(){
