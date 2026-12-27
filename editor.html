@@ -88,19 +88,6 @@
       </section>
 
       <details class="editor-accordion">
-        <summary>Materiais e anotações para a IA</summary>
-        <div class="accordion-content">
-          <label class="notes-file" for="notesUpload">
-            <b aria-hidden="true">＋</b>
-            <span><strong>Adicionar arquivo ou mídia</strong><small>TXT, DOCX, PDF, áudio ou vídeo</small></span>
-            <input id="notesUpload" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm,.mp3,.wav,.m4a,.aac,.ogg,.webm,.mp4,.mov,.m4v,.mpeg,.mpga">
-          </label>
-          <textarea id="notes" rows="5" maxlength="20000" placeholder="Cole anotações, informações ou transcrições aqui. A IA usará esse material para preencher as seções."></textarea>
-          <p id="notesStatus" class="source-status" role="status">Nenhum material adicionado.</p>
-        </div>
-      </details>
-
-      <details class="editor-accordion">
         <summary>Formatação do documento</summary>
         <div class="accordion-content">
           <section class="document-options" aria-label="Formatação do documento">
@@ -172,9 +159,26 @@
         <div class="code-actions"><button id="scan" type="button">Detectar campos</button><button id="restore" type="button" hidden>Restaurar original</button></div>
       </section>
 
+      <section class="ai-materials-panel" aria-labelledby="aiMaterialsTitle">
+        <div class="ai-materials-heading">
+          <span class="editor-eyebrow">PREENCHIMENTO COM APOIO DE IA</span>
+          <h2 id="aiMaterialsTitle">Quer ajuda para preencher o template?</h2>
+          <p>Cole informações soltas ou anexe notas, documentos ou áudio. A IA organiza esse material e sugere o conteúdo dos campos, mantendo o template original.</p>
+        </div>
+        <label class="notes-file" for="notesUpload">
+          <b aria-hidden="true">＋</b>
+          <span><strong>Anexar material de referência</strong><small>PDF, DOCX, TXT, áudio ou vídeo</small></span>
+          <input id="notesUpload" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm,.mp3,.wav,.m4a,.aac,.ogg,.webm,.mp4,.mov,.m4v,.mpeg,.mpga">
+        </label>
+        <label class="ai-notes-label" for="notes">Ou cole/escreva suas anotações</label>
+        <textarea id="notes" rows="4" maxlength="20000" placeholder="Ex.: reunião com a equipe na segunda-feira; objetivo, decisões tomadas, responsáveis e próximos passos…"></textarea>
+        <p id="notesStatus" class="source-status" role="status">Nenhum material adicionado. Anotações e anexos são opcionais.</p>
+        <p class="ai-materials-hint">PDF, Word e arquivos de texto são lidos no navegador, sem crédito. Áudios e vídeos usam 1 crédito para transcrição. Organizar o material e preencher os campos usa mais 1 crédito.</p>
+      </section>
+
       <div class="ai-bar">
-        <div><b>Preenchimento inteligente</b><small>Organizar e preencher consome 1 crédito. Transcrever áudio ou vídeo também consome 1 crédito.</small></div>
-        <button id="generate" type="button">Organizar e preencher</button>
+        <div><b>Preenchimento inteligente</b><small>Revise as sugestões antes de salvar o documento.</small></div>
+        <button id="generate" type="button">Organizar material e preencher</button>
         <button hidden id="undo" type="button">Desfazer</button>
       </div>
       <p class="privacy-disclosure">O conteúdo necessário dos arquivos e anotações é enviado à OpenAI quando você solicita o preenchimento inteligente. <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>

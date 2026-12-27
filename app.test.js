@@ -439,3 +439,18 @@ test('endpoint /me informa os créditos restantes da conta',async()=>{
   assert.deepEqual(await response.json(),{ai:true,email:'teste@example.com',name:'Teste',left:7})
  }finally{globalThis.fetch=originalFetch}
 })
+
+
+test('material de referência para IA fica visível junto da ação de preenchimento',()=>{
+ const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
+ const panel=html.indexOf('class="ai-materials-panel"')
+ const button=html.indexOf('<div class="ai-bar">')
+ assert.ok(panel>=0&&button>panel,'o painel de materiais deve aparecer antes do botão de preenchimento')
+ assert.ok(html.includes('Quer ajuda para preencher o template?'))
+ assert.ok(html.includes('Anexar material de referência'))
+ assert.ok(html.includes('id="notesUpload"'))
+ assert.ok(html.includes('id="notes"'))
+ assert.ok(html.includes('mantendo o template original'))
+ assert.ok(html.includes('Organizar material e preencher'))
+ assert.equal(html.includes('<summary>Materiais e anotações para a IA</summary>'),false)
+})

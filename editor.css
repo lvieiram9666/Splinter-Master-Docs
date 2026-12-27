@@ -1299,3 +1299,30 @@ footer{display:none}
  .field-tools{grid-template-columns:minmax(0,1fr)}
  .field-tools .field-equation-insert{grid-column:auto}
 }
+
+
+/* Visible source-material panel for assisted template filling. */
+.ai-materials-panel{
+ display:grid;gap:10px;margin:18px 0 4px;padding:16px;
+ border:1px solid #5a4037;border-radius:10px;
+ background:linear-gradient(145deg,#29231f,#211d1a);
+ box-shadow:0 5px 18px #0002
+}
+.ai-materials-heading{display:grid;gap:5px}
+.ai-materials-heading h2{margin:0;color:#f1e7dc;font:700 16px 'Manrope',sans-serif}
+.ai-materials-heading p{margin:0;color:#b8aaa0;font-size:12px;line-height:1.55}
+.ai-materials-panel .notes-file{margin:2px 0 0;border:1px dashed #806052;background:#302721}
+.ai-materials-panel .notes-file:hover{border-color:#c16b5e;background:#362822}
+.ai-materials-panel .notes-file>b{width:32px;height:32px;flex:0 0 32px;border-color:#885348;background:#3a2924;color:#e18a7c}
+.ai-materials-panel .notes-file strong{font-size:12px}
+.ai-materials-panel .notes-file small{font-size:10px}
+.ai-notes-label{margin-top:2px;color:#e0d4ca;font-size:11px;font-weight:700}
+.ai-materials-panel textarea{
+ width:100%;min-height:105px;resize:vertical;padding:11px 12px;
+ border:1px solid #57473c;border-radius:8px;background:#1b1816;
+ color:#f0e8df;font:12px/1.55 'DM Sans',sans-serif
+}
+.ai-materials-panel textarea::placeholder{color:#95877d}
+.ai-materials-panel textarea:focus{border-color:#bd4b40;outline:0;box-shadow:0 0 0 2px #a8322b2e}
+.ai-materials-panel .source-status{margin:0;color:#c8b9ad;font-size:10px}
+.ai-materials-hint{margin:0;color:#a99a8e;font-size:10px;line-height:1.5}
