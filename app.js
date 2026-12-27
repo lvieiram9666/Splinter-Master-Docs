@@ -30,7 +30,7 @@ function check(){
 }
 const NOMENCLATURE_STORAGE_KEY='splinter:nomenclature:v1'
 function createNomenclatureId(){
- return globalThis.crypto?.randomUUID?.()||('part-'+Date.now()+'-'+Math.random().toString(36).slice(2))
+ return globalThis.crypto?.randomUUID?.()||('field-'+Date.now()+'-'+Math.random().toString(36).slice(2))
 }
 function cloneNomenclature(parts){
  return parts.map(part=>({
@@ -53,8 +53,19 @@ let nomenclatureParts=readNomenclature()
 let draftNomenclatureParts=cloneNomenclature(nomenclatureParts)
 let nomenclatureSelections={}
 function updateDocumentName(){
- title.value=buildDocumentName(titleBase.value,nomenclatureParts,nomenclatureSelections)
- document.title=title.value+' — Splinter Master Docs'
+ title.value=buildDocumentName(titleBase.value,nomenclatureParts,nomenclatureSelections,$('includeToday').checked)
+ document.title=(title.value||'Novo documento')+' — Splinter Master Docs'
+}
+function requireDocumentName(){
+ if(!titleBase.value.trim()){
+  titleBase.setCustomValidity('Informe o nome do documento.')
+  titleBase.reportValidity()
+  titleBase.focus()
+  throw Error('O nome do documento é obrigatório.')
+ }
+ titleBase.setCustomValidity('')
+ updateDocumentName()
+ return titleBase.value.trim()
 }
 function updateNomenclatureToggle(){
  const open=!$('nomenclaturePanel').hidden
@@ -71,17 +82,17 @@ function renderNomenclatureBuilder(){
   const heading=document.createElement('div')
   heading.className='nomenclature-part-heading'
   const number=document.createElement('strong')
-  number.textContent='Parte '+(index+1)
+  number.textContent='Campo '+(index+1)
   heading.append(number)
   const removePart=document.createElement('button')
-  removePart.type='button';removePart.className='nomenclature-remove';removePart.textContent='Remover parte'
+  removePart.type='button';removePart.className='nomenclature-remove';removePart.textContent='Remover campo'
   removePart.onclick=()=>{draftNomenclatureParts=draftNomenclatureParts.filter(item=>item.id!==part.id);renderNomenclatureBuilder()}
   heading.append(removePart)
   const nameLabel=document.createElement('label')
   nameLabel.textContent='Nome do campo'
   const nameInput=document.createElement('input')
   nameInput.type='text';nameInput.maxLength=60;nameInput.placeholder='Ex.: Setor';nameInput.value=part.name
-  nameInput.setAttribute('aria-label','Nome da parte '+(index+1))
+  nameInput.setAttribute('aria-label','Nome do campo '+(index+1))
   nameInput.oninput=()=>{part.name=nameInput.value}
   nameLabel.append(nameInput);card.append(heading,nameLabel)
   const optionsTitle=document.createElement('div')
@@ -163,7 +174,7 @@ function saveNomenclature(){
   elements:part.elements.map(element=>({id:element.id||createNomenclatureId(),value:element.value}))
  }))
  if(!cleaned.length){
-  message('Adicione ao menos um campo com nome e uma opção para selecionar. A escolha no documento continuará opcional.')
+  message('Para usar a nomenclatura, adicione ao menos um campo com nome e uma opção. A nomenclatura é opcional.')
   return
  }
  const previousSelections={...nomenclatureSelections}
@@ -194,7 +205,8 @@ $('addNomenclaturePart').onclick=()=>{
 }
 $('saveNomenclature').onclick=saveNomenclature
 $('cancelNomenclature').onclick=closeNomenclatureBuilder
-titleBase.addEventListener('input',updateDocumentName)
+titleBase.addEventListener('input',()=>{titleBase.setCustomValidity('');updateDocumentName()})
+$('includeToday').addEventListener('change',updateDocumentName)
 $('nomenclaturePanel').hidden=true
 renderNomenclatureBuilder()
 renderNomenclatureFields()
@@ -365,9 +377,10 @@ $('notesUpload').onchange=async e=>{
  }catch(err){$('notesStatus').textContent='Não foi possível adicionar este material.';message(err.message||'Falha ao processar arquivo.')}
  finally{busy=false;$('notesUpload').value=''}
 }
-const payload=()=>({template:t.value,raw:dirty?t.value:raw,values:v,title:title.value,titleBase:titleBase.value,nomenclatureSelections})
+const payload=()=>({template:t.value,raw:dirty?t.value:raw,values:v,title:title.value,titleBase:titleBase.value,includeToday:$('includeToday').checked,nomenclatureSelections})
 $('generate').onclick=guard(async()=>{
  if(dirty)scan()
+ requireDocumentName()
  check()
  const notes=$('notes').value.trim()
  if(!notes&&!Object.values(v).some(x=>String(x||'').trim()))throw Error('As anotações são opcionais. Para preencher com IA, adicione material ou preencha ao menos um campo.')
@@ -380,15 +393,17 @@ $('generate').onclick=guard(async()=>{
  message('Preenchimento concluído. Confira os campos antes de salvar.')
 })
 $('undo').onclick=()=>{v=previous;render();$('undo').hidden=true;message('Geração desfeita.')}
-$('pdf').onclick=()=>{if(dirty)scan();window.print()}
+$('pdf').onclick=()=>{if(dirty)scan();requireDocumentName();window.print()}
 $('saveLocal').onclick=guard(async()=>{
  if(dirty)scan()
+ requireDocumentName()
  const blob=new Blob([fill(t.value,v)],{type:'text/plain;charset=utf-8'}),a=document.createElement('a')
  a.download=safeDocumentFilename(title.value)+'.txt';a.href=URL.createObjectURL(blob);a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),1000);message('Arquivo de texto exportado.')
 })
 $('tex').onclick=()=>{
  if(dirty)scan()
+ requireDocumentName()
  const a=document.createElement('a');a.download=safeDocumentFilename(title.value)+'.tex'
  a.href=URL.createObjectURL(new Blob([tex(t.value,v)],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
@@ -396,6 +411,6 @@ status()
 try{
  me=await api('me',null,15000);me.loaded=true;status()
  const saved=sessionStorage.getItem('draft')
- if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');load(d.raw??d.template,'Rascunho recuperado');titleBase.value=d.titleBase||'';nomenclatureSelections=d.nomenclatureSelections||{};renderNomenclatureFields();updateDocumentName();v=d.values||{};render();$('notes').value=d.notes||''}
+ if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');load(d.raw??d.template,'Rascunho recuperado');titleBase.value=d.titleBase||'';$('includeToday').checked=Boolean(d.includeToday);nomenclatureSelections=d.nomenclatureSelections||{};renderNomenclatureFields();updateDocumentName();v=d.values||{};render();$('notes').value=d.notes||''}
  message(me.email?'Conta conectada. Adicione um template e, opcionalmente, anotações ou mídia.':'Entre com seu e-mail para usar o editor.')
 }catch(e){me={loaded:true,email:null,ai:false,left:null};status();message(e.message)}
