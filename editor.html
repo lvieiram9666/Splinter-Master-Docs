@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f6fb">
 <title>Editor — Splinter Master Docs</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/editor.css?v=20261227-element-editor-2">
+<link rel="stylesheet" href="/editor.css?v=20261227-element-editor-3">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.css">
 <style id="documentPrintStyle">@page{size:A4;margin:2.5cm}</style>
 </head>
@@ -232,9 +232,16 @@
               <option value="new">Começar em uma nova página</option>
             </select>
           </label>
-          <label>Conteúdo
-            <textarea id="docxElementContent" rows="5" placeholder="Digite o conteúdo."></textarea>
+          <label id="docxElementContentLabel">Conteúdo
+            <textarea id="docxElementContent" rows="5" placeholder="Digite o conteúdo do quadro."></textarea>
           </label>
+          <div id="docxTableEditor" class="docx-table-editor" hidden>
+            <div id="docxTableGrid" class="docx-table-grid"></div>
+            <div class="docx-table-editor-actions">
+              <button id="addTableRow" type="button">＋ Linha</button>
+              <button id="addTableColumn" type="button">＋ Coluna</button>
+            </div>
+          </div>
           <div class="docx-element-actions">
             <button id="cancelDocxElement" type="button">Cancelar</button>
             <button id="insertDocxElement" type="button">Inserir no documento</button>
@@ -293,6 +300,6 @@
   </footer>
 </main>
 
-<script type="module" src="/app.js?v=20261227-element-editor-2"></script>
+<script type="module" src="/app.js?v=20261227-element-editor-3"></script>
 </body>
 </html>
