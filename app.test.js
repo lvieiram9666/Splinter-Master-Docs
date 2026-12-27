@@ -28,6 +28,7 @@ test('reconhece automaticamente títulos estruturados em vários níveis',()=>{
   {level:1,text:'Relatório'},{level:2,text:'Objetivo'},{level:3,text:'Resultados'}
  ])
  assert.equal(headings(source)[1].id,'heading-2')
+ const open=String.fromCharCode(123,123),close=String.fromCharCode(125,125)
  const detected=detect(source)
  assert.ok(detected.template.includes('# '+open+'Título 1 - Relatório'+close))
  assert.ok(detected.template.includes('## '+open+'Título 2 - Objetivo'+close))
