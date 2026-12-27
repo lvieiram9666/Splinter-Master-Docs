@@ -214,7 +214,7 @@ export default {
       try {
         pageSession = await getSession(env, sid);
       } catch (error) {
-        console.error('Splinter editor session validation failed', {
+        console.error('BuroKratos editor session validation failed', {
           status: error?.status || null,
           detail: String(error?.message || error).slice(0, 300)
         });
@@ -300,7 +300,7 @@ export default {
       fail('Rota inválida.', 404);
     } catch (error) {
       const detail = String(error?.message || 'Erro desconhecido').slice(0, 500);
-      console.error('Splinter Worker request failed', { path, status: error?.status || null, detail });
+      console.error('BuroKratos Worker request failed', { path, status: error?.status || null, detail });
       const diagnostic = error?.status || detail.startsWith('Supabase (') || detail.startsWith('Supabase RPC ') || detail.startsWith('Supabase Auth (')
         ? detail
         : 'Falha de comunicação ou processamento. Consulte os logs do Worker.';
