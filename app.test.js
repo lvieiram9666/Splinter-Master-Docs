@@ -683,3 +683,18 @@ test('anexos grandes e anotações longas são enviados como arquivos para a Man
   assert.equal(calls.filter(call=>call.target.includes('/rest/v1/rpc/consume_ai_action')).length,1)
  }finally{globalThis.fetch=originalFetch}
 })
+
+test('prévia de documentos comuns calcula páginas automaticamente e permite navegar por elas',()=>{
+ const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('./editor.css',import.meta.url),'utf8')
+ assert.ok(app.includes('function createAutoPreviewPage(pageNumber)'))
+ assert.ok(app.includes('function paginatePreviewBlocks(blocks)'))
+ assert.ok(app.includes('content.scrollHeight<=content.clientHeight+1'))
+ assert.ok(app.includes('documentPage.width')&&app.includes('documentPage.height'))
+ assert.ok(app.includes('function changePreviewPage(value)'))
+ assert.ok(app.includes("'.paper-auto-page'"))
+ assert.ok(app.includes("paper.classList.add('paper-pages')"))
+ assert.ok(css.includes('.paper.paper-pages .paper-auto-page'))
+ assert.ok(css.includes('#paper.paper-pages .paper-auto-page[hidden]{display:block!important}'))
+ assert.ok(css.includes('break-after:page'))
+})

@@ -79,7 +79,7 @@ function applyDocumentFormatting(){
  if(style){
   const width=Math.max(1,Number(documentPage.width)||11906)/1440
   const height=Math.max(1,Number(documentPage.height)||16838)/1440
-  style.textContent='@page{size:'+width+'in '+height+'in;margin:'+documentMargins.top+'cm '+documentMargins.right+'cm '+documentMargins.bottom+'cm '+documentMargins.left+'cm}'
+  style.textContent='@page{size:'+width+'in '+height+'in;margin:0}'
  }
  const status=$('layoutStatus')
  if(status)status.textContent=documentLayoutSource+': superior '+documentMargins.top.toFixed(1)+' cm · direita '+documentMargins.right.toFixed(1)+' cm · inferior '+documentMargins.bottom.toFixed(1)+' cm · esquerda '+documentMargins.left.toFixed(1)+' cm.'
@@ -624,19 +624,104 @@ function appendImagePreview(paper,image){
  figure.style.width=Math.max(10,Math.min(100,Number(image.width)||70))+'%'
  const img=document.createElement('img');img.src=image.url;img.alt=image.filename
  const caption=document.createElement('figcaption');caption.textContent=image.filename
- figure.append(img,caption);paper.append(figure)
+ figure.append(img,caption)
+ if(paper)paper.append(figure)
+ return figure
 }
 function createContentsPreview(){
  const hs=templateHeadings(t.value)
- if(!$('includeContents')?.checked||!hs.length)return null
- const section=document.createElement('section');section.className='paper-toc'
- const heading=document.createElement('h2');heading.textContent='Sumário';section.append(heading)
+ if(!$('includeContents')?.checked||!hs.length)return []
+ const heading=document.createElement('h2');heading.className='paper-toc-heading';heading.textContent='Sumário'
+ const items=[heading]
  hs.forEach(item=>{
-  const row=document.createElement('p');row.className='paper-toc-level-'+item.level
+  const row=document.createElement('p');row.className='paper-toc-entry paper-toc-level-'+item.level
   row.textContent=String(item.field?(v[item.field]||'[INFORMAR]'):item.text)
-  section.append(row)
+  items.push(row)
  })
- return section
+ return items
+}
+function createAutoPreviewPage(pageNumber){
+ const pageWidth=Math.max(1,Number(documentPage.width)||11906)/15
+ const pageHeight=Math.max(1,Number(documentPage.height)||16838)/15
+ const cmToPx=value=>Math.max(0,Math.min(20,Number(value)||0))*96/2.54
+ const page=document.createElement('article')
+ page.className='paper paper-auto-page'
+ page.setAttribute('aria-label','Página '+pageNumber)
+ page.style.width=pageWidth+'px'
+ page.style.height=pageHeight+'px'
+ page.style.minHeight=pageHeight+'px'
+ page.style.padding=[documentMargins.top,documentMargins.right,documentMargins.bottom,documentMargins.left].map(cmToPx).map(value=>value+'px').join(' ')
+ page.style.fontFamily='"'+documentFont.replace(/["\\]/g,'')+'",sans-serif'
+ const content=document.createElement('div')
+ content.className='paper-auto-page-content'
+ page.append(content)
+ return {page,content}
+}
+function paginatePreviewBlocks(blocks){
+ const paper=$('paper'),pages=[]
+ let current=null
+ const pageWidth=Math.max(1,Number(documentPage.width)||11906)/15
+ const pageHeight=Math.max(1,Number(documentPage.height)||16838)/15
+ const addPage=()=>{
+  const created=createAutoPreviewPage(pages.length+1)
+  pages.push(created.page);paper.append(created.page);current=created.content
+  return current
+ }
+ const fits=content=>content.scrollHeight<=content.clientHeight+1
+ const isTextBlock=node=>node?.nodeType===1&&(/^(?:DIV|H[1-6])$/.test(node.tagName))&&!node.children.length
+ const appendSplitText=(block)=>{
+  let remaining=String(block.textContent||'')
+  while(remaining.length){
+   const whitespace=[...remaining.matchAll(/\s+/g)].map(match=>match.index+match[0].length)
+   const boundaries=[...new Set((whitespace.length?whitespace:[...Array(remaining.length)].map((_,index)=>index+1)).concat(remaining.length))].sort((a,b)=>a-b)
+   let low=0,high=boundaries.length,best=0
+   const fitsPrefix=end=>{
+    const probe=block.cloneNode(false);probe.textContent=remaining.slice(0,end)
+    current.append(probe);const result=fits(current);probe.remove()
+    return result
+   }
+   while(low<high){
+    const middle=Math.floor((low+high)/2),end=boundaries[middle]
+    if(fitsPrefix(end)){best=end;low=middle+1}else high=middle
+   }
+   if(!best&&current.childElementCount){addPage();continue}
+   if(!best)best=1
+   const part=block.cloneNode(false);part.textContent=remaining.slice(0,best);current.append(part)
+   remaining=remaining.slice(best)
+   if(remaining.length)addPage()
+  }
+ }
+ addPage()
+ for(const block of blocks){
+  if(!block)continue
+  current.append(block)
+  if(fits(current))continue
+  current.removeChild(block)
+  if(current.childElementCount){
+   addPage();current.append(block)
+   if(fits(current))continue
+   current.removeChild(block)
+  }
+  if(isTextBlock(block))appendSplitText(block)
+  else current.append(block)
+ }
+ if(!pages.length)addPage()
+ paper.classList.add('paper-pages')
+ paper.replaceChildren(...pages)
+ const total=pages.length
+ previewPageIndex=Math.max(0,Math.min(total-1,previewPageIndex))
+ const select=$('previewPage');select.replaceChildren()
+ pages.forEach((page,index)=>{
+  const option=document.createElement('option');option.value=String(index);option.textContent=String(index+1);select.append(option)
+  page.hidden=index!==previewPageIndex
+ })
+ select.value=String(previewPageIndex)
+ $('previewPagination').hidden=false
+ $('pageCount').textContent='de '+total
+ $('previousPage').disabled=previewPageIndex===0
+ $('nextPage').disabled=previewPageIndex>=total-1
+ $('addPage').hidden=true
+ fitVisibleDocxPage()
 }
 function preview(){
  const heading=$('docHeading');if(heading)heading.textContent=title.value||'Novo documento'
@@ -647,6 +732,8 @@ function preview(){
   const frame=$('paper').closest('.paper-frame'),paper=$('paper')
   paper.closest('.workspace')?.classList.add('docx-preview-workspace')
   $('previewPagination').hidden=false
+  $('addPage').hidden=false
+  paper.classList.remove('paper-pages')
   paper.classList.add('docx-preview');frame.classList.add('docx-preview-frame')
   previewDebounceTimer=setTimeout(()=>{
    previewDebounceTimer=null
@@ -657,11 +744,10 @@ function preview(){
  if(previewDebounceTimer){clearTimeout(previewDebounceTimer);previewDebounceTimer=null}
  previewRenderVersion++
  previewStagingNodes.forEach(node=>node.remove());previewStagingNodes.clear()
- const paper=$('paper');paper.replaceChildren()
+ const paper=$('paper');paper.replaceChildren();paper.classList.remove('paper-pages')
  paper.closest('.workspace')?.classList.remove('docx-preview-workspace')
- $('previewPagination').hidden=true
- $('paper').classList.remove('docx-preview')
- $('paper').closest('.paper-frame').classList.remove('docx-preview-frame')
+ paper.closest('.paper-frame')?.classList.remove('docx-preview-frame')
+ paper.classList.remove('docx-preview')
  const sourceText=structuredSections.length?buildStructuredTemplate(true):t.value
  const lines=String(sourceText??'').split('\n'),hs=templateHeadings(sourceText),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
  const activeSections=structuredSections.filter(section=>!section.deleted)
@@ -675,7 +761,8 @@ function preview(){
    }
   })
  }
- const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>appendImagePreview(paper,image))
+ const blocks=[]
+ const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>blocks.push(appendImagePreview(null,image)))
  appendImages('start')
  let activeHeading=null,activeFontKey=null,tocInserted=false
  const contents=createContentsPreview()
@@ -693,16 +780,17 @@ function preview(){
   const format=fontKey?fieldFormatting[fontKey]||{}:{}
   const el=document.createElement(match?'h'+match[1].length:'div')
   applyFieldFormatToElement(el,format)
-  el.textContent=fill(match?match[2]:line,v)||'\u00a0';paper.append(el)
-  if(contents&&!tocInserted&&match&&match[1].length===1){paper.append(contents);tocInserted=true}
+  el.textContent=fill(match?match[2]:line,v)||'\u00a0';blocks.push(el)
+  if(contents.length&&!tocInserted&&match&&match[1].length===1){blocks.push(...contents);tocInserted=true}
  })
- if(contents&&!tocInserted)paper.insertBefore(contents,paper.firstChild)
+ if(contents.length&&!tocInserted)blocks.unshift(...contents)
  if(activeHeading)appendImages(activeHeading.id)
  appendImages('end')
  const valid=new Set(['start','end',...hs.map(h=>h.id)])
- documentImages.filter(image=>!valid.has(image.anchor)).forEach(image=>appendImagePreview(paper,image))
- $('hint').textContent=docxTemplateState?'Prévia simplificada do conteúdo. O DOCX exportado preserva a formatação e a estrutura do arquivo Word original.':'Títulos detectados automaticamente. As imagens aparecem na posição escolhida.'
+ documentImages.filter(image=>!valid.has(image.anchor)).forEach(image=>blocks.push(appendImagePreview(null,image)))
+ $('hint').textContent='Paginação automática: as páginas são criadas conforme o conteúdo, o tamanho do papel e as margens do documento.'
  applyDocumentFormatting()
+ paginatePreviewBlocks(blocks)
 }
 function sectionHeadingId(section){
  return section.headingId||'heading-'+section.headingLineIndex
@@ -1928,7 +2016,10 @@ function fitDocxPreviewPage(page){
  if(label)label.textContent=Math.round(scale*100)+'%'
 }
 function fitVisibleDocxPage(){
- const pages=Array.from($('paper').querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
+ const selector=docxTemplateState
+  ?'.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'
+  :'.paper-auto-page'
+ const pages=Array.from($('paper').querySelectorAll(selector))
  const page=pages[previewPageIndex]
  if(page)fitDocxPreviewPage(page)
 }
@@ -1978,7 +2069,10 @@ async function renderOriginalDocxPreview(version){
  }
 }
 function changePreviewPage(value){
- const pages=Array.from($('paper').querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
+ const selector=docxTemplateState
+  ?'.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'
+  :'.paper-auto-page'
+ const pages=Array.from($('paper').querySelectorAll(selector))
  if(!pages.length)return
  previewPageIndex=Math.max(0,Math.min(pages.length-1,Number(value)||0))
  pages.forEach((page,index)=>{page.hidden=index!==previewPageIndex;if(index===previewPageIndex)fitDocxPreviewPage(page)})
