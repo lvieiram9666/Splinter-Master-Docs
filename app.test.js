@@ -76,7 +76,6 @@ test('dez créditos diários com reservas simultâneas e isolamento por usuário
  await assert.rejects(q.use('b',async()=>{throw Error()}))
  assert.equal(q.left('b'),10)
 })
-import {detect} from './detect.js'
 import {models} from './model.js'
 test('asteriscos distintos e campos nomeados',()=>{
  assert.equal(detect('Nome: * Data: *\n*Cargo*\n*Autor\nNome: *').template,'Nome: {{Nome}} Data: {{Data}}\n{{Cargo}}\n{{Autor}}\nNome: {{Nome 2}}')
