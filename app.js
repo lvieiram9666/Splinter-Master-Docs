@@ -435,10 +435,15 @@ $('insertHeading').onclick=()=>{
  t.value=t.value.trimEnd()+line+'\n'
  v[key]=label
  dirty=true
+ if(docxTemplateState)docxInsertions.push({type:'heading',key,level,headingId:null})
  scan();mode(false)
+ if(docxTemplateState){
+  const inserted=docxInsertions[docxInsertions.length-1]
+  inserted.headingId=templateHeadings(t.value).find(item=>item.field===key)?.id||null
+ }
  $('headingCreator').hidden=true;$('newHeadingText').value=''
  renderImageManager();preview()
- message('Título adicionado como campo editável. Altere o texto na lista de campos.')
+ message(docxTemplateState?'Título inserido no Word original como Título '+level+'. Você pode alterar o texto no campo correspondente.':'Título adicionado como campo editável.')
 }
 function load(text,name){
  t.value=text;v={};$('undo').hidden=true;scan();mode(!fields(t.value).length)
@@ -685,6 +690,7 @@ $('templateUpload').onchange=async e=>{
   docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[]}:null
   docxPageBreaks=0;previewPageIndex=0
   documentImages.forEach(image=>{if(image.url)URL.revokeObjectURL(image.url)});documentImages=[]
+  docxInsertions=[];$('docxElements').hidden=!docxTemplateState;$('docxElementBuilder').hidden=true;$('docxElementStatus').textContent='Nenhum elemento novo adicionado.'
   setDocumentLayout(imported.layout)
   load(imported.text,file.name.replace(/\.[^.]+$/,''))
   renderImageManager();preview()
@@ -697,7 +703,6 @@ $('templateUpload').onchange=async e=>{
 }
 $('imagesUpload').onchange=e=>{
  const selected=Array.from(e.target.files||[]);e.target.value=''
- if(docxTemplateState){message('As imagens que já estão no Word original serão preservadas. A inserção de imagens novas nesse modelo ainda não está disponível.');return}
  if(!selected.length)return
  if(documentImages.length+selected.length>12){message('Você pode adicionar até 12 imagens por documento.');return}
  const invalid=selected.find(file=>!['image/png','image/jpeg'].includes(file.type))
@@ -713,7 +718,47 @@ $('imagesUpload').onchange=e=>{
   documentImages.push({id:createNomenclatureId(),filename,file,url:URL.createObjectURL(file),anchor:templateHeadings(t.value).at(-1)?.id||'end',alignment:'center',width:70})
  })
  renderImageManager();preview()
- message(selected.length+' imagem(ns) adicionada(s). Ajuste a posição e o alinhamento na lista.')
+ message(selected.length+' imagem(ns) adicionada(s). A prévia e o DOCX manterão a imagem dentro da área útil das margens.')
+}
+function openDocxElementBuilder(type){
+ if(!docxTemplateState){message('Envie primeiro um modelo Word (.docx) para inserir tabelas ou quadros sem reconstruir o documento original.');return}
+ pendingDocxElementType=type
+ const table=type==='table'
+ $('docxElementTitle').textContent=table?'Adicionar tabela aberta':'Adicionar quadro fechado'
+ $('docxElementHelp').textContent=table
+  ?'Cada linha vira uma linha da tabela. Separe as colunas com Tab ou |. A tabela usa toda a largura útil e não tem linhas verticais externas.'
+  :'Digite o texto do quadro. Ele será inserido com borda fechada e largura limitada à área entre as margens.'
+ $('docxElementWidthLabel').hidden=table
+ $('docxElementContent').value=table?'Cabeçalho 1\\tCabeçalho 2\\nConteúdo 1\\tConteúdo 2':'Digite aqui o conteúdo do quadro.'
+ $('docxElementBuilder').hidden=false
+ $('docxElementContent').focus()
+}
+$('addOpenTable').onclick=()=>openDocxElementBuilder('table')
+$('addClosedBox').onclick=()=>openDocxElementBuilder('box')
+$('cancelDocxElement').onclick=()=>{$('docxElementBuilder').hidden=true;pendingDocxElementType=null}
+$('insertDocxElement').onclick=()=>{
+ if(!docxTemplateState||!pendingDocxElementType){message('Envie um modelo Word antes de inserir este elemento.');return}
+ const source=$('docxElementContent').value.trim()
+ if(!source){$('docxElementContent').focus();message('Digite o conteúdo do elemento.');return}
+ if(pendingDocxElementType==='table'){
+  const lines=source.split(/\\r?\\n/).filter(line=>line.trim())
+  const useTabs=lines.some(line=>line.includes('\\t'))
+  const usePipes=!useTabs&&lines.some(line=>line.includes('|'))
+  if(!useTabs&&!usePipes){message('Para criar uma tabela, separe as colunas com a tecla Tab ou com |.');return}
+  const rows=lines.map(line=>(useTabs?line.split('\\t'):line.split('|')).map(cell=>cell.trim()))
+  const columns=Math.max(...rows.map(row=>row.length))
+  if(rows.length>40||columns>8){message('A tabela aceita até 40 linhas e 8 colunas para preservar a legibilidade da página.');return}
+  rows.forEach(row=>{while(row.length<columns)row.push('')})
+  docxInsertions.push({type:'table',rows,width:100})
+  $('docxElementStatus').textContent=docxInsertions.filter(item=>item.type==='table').length+' tabela(s) aberta(s) e '+docxInsertions.filter(item=>item.type==='box').length+' quadro(s) fechado(s) adicionados.'
+ }else{
+  const width=Math.max(20,Math.min(100,Number($('docxElementWidth').value)||100))
+  docxInsertions.push({type:'box',text:source,width})
+  $('docxElementStatus').textContent=docxInsertions.filter(item=>item.type==='table').length+' tabela(s) aberta(s) e '+docxInsertions.filter(item=>item.type==='box').length+' quadro(s) fechado(s) adicionados.'
+ }
+ $('docxElementBuilder').hidden=true;pendingDocxElementType=null
+ preview()
+ message('Elemento inserido na prévia do Word. A largura foi limitada à área útil do modelo.')
 }
 function appendNotes(text,label){
  if(!text.trim())throw Error('Não foi encontrado texto nesse arquivo.')
