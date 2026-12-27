@@ -900,3 +900,22 @@ footer {
 #paper.docx-preview .docx{margin:0 auto 18px!important;box-shadow:0 2px 12px #23244318!important}
 #paper.docx-preview .docx[hidden]{display:none!important}
 @media(max-width:600px){.preview-pagination{justify-content:flex-start}.preview-pagination .add-page-button{flex:1}}
+
+
+/* Inserção de elementos no Word original. */
+.docx-elements{display:grid;gap:13px;margin-top:16px;padding:16px;border:1px solid #e5e1ee;border-radius:11px;background:#fbfaff}
+.docx-elements[hidden],.docx-element-builder[hidden]{display:none!important}
+.docx-elements-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.docx-elements-heading h3{margin:0;font:800 14px Manrope,sans-serif}
+.docx-elements-heading p,.docx-element-builder p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.docx-elements-actions,.docx-element-actions{display:flex;flex-wrap:wrap;gap:8px}
+.docx-elements-actions button,.docx-element-actions button{min-height:38px;padding:0 12px;border:1px solid #d6cee8;border-radius:8px;background:#fff;color:#59468f;font-size:12px;font-weight:800}
+.docx-elements-actions button:hover,.docx-element-actions button:hover{border-color:#7255b1;background:#f5f1ff}
+.docx-element-builder{display:grid;gap:11px;padding:14px;border:1px solid #e3deed;border-radius:9px;background:#fff}
+.docx-element-builder>label{display:grid;gap:6px;color:#555267;font-size:12px;font-weight:700}
+.docx-element-builder select,.docx-element-builder textarea{width:100%;min-height:40px;padding:9px 11px;border:1px solid #dedbe8;border-radius:8px;background:#fff;color:#303044;font:13px/1.5 inherit}
+.docx-element-builder textarea{resize:vertical}
+.docx-element-actions{justify-content:flex-end}
+.docx-element-actions button:last-child{border-color:#6d55aa;background:#6d55aa;color:#fff}
+.docx-element-status{margin:0;color:var(--muted);font-size:11px;line-height:1.45}
+@media(max-width:600px){.docx-elements-heading{align-items:stretch;flex-direction:column}.docx-elements-actions{display:grid;grid-template-columns:1fr 1fr}.docx-elements-actions button{padding:0 7px}}
