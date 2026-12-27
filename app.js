@@ -602,11 +602,11 @@ async function readDocxTemplate(file){
   const paragraph=paragraphNodes[index],chunks=[]
   for(const node of Array.from(paragraph.getElementsByTagName('*'))){
    if(node.localName==='t')chunks.push(node.textContent||'')
-   else if(node.localName==='tab')chunks.push('\\t')
-   else if(node.localName==='br'||node.localName==='cr')chunks.push('\\n')
+   else if(node.localName==='tab')chunks.push('\t')
+   else if(node.localName==='br'||node.localName==='cr')chunks.push('\n')
   }
   const sourceText=chunks.join('')
-  const text=sourceText.replace(/\\s+$/,'').trim()
+  const text=sourceText.replace(/\s+$/,'').trim()
   const level=headingLevel(paragraph)
   const xmlOffset=Math.max(0,sourceText.indexOf(text))
   const record={index,text,level,xmlOffset,rawStart:null,rawEnd:null}
@@ -619,7 +619,7 @@ async function readDocxTemplate(file){
   record.rawEnd=template.length
  }
  if(!template.trim())throw Error('O Word não contém texto que possa ser importado.')
- let headingCount=(template.match(/^#{1,3}\\s/gm)||[]).length
+ let headingCount=(template.match(/^#{1,3}\s/gm)||[]).length
  if(!headingCount){
   try{
    const mammoth=await import('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm')
@@ -641,7 +641,7 @@ async function readDocxTemplate(file){
   const found=template.indexOf(record.text,searchFrom)
   if(found>=0){record.rawStart=found;record.rawEnd=found+record.text.length;searchFrom=record.rawEnd}
  }
- headingCount=(template.match(/^#{1,3}\\s/gm)||[]).length
+ headingCount=(template.match(/^#{1,3}\s/gm)||[]).length
  const pgMar=elements(doc,'pgMar')[0],pgSz=elements(doc,'pgSz')[0]
  const normalStyle=[...styleById.entries()].find(([id,style])=>/^normal$/i.test(id)||/^normal$/i.test(style.name))?.[0]
  const normalRPr=normalStyle?elements([...elements(styles,'style')].find(style=>attribute(style,'styleId')===normalStyle),'rFonts')[0]:null
@@ -807,7 +807,7 @@ function replaceDocxTextRange(nodes,start,end,replacement){
    if(start<next||(start===next&&i===nodes.length-1)){
     const value=nodes[i].textContent||''
     nodes[i].textContent=value.slice(0,start-cursor)+replacement+value.slice(start-cursor)
-    if(/^\\s|\\s$/.test(nodes[i].textContent))nodes[i].setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
+    if(/^\s|\s$/.test(nodes[i].textContent))nodes[i].setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
     return
    }
    cursor=next
@@ -830,7 +830,7 @@ function replaceDocxTextRange(nodes,start,end,replacement){
  if(startIndex===endIndex){
   const value=first.textContent||''
   first.textContent=value.slice(0,startOffset)+replacement+value.slice(endOffset)
-  if(/^\\s|\\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
+  if(/^\s|\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
   return
  }
  const firstText=first.textContent||''
@@ -838,7 +838,7 @@ function replaceDocxTextRange(nodes,start,end,replacement){
  for(let i=startIndex+1;i<endIndex;i++)nodes[i].textContent=''
  const lastText=last.textContent||''
  last.textContent=lastText.slice(endOffset)
- if(/^\\s|\\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
+ if(/^\s|\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
 }
 async function exportOriginalDocx(){
  if(documentImages.length)throw Error('Para manter o modelo Word original intacto, remova as imagens extras adicionadas nesta sessão antes de exportar. As imagens que já estavam no arquivo serão preservadas.')
@@ -865,7 +865,7 @@ async function exportOriginalDocx(){
    replaceDocxTextRange(nodes,edit.localStart,edit.localStart+edit.length,String(edit.prefix||'')+value+String(edit.suffix||''))
   }
   const current=nodes.map(node=>node.textContent||'').join('')
-  const tokens=Array.from(current.matchAll(/\\{\\{([\\p{L}][\\p{L}\\d_ -]{0,59})\\}\\}/gu))
+  const tokens=Array.from(current.matchAll(/\{\{([\p{L}][\p{L}\d_ -]{0,59})\}\}/gu))
   for(const token of tokens.reverse()){
    const value=String(v[token[1]]??'').trim()||'[INFORMAR]'
    replaceDocxTextRange(nodes,token.index,token.index+token[0].length,value)
