@@ -5,21 +5,30 @@ function clean(s){
 }
 export function detect(source){
  const text=source.replace(/\r\n?/g,'\n')
- const used=new Set(fields(text)), edits=[]
+ const used=new Set(fields(text)), edits=[],values=Object.create(null)
  const lines=text.split('\n')
  let pos=0
- function add(at,length,label,prefix='',suffix=''){
+ function add(at,length,label,prefix='',suffix='',initialValue){
   const base=clean(label)||'Campo'
   let key=base,n=1
   while(used.has(key))key=base+' '+(++n)
   used.add(key)
   edits.push({at,length,key,prefix,suffix})
+  if(initialValue!==undefined)values[key]=String(initialValue)
+  return key
  }
  lines.forEach((line,i)=>{
   const start=pos;pos+=line.length+1
   const raw=line.trim(),next=lines[i+1]?.trim()||'',prev=lines[i-1]?.trim()||''
   if(!raw)return
-  if(/^#{1,6}\s+\S/.test(raw))return
+  const titleMatch=raw.match(/^(#{1,6})\s+(.+?)\s*$/)
+  if(titleMatch){
+   if(/\{\{[^{]+\}\}/.test(titleMatch[2]))return
+   const level=Math.min(3,titleMatch[1].length)
+   const original=titleMatch[2].trim()
+   add(start+line.indexOf(titleMatch[2]),titleMatch[2].length,'Título '+level+' - '+(clean(original)||'Sem título'),'','',original)
+   return
+  }
   function mark(index,len,label,pre='',post=''){
    add(start+index,len,label,pre,post)
   }
@@ -55,5 +64,5 @@ export function detect(source){
   template+=text.slice(cursor,e.at)+e.prefix+'{{'+e.key+'}}'+e.suffix
   cursor=e.at+e.length
  }
- return {template:template+text.slice(cursor),edits}
+ return {template:template+text.slice(cursor),edits,values}
 }
