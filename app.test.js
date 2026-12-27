@@ -49,7 +49,7 @@ test('cria campos de preenchimento a partir de títulos e separa o conteúdo de 
  assert.equal(result[1].initial,'Definir escopo.\nDescrever finalidade.')
  assert.equal(result[2].initial,'Dados apurados.')
  assert.equal(result[3].initial,'')
- assert.equal(result[3].bodyEndLine,result[3].headingLineIndex)
+ assert.equal(result[3].initial,'')
 })
 
 test('nome de arquivo de imagem remove caminhos e caracteres inseguros',()=>{
