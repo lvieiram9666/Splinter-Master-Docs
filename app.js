@@ -539,25 +539,94 @@ async function readLocalDocument(file){
  if(ext==='html'||ext==='htm')return htmlToTemplateText(await file.text())
  return promotePlainTextHeadings(await file.text())
 }
-async function readDocxLayout(file){
- const mod=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
- const JSZip=mod.default||mod
+async function readDocxTemplate(file){
+ const module=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
+ const JSZip=module.default||module
  const zip=await JSZip.loadAsync(await file.arrayBuffer())
  const readXml=async path=>{
   const entry=zip.file(path)
   if(!entry)return null
-  return new DOMParser().parseFromString(await entry.async('text'),'application/xml')
+  const xml=new DOMParser().parseFromString(await entry.async('text'),'application/xml')
+  if(xml.getElementsByTagName('parsererror').length)throw Error('O Word contém um XML inválido.')
+  return xml
  }
- const documentXml=await readXml('word/document.xml'),stylesXml=await readXml('word/styles.xml')
+ const doc=await readXml('word/document.xml')
+ if(!doc)throw Error('Não foi possível localizar o conteúdo principal do Word.')
+ const styles=await readXml('word/styles.xml')
  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
  const elements=(xml,name)=>xml?Array.from(xml.getElementsByTagName('*')).filter(node=>node.localName===name):[]
  const attribute=(node,name)=>node?.getAttributeNS(ns,name)||node?.getAttribute('w:'+name)||node?.getAttribute(name)||''
- const pgMar=elements(documentXml,'pgMar')[0],pgSz=elements(documentXml,'pgSz')[0]
- const rFonts=[...elements(stylesXml,'rFonts'),...elements(documentXml,'rFonts')]
- const fontNode=rFonts.find(node=>attribute(node,'ascii')||attribute(node,'hAnsi'))
+ const styleById=new Map()
+ for(const style of elements(styles,'style')){
+  const id=attribute(style,'styleId')
+  if(!id)continue
+  const name=elements(style,'name')[0]
+  const outline=elements(style,'outlineLvl')[0]
+  styleById.set(id,{
+   name:attribute(name,'val'),
+   outline:attribute(outline,'val'),
+   basedOn:attribute(elements(style,'basedOn')[0],'val')
+  })
+ }
+ const headingLevel=(paragraph)=>{
+  const pPr=elements(paragraph,'pPr')[0]
+  const pStyle=elements(pPr,'pStyle')[0]
+  const id=attribute(pStyle,'val')
+  const ownOutline=attribute(elements(pPr,'outlineLvl')[0],'val')
+  let level=Number.isInteger(Number(ownOutline))&&ownOutline!==''?Number(ownOutline)+1:0
+  let styleId=id,depth=0
+  while(styleId&&depth++<8){
+   const style=styleById.get(styleId)
+   if(!style)break
+   const name=String(style.name||'')+' '+styleId
+   const match=name.match(/(?:heading|t[ií]tulo)\s*([1-3])|(?:heading|t[ií]tulo)([1-3])/i)
+   if(match){level=Number(match[1]||match[2]);break}
+   if(style.outline!==''&&Number.isInteger(Number(style.outline))){level=Number(style.outline)+1;break}
+   styleId=style.basedOn
+  }
+  return level>=1&&level<=3?level:0
+ }
+ const paragraphs=elements(doc,'p')
+ const output=[]
+ for(const paragraph of paragraphs){
+  const chunks=[]
+  for(const node of Array.from(paragraph.getElementsByTagName('*'))){
+   if(node.localName==='t')chunks.push(node.textContent||'')
+   else if(node.localName==='tab')chunks.push('\t')
+   else if(node.localName==='br'||node.localName==='cr')chunks.push('\n')
+  }
+  const text=chunks.join('').replace(/\s+$/,'').trim()
+  if(!text)continue
+  const level=headingLevel(paragraph)
+  output.push(level?'#'.repeat(level)+' '+text:text)
+ }
+ let template=output.join('\n\n')
+ if(!template.trim())throw Error('O Word não contém texto que possa ser importado.')
+ const headingCount=(template.match(/^#{1,3}\s/gm)||[]).length
+ if(!headingCount){
+  try{
+   const mammoth=await import('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm')
+   const mapped=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()},{
+    styleMap:[
+     "p[style-name='Heading 1'] => h1:fresh","p[style-name='Heading 2'] => h2:fresh",
+     "p[style-name='Heading 3'] => h3:fresh","p[style-name='Título 1'] => h1:fresh",
+     "p[style-name='Título 2'] => h2:fresh","p[style-name='Título 3'] => h3:fresh"
+    ]
+   })
+   const fallback=htmlToTemplateText(mapped.value)
+   if((fallback.match(/^#{1,3}\s/gm)||[]).length>headingCount)template=fallback
+  }catch{}
+ }
+ template=promotePlainTextHeadings(template)
+ const pgMar=elements(doc,'pgMar')[0],pgSz=elements(doc,'pgSz')[0]
+ const normalStyle=[...styleById.entries()].find(([id,style])=>/^normal$/i.test(id)||/^normal$/i.test(style.name))?.[0]
+ const normalRPr=normalStyle?elements([...elements(styles,'style')].find(style=>attribute(style,'styleId')===normalStyle),'rFonts')[0]:null
+ const defaultsRPr=elements(styles,'rFonts')[0]
+ const documentRPr=elements(doc,'rFonts')[0]
+ const fontNode=normalRPr||defaultsRPr||documentRPr
  const font=attribute(fontNode,'ascii')||attribute(fontNode,'hAnsi')||''
- return {
-  source:'Margens extraídas do modelo Word',
+ const layout={
+  source:'Margens e configuração de página extraídas do modelo Word',
   font,
   page:{width:Number(attribute(pgSz,'w'))||11906,height:Number(attribute(pgSz,'h'))||16838},
   margins:{
@@ -567,13 +636,14 @@ async function readDocxLayout(file){
    left:cmFromTwips(attribute(pgMar,'left'),2.54)
   }
  }
+ return {text:template,layout,headingCount}
 }
 async function readTemplateDocument(file){
  const ext=file.name.toLowerCase().split('.').pop()
  if(ext==='pdf')return await readPdfTemplate(file)
+ if(ext==='docx')return await readDocxTemplate(file)
  const text=await readLocalDocument(file)
- const layout=ext==='docx'?await readDocxLayout(file):null
- return {text,layout:layout||{source:'Margens padrão do editor'}}
+ return {text,layout:{source:'Margens padrão do editor'}}
 }
 $('templateUpload').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
@@ -584,7 +654,8 @@ $('templateUpload').onchange=async e=>{
   setDocumentLayout(imported.layout)
   load(imported.text,file.name.replace(/\.[^.]+$/,''))
   renderImageManager();preview()
-  message('Modelo importado. O Splinter identificou títulos, fonte e margens disponíveis no arquivo.')
+  const count=templateHeadings(t.value).length
+  message('Modelo importado: '+count+' título(s) identificado(s) e transformado(s) em campo(s). Fonte e margens disponíveis foram aplicadas.')
  }catch(err){message(err.message||'Falha ao ler o template.')}
  finally{$('templateUpload').value=''}
 }
