@@ -454,3 +454,18 @@ test('material de referência para IA fica visível junto da ação de preenchim
  assert.ok(html.includes('Organizar material e preencher'))
  assert.equal(html.includes('<summary>Materiais e anotações para a IA</summary>'),false)
 })
+
+
+test('custo de um crédito aparece no botão e saldo fica ao lado da conta',()=>{
+ const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
+ const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('./editor.css',import.meta.url),'utf8')
+ const account=html.slice(html.indexOf('<div class="account">'),html.indexOf('</div>',html.indexOf('<div class="account">')))
+ assert.ok(account.includes('id="quota"'))
+ assert.ok(account.includes('id="creditBalance"'))
+ assert.ok(account.includes('class="credit-balance"'))
+ assert.ok(account.indexOf('creditBalance')>account.indexOf('quota'))
+ assert.ok(html.includes('Organizar material e preencher · 1 crédito'))
+ assert.ok(app.includes("me.left+' '+(me.left===1?'crédito':'créditos')+' hoje'"))
+ assert.ok(css.includes('.account .credit-balance'))
+})

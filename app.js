@@ -228,8 +228,10 @@ function guard(fn){return async()=>{if(busy)return;busy=true
  try{await fn()}catch(e){message(e.message)}finally{busy=false;$('generate').disabled=me.left===0||!me.ai}}
 }
 function status(){
- const remaining=Number.isInteger(me.left)?' · '+me.left+' créditos restantes hoje':''
- $('quota').textContent=me.email?(me.name?me.name+' · ':'')+me.email+remaining:''
+ $('quota').textContent=me.email?(me.name?me.name+' · ':'')+me.email:''
+ $('creditBalance').textContent=me.email&&Number.isInteger(me.left)
+  ?me.left+' '+(me.left===1?'crédito':'créditos')+' hoje'
+  :''
  $('login').textContent='Sair'
  $('generate').disabled=me.left===0||!me.ai
 }
