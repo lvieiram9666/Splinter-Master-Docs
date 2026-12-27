@@ -24,5 +24,11 @@
       "/email/login"
     ],
     "not_found_handling": "404-page"
+  },
+  "vars": {
+    "AI_URL": "https://api.openai.com/v1/chat/completions",
+    "AI_MODEL": "gpt-6.2-sol",
+    "AI_TRANSCRIPTION_URL": "https://api.openai.com/v1/audio/transcriptions",
+    "AI_TRANSCRIPTION_MODEL": "gpt-transcribe"
   }
 }
