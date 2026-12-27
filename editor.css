@@ -1198,3 +1198,9 @@ footer{display:none}
  .ai-bar button{width:100%}
  .section-level-2{margin-left:7px}.section-level-3{margin-left:14px}
 }
+
+.section-field-heading .section-title-input{
+ flex:1;min-width:0;min-height:32px;padding:5px 8px;border:1px solid #665046;border-radius:5px;
+ background:#1c1816;color:#f0e7df;font:700 12px 'DM Sans',sans-serif
+}
+.section-field-heading .section-title-input:focus{outline:0;border-color:#c25044;box-shadow:0 0 0 2px #b43f352e}
