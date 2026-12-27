@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {quota,day} from './quota.js'
 import {fields,fill,headings,safeImageFilename,sectionFields} from './model.js'
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
+import {detect} from './detect.js'
 test('campos repetidos, acentos e lacunas',()=>{
  assert.deepEqual(fields('{{ação}} {{ação}} {{Setor 1}}'),['ação','Setor 1'])
  assert.equal(fill('{{x}} - {{y}}',{x:'A'}),'A - [INFORMAR]')
@@ -610,7 +611,6 @@ test('falhas da Manus devolvem o crédito interno uma única vez pelo RPC atômi
 
 
 test('parser de material aceita entrada ausente como texto vazio sem falha de split',()=>{
- const {detect}=await import('./detect.js')
  const result=detect(undefined)
  assert.equal(typeof result.template,'string')
  assert.deepEqual(result.edits,[])

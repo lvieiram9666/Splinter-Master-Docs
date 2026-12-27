@@ -731,7 +731,7 @@ function render(){
    heading.append(level,titleInput,remove)
    const input=document.createElement('textarea');input.id='field-'+section.key
    input.value=values[section.key]=Object.hasOwn(v,section.key)?v[section.key]:section.initial||''
-   input.rows=Math.min(10,Math.max(3,Math.ceil(input.value.length/58),inpuString(t.value??'').split('\n').length))
+   input.rows=Math.min(10,Math.max(3,Math.ceil(input.value.length/58),String(input.value??'').split('\n').length))
    input.placeholder='Preencha o conteúdo de '+section.label+'…'
    input.setAttribute('aria-label','Conteúdo de '+section.label)
    input.oninput=()=>{values[section.key]=input.value;v=values;preview()}
@@ -767,7 +767,7 @@ function render(){
   label.textContent=k.replaceAll('_',' ');label.htmlFor='field-'+k
   const input=document.createElement('textarea');input.id='field-'+k
   input.value=values[k]=Object.hasOwn(v,k)?v[k]:''
-  input.rows=Math.min(7,Math.max(2,Math.ceil(input.value.length/50),inpuString(t.value??'').split('\n').length))
+  input.rows=Math.min(7,Math.max(2,Math.ceil(input.value.length/50),String(input.value??'').split('\n').length))
   input.oninput=()=>{values[k]=input.value;v=values;preview()}
   const tools=createFieldTools(k,{
    targets:[input],textarea:input,
