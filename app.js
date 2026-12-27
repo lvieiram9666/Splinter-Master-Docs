@@ -593,7 +593,6 @@ $('docx').onclick=guard(async()=>{
  a.download=safeDocumentFilename(title.value)+'.docx';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
  message('Documento Word exportado'+(documentImages.length?' com '+documentImages.length+' imagem(ns).':'.'))
 })
-$('pdf').onclick=()=>{if(dirty)scan();requireDocumentName();window.print()}
 status()
 try{
  me=await api('me',null,15000);me.loaded=true;status()
