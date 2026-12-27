@@ -101,7 +101,7 @@ import {readFileSync} from 'node:fs'
 
 test('módulos do editor permanecem publicados como assets do navegador',()=>{
  const ignored=readFileSync(new URL('./.assetsignore',import.meta.url),'utf8').split(String.fromCharCode(10)).map(line=>line.trim())
- for(const file of ['model.js','detect.js']) assert.equal(ignored.includes(file),false,file+' não pode ser ignorado: o app.js importa esse módulo no navegador')
+ for(const file of ['model.js','detect.js','docx-material.js']) assert.equal(ignored.includes(file),false,file+' não pode ser ignorado: o app.js importa esse módulo no navegador')
  const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
  const landing=readFileSync(new URL('./index.html',import.meta.url),'utf8')
  const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
@@ -624,4 +624,62 @@ test('extrai texto de DOCX diretamente do XML, preservando parágrafos, tabulaç
   '</w:body></w:document>'
  assert.equal(extractDocxParagraphText(xml),'Resumo & objetivo\n\nLinha 1\tcoluna 2\ncontinuação\n\nAção ©')
  assert.equal(extractDocxParagraphText(undefined),'')
+})
+
+test('anexos grandes e anotações longas são enviados como arquivos para a Manus',async()=>{
+ const originalFetch=globalThis.fetch
+ const calls=[]
+ let uploadCount=0
+ globalThis.fetch=async(input,options={})=>{
+  const target=String(input);calls.push({target,options})
+  if(target.includes('/rest/v1/app_sessions?'))return new Response(JSON.stringify([{
+   user_id:'00000000-0000-4000-8000-000000000001',email:'teste@example.com',payload:{name:'Teste'}
+  }]),{status:200})
+  if(target.includes('/rest/v1/rpc/consume_ai_action'))return new Response('9',{status:200})
+  if(target.includes('/rest/v1/ai_tasks?select=id'))return new Response(JSON.stringify([{
+   id:'10000000-0000-4000-8000-000000000001',user_id:'00000000-0000-4000-8000-000000000001',action:'generation'
+  }]),{status:201,headers:{'content-type':'application/json'}})
+  if(target==='https://api.manus.ai/v2/file.upload'){
+   const request=JSON.parse(options.body)
+   uploadCount++
+   return new Response(JSON.stringify({ok:true,file:{id:'ManusFileId'+uploadCount,filename:request.filename},upload_url:'https://upload.manus.test/'+uploadCount}),{status:200})
+  }
+  if(target.startsWith('https://upload.manus.test/')){
+   assert.equal(options.method,'PUT')
+   assert.ok(options.body)
+   return new Response(null,{status:200})
+  }
+  if(target.includes('https://api.manus.ai/v2/file.detail?file_id=')){
+   const fileId=new URL(target).searchParams.get('file_id')
+   return new Response(JSON.stringify({ok:true,file:{id:fileId,status:'uploaded',content_type:'application/pdf'}}),{status:200})
+  }
+  if(target==='https://api.manus.ai/v2/task.create'){
+   const request=JSON.parse(options.body)
+   const parts=request.message.content
+   assert.equal(parts.filter(part=>part.type==='file').length,2)
+   assert.ok(parts.some(part=>part.type==='file'&&part.filename==='referencia.pdf'))
+   assert.ok(parts.some(part=>part.type==='file'&&part.filename==='anotacoes-burokratos.txt'))
+   assert.ok(parts.find(part=>part.type==='text').text.includes('Leia o arquivo integralmente'))
+   assert.equal(parts.find(part=>part.type==='text').text.includes('A'.repeat(13000)),false)
+   return new Response(JSON.stringify({ok:true,task_id:'ManusTask12345678901234'}),{status:200})
+  }
+  if(target.includes('/rest/v1/ai_tasks?id=eq.'))return new Response(null,{status:204})
+  throw Error('Requisição inesperada: '+target)
+ }
+ try{
+  const form=new FormData()
+  form.append('payload',JSON.stringify({template:'{{Nome}}',values:{Nome:''},notes:'A'.repeat(13000)}))
+  form.append('files',new Blob(['arquivo de referência'],{type:'application/pdf'}),'referencia.pdf')
+  const response=await worker.fetch(new Request('https://splinter.example/ai',{
+   method:'POST',
+   headers:{origin:'https://splinter.example',cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb'},
+   body:form
+  }),{
+   SUPABASE_URL:'https://project.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',MANUS_API_KEY:'manus-test-key'
+  })
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{taskId:'10000000-0000-4000-8000-000000000001',left:9})
+  assert.equal(uploadCount,2)
+  assert.equal(calls.filter(call=>call.target.includes('/rest/v1/rpc/consume_ai_action')).length,1)
+ }finally{globalThis.fetch=originalFetch}
 })

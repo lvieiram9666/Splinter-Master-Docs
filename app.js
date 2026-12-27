@@ -4,6 +4,11 @@ import {fields,fill,headings as templateHeadings,safeImageFilename,sectionFields
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
+let aiReferenceFiles=[]
+const AI_INLINE_MATERIAL_LIMIT=12000
+const MAX_AI_REFERENCE_FILES=5
+const MAX_AI_REFERENCE_FILE_BYTES=25*1024*1024
+const MAX_AI_REFERENCE_TOTAL_BYTES=75*1024*1024
 let fieldFormatting=Object.create(null)
 const FIELD_FONT_FAMILIES=['Arial','Aptos','Calibri','Cambria','Cambria Math','Georgia','Times New Roman','Verdana','Garamond','Tahoma','Courier New']
 const FIELD_FONT_STYLES=[
@@ -114,6 +119,36 @@ function fileExtension(file){
  const dot=name.lastIndexOf('.')
  return dot>=0?name.slice(dot+1).toLowerCase():''
 }
+function renderAiReferenceFiles(){
+ const list=$('aiAttachmentList')
+ if(!list)return
+ list.replaceChildren()
+ aiReferenceFiles.forEach((file,index)=>{
+  const row=document.createElement('div')
+  row.className='ai-attachment-item'
+  const label=document.createElement('span')
+  const size=file.size>=1024*1024?(file.size/1024/1024).toFixed(1)+' MB':Math.max(1,Math.round(file.size/1024))+' KB'
+  label.textContent=file.name+' · '+size
+  const remove=document.createElement('button')
+  remove.type='button'
+  remove.textContent='Remover'
+  remove.setAttribute('aria-label','Remover '+file.name)
+  remove.onclick=()=>{aiReferenceFiles.splice(index,1);renderAiReferenceFiles()}
+  row.append(label,remove)
+  list.append(row)
+ })
+ list.hidden=aiReferenceFiles.length===0
+}
+function addAiReferenceFile(file){
+ if(aiReferenceFiles.some(item=>item.name===file.name&&item.size===file.size))return
+ if(aiReferenceFiles.length>=MAX_AI_REFERENCE_FILES)throw Error('Você pode anexar até 5 documentos de referência.')
+ if(!file.size)throw Error('O arquivo está vazio.')
+ if(file.size>MAX_AI_REFERENCE_FILE_BYTES)throw Error('Cada documento de referência pode ter até 25 MB.')
+ const total=aiReferenceFiles.reduce((sum,item)=>sum+item.size,0)+file.size
+ if(total>MAX_AI_REFERENCE_TOTAL_BYTES)throw Error('Os anexos podem somar até 75 MB por solicitação.')
+ aiReferenceFiles.push(file)
+ renderAiReferenceFiles()
+}
 function applyFieldFormatToElement(target,format={}){
  if(!target)return
  target.style.fontFamily='"'+(FIELD_FONT_FAMILIES.includes(format.family)?format.family:documentFont)+'",sans-serif'
@@ -219,8 +254,9 @@ function createFieldTools(fieldKey,{targets=[],textarea=null,onValueChange=null,
  return toolbar
 }
 async function api(path,b,timeoutMs=0){
+ const isFormData=typeof FormData!=='undefined'&&b instanceof FormData
  const r=await fetch('/'+path,{
-  ...(b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}),
+  ...(b?{method:'POST',...(isFormData?{}:{headers:{'Content-Type':'application/json'}}),body:isFormData?b:JSON.stringify(b)}:{}),
   credentials:'same-origin',
   cache:'no-store',
   ...(timeoutMs?{signal:AbortSignal.timeout(timeoutMs)}:{})
@@ -1294,7 +1330,7 @@ function appendNotes(text,label){
  if(!text.trim())throw Error('Não foi encontrado texto nesse arquivo.')
  const existing=$('notes').value.trim()
  const combined=existing?(existing+'\n\n--- '+label+' ---\n'+text):text
- if(combined.length>20000)throw Error('O conteúdo ultrapassa 20 mil caracteres. Divida o material em arquivos menores.')
+ if(combined.length>100000)throw Error('As anotações ultrapassam 100 mil caracteres. Reduza o texto ou anexe um documento de referência.')
  $('notes').value=combined
  $('notesStatus').textContent=label+' adicionado às anotações. Revise o texto antes de enviar à IA.'
 }
@@ -1370,9 +1406,27 @@ $('notesUpload').onchange=async e=>{
    appendNotes(transcript,'Transcrição do vídeo '+file.name)
    message('Áudio do vídeo transcrito. Revise o texto antes de preencher.')
   }else{
-   const text=await readLocalDocument(file)
-   appendNotes(text,'Conteúdo de '+file.name)
-   message('Material adicionado às anotações. Você pode editar o texto antes de enviar.')
+   if(file.size>MAX_AI_REFERENCE_FILE_BYTES)throw Error('Cada documento de referência pode ter até 25 MB.')
+   let text=''
+   try{text=await readLocalDocument(file)}catch(readError){
+    if(['pdf','docx','txt','md','html','htm'].includes(ext)){
+     addAiReferenceFile(file)
+     $('notesStatus').textContent='Arquivo original anexado. O conteúdo completo será enviado à Manus somente quando você clicar em Organizar e preencher.'
+     message('Documento anexado para análise direta da IA, sem copiar o conteúdo para o campo de anotações.')
+     return
+    }
+    throw readError
+   }
+   const existing=$('notes').value.trim()
+   const combined=existing?(existing+'\n\n--- Conteúdo de '+file.name+' ---\n'+text):text
+   if(!text.trim()||combined.length>AI_INLINE_MATERIAL_LIMIT){
+    addAiReferenceFile(file)
+    $('notesStatus').textContent='Arquivo original anexado ('+file.name+'). O documento completo será enviado à Manus quando você solicitar o preenchimento.'
+    message('Documento grande anexado diretamente para análise da IA. O conteúdo integral não será cortado.')
+   }else{
+    appendNotes(text,'Conteúdo de '+file.name)
+    message('Material adicionado às anotações. Você pode editar o texto antes de enviar.')
+   }
   }
  }catch(err){console.error('BuroKratos material upload failed',err);$('notesStatus').textContent='Não foi possível adicionar este material.';message(err?.message||'Falha ao processar arquivo.')}
  finally{busy=false;$('notesUpload').value=''}
@@ -1383,12 +1437,23 @@ $('generate').onclick=guard(async()=>{
  requireDocumentName()
  check()
  const notes=$('notes').value.trim()
- if(!notes&&!Object.values(v).some(x=>String(x||'').trim()))throw Error('As anotações são opcionais. Para preencher com IA, adicione material ou preencha ao menos um campo.')
+ if(!notes&&!aiReferenceFiles.length&&!Object.values(v).some(x=>String(x||'').trim()))throw Error('As anotações são opcionais. Para preencher com IA, adicione material ou preencha ao menos um campo.')
  const original=JSON.stringify(payload())
  $('generate').disabled=true;message('Enviando a solicitação para a Manus…')
- const task=await api('ai',{...payload(),notes})
+ let task
+ if(aiReferenceFiles.length||notes.length>AI_INLINE_MATERIAL_LIMIT){
+  const form=new FormData()
+  form.append('payload',JSON.stringify({...payload(),notes}))
+  aiReferenceFiles.forEach(file=>form.append('files',file,file.name))
+  task=await api('ai',form)
+ }else{
+  task=await api('ai',{...payload(),notes})
+ }
  me.left=task.left;status()
  const result=await waitForManusTask(task.taskId,'generation')
+ aiReferenceFiles=[]
+ renderAiReferenceFiles()
+ $('notesStatus').textContent='Materiais enviados e processados. Você pode anexar novos arquivos para outra solicitação.'
  if(original!==JSON.stringify(payload())&&!confirm('O documento mudou durante a geração. Aplicar as sugestões?'))return
  previous=v;v=result.values;render();mode(false);$('undo').hidden=false
  message('Preenchimento concluído. Confira os campos antes de salvar.')
