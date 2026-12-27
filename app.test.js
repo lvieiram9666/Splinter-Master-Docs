@@ -5,6 +5,7 @@ import {fields,fill,headings,safeImageFilename,sectionFields} from './model.js'
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 import {detect} from './detect.js'
 import {extractDocxParagraphText} from './docx-material.js'
+import {estimateDocxPageCapacity,calculateDocxPageBreakOffsets} from './docx-pagination.js'
 test('campos repetidos, acentos e lacunas',()=>{
  assert.deepEqual(fields('{{ação}} {{ação}} {{Setor 1}}'),['ação','Setor 1'])
  assert.equal(fill('{{x}} - {{y}}',{x:'A'}),'A - [INFORMAR]')
@@ -699,4 +700,26 @@ test('prévia de documentos comuns calcula páginas automaticamente e permite na
  assert.ok(css.includes('break-after:page'))
  assert.ok(app.includes("page.style.maxWidth='none'"))
  assert.ok(css.includes('padding:var(--page-padding-top) var(--page-padding-right)'))
+})
+
+test('calcula quebras de página a partir do tamanho da folha e do volume do texto',()=>{
+ const capacity=estimateDocxPageCapacity({contentWidthTwips:8918,contentHeightTwips:13958,fontSizeHalfPoints:24})
+ assert.ok(capacity.charsPerLine>=60&&capacity.charsPerLine<=90)
+ assert.ok(capacity.linesPerPage>=35&&capacity.linesPerPage<=55)
+ assert.deepEqual(calculateDocxPageBreakOffsets('Texto curto.',capacity).offsets,[])
+ const longText='palavra '.repeat(1200)
+ const long=calculateDocxPageBreakOffsets(longText,capacity)
+ assert.ok(long.offsets.length>=2,'um texto longo deve ganhar quebras adicionais')
+ assert.ok(long.offsets.every(offset=>offset>0&&offset<longText.length))
+ const continued=calculateDocxPageBreakOffsets('continuação do campo',capacity,capacity.linesPerPage)
+ assert.deepEqual(continued.offsets,[0],'se a página anterior estiver cheia, o parágrafo seguinte começa em outra página')
+})
+test('preenchimento inteligente força a prévia DOCX a respeitar as quebras automáticas',()=>{
+ const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
+ const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
+ assert.ok(app.includes('function addAutoPageBreakMarkers(xml,body,docxState)'))
+ assert.ok(app.includes("xml.createElementNS(W,'w:lastRenderedPageBreak')"))
+ assert.ok(app.includes('ignoreLastRenderedPageBreak:false'))
+ assert.ok(app.includes('previewPageIndex=0;render();mode(false)'))
+ assert.ok(html.includes('app.js?v=20261227-burokratos-editor-13'))
 })

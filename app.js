@@ -1,5 +1,6 @@
 import {detect} from './detect.js'
 import {extractDocxParagraphText} from './docx-material.js'
+import {estimateDocxPageCapacity,calculateDocxPageBreakOffsets} from './docx-pagination.js'
 import {fields,fill,headings as templateHeadings,safeImageFilename,sectionFields} from './model.js'
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
@@ -1560,8 +1561,8 @@ $('generate').onclick=guard(async()=>{
  renderAiReferenceFiles()
  $('notesStatus').textContent='Materiais enviados e processados. Você pode anexar novos arquivos para outra solicitação.'
  if(original!==JSON.stringify(payload())&&!confirm('O documento mudou durante a geração. Aplicar as sugestões?'))return
- previous=v;v=result.values;render();mode(false);$('undo').hidden=false
- message('Preenchimento concluído. Confira os campos antes de salvar.')
+ previous=v;v=result.values;previewPageIndex=0;render();mode(false);$('undo').hidden=false
+ message('Preenchimento concluído. As páginas foram recalculadas conforme o conteúdo gerado. Confira o documento antes de salvar.')
 })
 $('undo').onclick=()=>{v=previous;render();$('undo').hidden=true;message('Geração desfeita.')}
 function replaceDocxTextRange(nodes,start,end,replacement){
@@ -1609,6 +1610,74 @@ function replaceDocxTextRange(nodes,start,end,replacement){
  const lastText=last.textContent||''
  last.textContent=lastText.slice(endOffset)
  if(/^\s|\s$/.test(first.textContent))first.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
+}
+function insertLastRenderedPageBreakAt(paragraph,offset,xml,W){
+ const textNodes=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='t')
+ let cursor=0
+ for(const textNode of textNodes){
+  const value=textNode.textContent||'',next=cursor+value.length
+  if(offset<=next){
+   const local=Math.max(0,Math.min(value.length,offset-cursor))
+   let run=textNode.parentNode
+   while(run&&run!==paragraph&&run.localName!=='r')run=run.parentNode
+   if(!run)return false
+   const marker=xml.createElementNS(W,'w:lastRenderedPageBreak')
+   if(local===0){run.insertBefore(marker,textNode);return true}
+   if(local===value.length){run.insertBefore(marker,textNode.nextSibling);return true}
+   const tail=xml.createElementNS(W,'w:t')
+   tail.textContent=value.slice(local)
+   if(/^\\s|\\s$/.test(tail.textContent))tail.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')
+   textNode.textContent=value.slice(0,local)
+   run.insertBefore(marker,textNode.nextSibling)
+   run.insertBefore(tail,marker.nextSibling)
+   return true
+  }
+  cursor=next
+ }
+ return false
+}
+function addAutoPageBreakMarkers(xml,body,docxState){
+ const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+ const pageWidth=Math.max(1,Number(documentPage.width)||11906)
+ const pageHeight=Math.max(1,Number(documentPage.height)||16838)
+ const marginLeft=Math.round((Number(documentMargins.left)||2.5)*567)
+ const marginRight=Math.round((Number(documentMargins.right)||2.5)*567)
+ const marginTop=Math.round((Number(documentMargins.top)||2.5)*567)
+ const marginBottom=Math.round((Number(documentMargins.bottom)||2.5)*567)
+ const contentWidth=Math.max(1,Number(docxState.contentWidthTwips)||pageWidth-marginLeft-marginRight)
+ const contentHeight=Math.max(1,Number(docxState.contentHeightTwips)||pageHeight-marginTop-marginBottom)
+ const capacity=estimateDocxPageCapacity({contentWidthTwips:contentWidth,contentHeightTwips:contentHeight,fontSizeHalfPoints:24})
+ const markers=Array.from(body.getElementsByTagName('*')).filter(node=>node.localName==='lastRenderedPageBreak')
+ markers.forEach(node=>node.parentNode?.removeChild(node))
+ const paragraphs=Array.from(body.getElementsByTagName('*')).filter(node=>node.localName==='p')
+ let usedLines=0,inserted=0
+ const inTable=paragraph=>{
+  for(let node=paragraph.parentNode;node&&node!==body;node=node.parentNode)if(node.localName==='tbl')return true
+  return false
+ }
+ for(const paragraph of paragraphs){
+  const textNodes=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='t')
+  const text=textNodes.map(node=>node.textContent||'').join('')
+  const pageBreakBefore=Array.from(paragraph.getElementsByTagName('*')).some(node=>node.localName==='pageBreakBefore')
+  const manualBreak=Array.from(paragraph.getElementsByTagName('*')).some(node=>node.localName==='br'&&(node.getAttributeNS(W,'type')||node.getAttribute('w:type'))==='page')
+  if(pageBreakBefore)usedLines=0
+  const drawingCount=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='drawing').length
+  if(!text.trim()){
+   if(drawingCount)usedLines+=Math.max(4,Math.ceil(contentHeight/24/6))
+   else if(!manualBreak)usedLines+=.35
+   if(manualBreak)usedLines=0
+   continue
+  }
+  const breaks=calculateDocxPageBreakOffsets(text,capacity,usedLines)
+  if(!inTable(paragraph)){
+   for(const offset of breaks.offsets.slice().sort((a,b)=>b-a)){
+    if(insertLastRenderedPageBreakAt(paragraph,offset,xml,W))inserted++
+   }
+  }
+  usedLines=breaks.linesUsed+.35
+  if(manualBreak||Array.from(paragraph.getElementsByTagName('*')).some(node=>node.localName==='sectPr'))usedLines=0
+ }
+ return inserted
 }
 async function buildOriginalDocxBlob(){
  const module=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
@@ -2018,6 +2087,8 @@ async function buildOriginalDocxBlob(){
    insertBodyNode(paragraph);insertBodyNode(blank)
   }
  }
+ const autoPageBreaks=addAutoPageBreakMarkers(xml,body,docxTemplateState)
+ docxTemplateState.lastAutoPageBreakCount=autoPageBreaks
  zip.file('word/document.xml',new XMLSerializer().serializeToString(xml))
  return await zip.generateAsync({type:'blob',compression:'DEFLATE'})
 }
@@ -2057,7 +2128,7 @@ async function renderOriginalDocxPreview(version){
   stage.className='docx-preview-stage'
   stage.style.width=Math.max(240,frame.clientWidth-28)+'px'
   frame.append(stage);previewStagingNodes.add(stage)
-  await renderAsync(await blob.arrayBuffer(),stage,undefined,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true})
+  await renderAsync(await blob.arrayBuffer(),stage,undefined,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true})
   if(version!==previewRenderVersion){stage.remove();previewStagingNodes.delete(stage);return}
   const pages=Array.from(stage.querySelectorAll('.docx-wrapper > .docx, .docx-wrapper section.docx, section.docx'))
   const unique=[...new Set(pages)]
