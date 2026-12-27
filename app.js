@@ -3,6 +3,7 @@ import {fields,fill,headings as templateHeadings,safeImageFilename} from './mode
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
+let documentImages=[]
 let documentFont='Arial'
 let documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
 let documentPage={width:11906,height:16838}
@@ -268,7 +269,6 @@ $('documentFont').addEventListener('change',()=>{
 $('includeContents').addEventListener('change',preview)
 applyDocumentFormatting()
 updateNomenclatureToggle()
-let documentImages=[]
 function addImageOption(select,value,label){
  const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)
 }
