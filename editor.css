@@ -894,12 +894,16 @@ footer {
 .preview-pagination button,.preview-pagination select{min-height:36px;padding:6px 11px;border:1px solid #dedbe8;border-radius:7px;background:#fff;color:#373449;font:600 13px inherit}
 .preview-pagination label{display:flex;align-items:center;gap:7px;color:#555267;font-size:13px;font-weight:600}
 .preview-pagination .add-page-button{border-color:#6d55aa;background:#6d55aa;color:#fff}
-.paper-frame.docx-preview-frame{padding:22px;overflow:auto}
+.workspace.docx-preview-workspace > .preview-panel{grid-column:1/-1}
+.paper-frame.docx-preview-frame{padding:12px 12px 18px;overflow:visible}
 #paper.docx-preview{max-width:none;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;white-space:normal;overflow:visible}
 #paper.docx-preview .docx-wrapper{padding:0!important;background:transparent!important}
 #paper.docx-preview .docx{margin:0 auto 18px!important;box-shadow:0 2px 12px #23244318!important}
 #paper.docx-preview .docx[hidden]{display:none!important}
-@media(max-width:600px){.preview-pagination{justify-content:flex-start}.preview-pagination .add-page-button{flex:1}}
+.preview-zoom{display:inline-flex;align-items:center;gap:6px;margin-left:5px}
+.preview-zoom strong{min-width:48px;color:#555267;text-align:center;font-size:12px}
+.preview-pagination .preview-zoom button{min-width:34px;padding:5px 9px;font-size:15px}
+@media(max-width:600px){.preview-pagination{justify-content:flex-start}.preview-pagination .add-page-button{flex:1}.preview-zoom{margin-left:0}}
 
 
 /* Inserção de elementos no Word original. */
