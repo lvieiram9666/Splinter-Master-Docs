@@ -425,7 +425,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: white;
   box-shadow: 0 2px 10px #2324430a;
   color: #353548;
-  font: 14px/1.8 Georgia, serif;
+  font: 14px/1.8 var(--document-font, Arial), sans-serif;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -518,7 +518,7 @@ footer {
     box-shadow: none !important;
     color: #111 !important;
   }
-  .paper { font: 12pt/1.5 Georgia, serif !important; }
+  .paper { font: 12pt/1.5 var(--document-font, Arial), sans-serif !important; }
   @page { size: A4; margin: 24mm; }
 }
 
