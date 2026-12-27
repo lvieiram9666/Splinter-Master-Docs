@@ -957,3 +957,5 @@ footer {
 .docx-table-editor-actions button{min-height:34px;padding:0 10px;border:1px solid #ded8e9;border-radius:7px;background:#faf9fd;color:#5b478e;font-size:11px;font-weight:800}
 .image-item-actions{display:flex;flex-direction:column;gap:5px;align-items:stretch}
 .image-item-actions .image-replace{min-height:30px;padding:0 8px;border:1px solid #ded8e9;border-radius:7px;background:#faf9fd;color:#59468f;font-size:10px;font-weight:800}
+
+.docx-element-builder>label[hidden]{display:none!important}
