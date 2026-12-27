@@ -21,14 +21,22 @@ export function safeImageFilename(value){
  return name||'imagem.png'
 }
 
-// Converts each structured heading into a fillable section. The title remains
-// the section label; the text beneath it becomes the value to complete.
+// Converts each structured heading into a fillable section. The title labels
+// the section; its body is the content users and AI can complete.
 export function sectionFields(source) {
   const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n');
   const marks = [];
   lines.forEach((line, lineIndex) => {
-    const match = line.match(/^(#{1,6})\s+(.+?)\s*$/);
-    if (match) marks.push({ lineIndex, level: Math.min(3, match[1].length), label: match[2].trim() });
+    const match = line.match(/^(#{1,3})\s+(.+?)\s*$/);
+    if (!match) return;
+    const rawLabel = match[2].trim();
+    const titlePlaceholder = rawLabel.match(/^\{\{([^{}]+)\}\}$/);
+    marks.push({
+      lineIndex,
+      level: match[1].length,
+      label: titlePlaceholder ? titlePlaceholder[1] : rawLabel,
+      titleField: titlePlaceholder ? titlePlaceholder[1] : null
+    });
   });
   return marks.map((heading, index) => {
     const nextHeadingLine = marks[index + 1]?.lineIndex ?? lines.length;
@@ -36,7 +44,8 @@ export function sectionFields(source) {
     const initial = lines.slice(heading.lineIndex + 1, nextHeadingLine).join('\n').trim();
     return {
       key: 'secao_' + (index + 1),
-      label: heading.label.replace(/^\{\{([^{}]+)\}\}$/, '$1'),
+      label: heading.label,
+      titleField: heading.titleField,
       level: heading.level,
       headingLineIndex: heading.lineIndex,
       bodyStartLine: heading.lineIndex + 1,
