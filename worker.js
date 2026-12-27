@@ -162,7 +162,8 @@ async function manusApi(env, endpoint, options = {}) {
   if (!response.ok || data.ok === false) {
     const code = String(data.error?.code || 'unknown').slice(0, 80);
     const detail = String(data.error?.message || raw || 'Resposta vazia da Manus').replace(/[\r\n]+/g, ' ').slice(0, 260);
-    throw Object.assign(new Error('Manus recusou a solicitação (HTTP ' + response.status + ', código ' + code + '). ' + detail), { status: 502 });
+    const requestId = String(data.request_id || '').slice(0, 100);
+    throw Object.assign(new Error('Manus recusou a solicitação (HTTP ' + response.status + ', código ' + code + '). ' + detail + (requestId ? ' Referência: ' + requestId : '')), { status: 502 });
   }
   return data;
 }
@@ -233,13 +234,10 @@ async function startManusTask(env, userId, action, prompt, schema, remaining, fi
   }
 
   try {
-    let content = prompt;
+    let content = [{ type: 'text', text: String(prompt ?? ''), visibility: 'visible' }];
     if (voiceFile) {
       const uploaded = await uploadManusVoice(env, voiceFile);
-      content = [
-        { type: 'text', text: prompt },
-        { type: 'voice', file_id: uploaded.id, filename: uploaded.filename, mime_type: uploaded.mimeType }
-      ];
+      content.push({ type: 'voice', file_id: uploaded.id, filename: uploaded.filename, mime_type: uploaded.mimeType, visibility: 'visible' });
     }
     const created = await manusApi(env, 'task.create', {
       method: 'POST',

@@ -107,7 +107,12 @@ function setDocumentLayout(layout){
  }
  applyDocumentFormatting()
 }
-function message(m){info.textContent=m}
+function message(m){info.textContent=String(m??'')}
+function fileExtension(file){
+ const name=typeof file?.name==='string'?file.name:''
+ const dot=name.lastIndexOf('.')
+ return dot>=0?name.slice(dot+1).toLowerCase():''
+}
 function applyFieldFormatToElement(target,format={}){
  if(!target)return
  target.style.fontFamily='"'+(FIELD_FONT_FAMILIES.includes(format.family)?format.family:documentFont)+'",sans-serif'
@@ -225,7 +230,7 @@ async function api(path,b,timeoutMs=0){
  return data
 }
 function guard(fn){return async()=>{if(busy)return;busy=true
- try{await fn()}catch(e){message(e.message)}finally{busy=false;$('generate').disabled=me.left===0||!me.ai}}
+ try{await fn()}catch(e){console.error('BuroKratos editor action failed',e);message(e?.message||'Não foi possível concluir a ação.')}finally{busy=false;$('generate').disabled=me.left===0||!me.ai}}
 }
 function status(){
  $('quota').textContent=me.email?(me.name?me.name+' · ':'')+me.email:''
@@ -621,7 +626,7 @@ function preview(){
  $('paper').classList.remove('docx-preview')
  $('paper').closest('.paper-frame').classList.remove('docx-preview-frame')
  const sourceText=structuredSections.length?buildStructuredTemplate(true):t.value
- const lines=sourceText.split('\n'),hs=templateHeadings(sourceText),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ const lines=String(sourceText??'').split('\n'),hs=templateHeadings(sourceText),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
  const activeSections=structuredSections.filter(section=>!section.deleted)
  const sectionByHeadingLine=new Map()
  if(structuredSections.length){
@@ -687,7 +692,7 @@ function removeStructuredSection(section){
 function removeUnstructuredHeadingField(heading){
  const label=String(v[heading.field]??heading.text).trim()||heading.text
  if(!confirm('Excluir o campo "'+label+'" e todo o conteúdo associado até o próximo título?'))return
- const lines=t.value.split('\n')
+ const lines=String(t.value??'').split('\n')
  const nextHeading=templateHeadings(t.value).find(item=>item.lineIndex>heading.lineIndex)
  const endIndex=nextHeading?nextHeading.lineIndex:lines.length
  lines.splice(heading.lineIndex,endIndex-heading.lineIndex)
@@ -726,7 +731,7 @@ function render(){
    heading.append(level,titleInput,remove)
    const input=document.createElement('textarea');input.id='field-'+section.key
    input.value=values[section.key]=Object.hasOwn(v,section.key)?v[section.key]:section.initial||''
-   input.rows=Math.min(10,Math.max(3,Math.ceil(input.value.length/58),input.value.split('\n').length))
+   input.rows=Math.min(10,Math.max(3,Math.ceil(input.value.length/58),inpuString(t.value??'').split('\n').length))
    input.placeholder='Preencha o conteúdo de '+section.label+'…'
    input.setAttribute('aria-label','Conteúdo de '+section.label)
    input.oninput=()=>{values[section.key]=input.value;v=values;preview()}
@@ -762,7 +767,7 @@ function render(){
   label.textContent=k.replaceAll('_',' ');label.htmlFor='field-'+k
   const input=document.createElement('textarea');input.id='field-'+k
   input.value=values[k]=Object.hasOwn(v,k)?v[k]:''
-  input.rows=Math.min(7,Math.max(2,Math.ceil(input.value.length/50),input.value.split('\n').length))
+  input.rows=Math.min(7,Math.max(2,Math.ceil(input.value.length/50),inpuString(t.value??'').split('\n').length))
   input.oninput=()=>{values[k]=input.value;v=values;preview()}
   const tools=createFieldTools(k,{
    targets:[input],textarea:input,
@@ -778,7 +783,7 @@ function mode(code){
 }
 let raw='',id='',originalId='',dirty=false
 function buildStructuredTemplate(withValues=false){
- const lines=t.value.split('\n'),byHeading=new Map(structuredSections.map(section=>[section.headingLineIndex,section])),output=[]
+ const lines=String(t.value??'').split('\n'),byHeading=new Map(structuredSections.map(section=>[section.headingLineIndex,section])),output=[]
  for(let index=0;index<lines.length;index++){
   const section=byHeading.get(index)
   if(!section){output.push(lines[index]);continue}
@@ -847,7 +852,7 @@ $('insertHeading').onclick=()=>{
  dirty=true
  let addedHeadingId=null
  if(structuredSections.length){
-  const headingLineIndex=t.value.split('\n').findIndex(item=>item==='#'.repeat(level)+' {{'+key+'}}')
+  const headingLineIndex=String(t.value??'').split('\n').findIndex(item=>item==='#'.repeat(level)+' {{'+key+'}}')
   addedHeadingId='heading-'+headingLineIndex
   const nextSectionNumber=structuredSections.reduce((max,item)=>Math.max(max,Number(String(item.key).match(/^secao_(\d+)$/)?.[1]||0)),0)+1
   structuredSections.push({key:'secao_'+nextSectionNumber,label,level,headingLineIndex,bodyStartLine:headingLineIndex+1,bodyEndLine:headingLineIndex,initial:'',headingParagraphIndex:null,paragraphIndexes:[],titleField:key,headingId:addedHeadingId})
@@ -960,7 +965,7 @@ async function readPdfTemplate(file){
  return {text:promotePlainTextHeadings(text),layout}
 }
 async function readLocalDocument(file){
- const ext=file.name.toLowerCase().split('.').pop()
+ const ext=fileExtension(file)
  if(ext==='docx'){
   message('Lendo o Word e reconhecendo os estilos de título…')
   const mammoth=await import('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm')
@@ -1082,7 +1087,7 @@ async function readDocxTemplate(file){
   if(marker)record.level=marker[1].length
  }
  const sections=sectionFields(template)
- const templateLines=template.split('\n'),lineOffsets=[]
+ const templateLines=String(template??'').split('\n'),lineOffsets=[]
  let lineOffset=0
  templateLines.forEach((line,index)=>{lineOffsets[index]=lineOffset;lineOffset+=line.length+1})
  const sectionHeadingRecords=sections.map(section=>{
@@ -1135,7 +1140,7 @@ async function readDocxTemplate(file){
  return {text:template,layout,headingCount,paragraphs:paragraphRecords,sections:mappedSections,buffer:fileBuffer}
 }
 async function readTemplateDocument(file){
- const ext=file.name.toLowerCase().split('.').pop()
+ const ext=fileExtension(file)
  if(ext==='pdf')return await readPdfTemplate(file)
  if(ext==='docx')return await readDocxTemplate(file)
  const text=await readLocalDocument(file)
@@ -1349,7 +1354,7 @@ $('notesUpload').onchange=async e=>{
  if(busy)return
  busy=true
  try{
-  const ext=file.name.toLowerCase().split('.').pop()
+  const ext=fileExtension(file)
   const isVideo=file.type.startsWith('video/')||['mp4','mov','m4v','mpeg'].includes(ext)
   if(!isVideo&&(['mp3','wav','m4a','aac','ogg','webm','mpga'].includes(ext)||file.type.startsWith('audio/'))){
    check();$('notesStatus').textContent='Enviando áudio para transcrição…'
@@ -1367,7 +1372,7 @@ $('notesUpload').onchange=async e=>{
    appendNotes(text,'Conteúdo de '+file.name)
    message('Material adicionado às anotações. Você pode editar o texto antes de enviar.')
   }
- }catch(err){$('notesStatus').textContent='Não foi possível adicionar este material.';message(err.message||'Falha ao processar arquivo.')}
+ }catch(err){console.error('BuroKratos material upload failed',err);$('notesStatus').textContent='Não foi possível adicionar este material.';message(err?.message||'Falha ao processar arquivo.')}
  finally{busy=false;$('notesUpload').value=''}
 }
 const payload=()=>({template:structuredSections.length?buildStructuredTemplate(false):t.value,raw:dirty?t.value:raw,values:v,title:title.value,titleBase:titleBase.value,includeToday:$('includeToday').checked,nomenclatureSelections})
@@ -1947,7 +1952,7 @@ $('docx').onclick=guard(async()=>{
  }
  const {Document,Packer,Paragraph,TextRun,ImageRun,HeadingLevel,AlignmentType}=await import('https://cdn.jsdelivr.net/npm/docx@9.21.0/+esm')
  const exportSource=structuredSections.length?buildStructuredTemplate(true):t.value
- const lines=exportSource.split('\n'),hs=templateHeadings(exportSource),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ const lines=String(exportSource??'').split('\n'),hs=templateHeadings(exportSource),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
  const exportSections=structuredSections.filter(section=>!section.deleted)
  const sectionByHeadingLine=new Map()
  if(structuredSections.length)hs.forEach((heading,index)=>{if(exportSections[index])sectionByHeadingLine.set(heading.lineIndex,exportSections[index])})
@@ -2023,7 +2028,7 @@ $('docx').onclick=guard(async()=>{
     bullet:{indent:360},spacing:{after:80}
    }))
   }else{
-   text.split('\n').forEach(paragraph=>children.push(new Paragraph({
+   String(text??'').split('\n').forEach(paragraph=>children.push(new Paragraph({
     children:[new TextRun({text:paragraph,...fieldRunStyle,size:fieldSize||24})],
     spacing:{after:120,line:300}
    })))

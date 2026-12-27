@@ -519,6 +519,9 @@ test('cria tarefas privadas de preenchimento na API Manus e reserva um crédito 
    assert.equal(request.agent_profile,'lite')
    assert.equal(request.locale,'pt-BR')
    assert.equal(request.share_visibility,'private')
+   assert.ok(Array.isArray(request.message.content))
+   assert.equal(request.message.content[0].type,'text')
+   assert.equal(request.message.content[0].visibility,'visible')
    assert.equal(request.clear_connectors,true)
    assert.deepEqual(request.structured_output_schema.required,['Nome'])
    return new Response(JSON.stringify({ok:true,task_id:'ManusTask12345678901234'}),{status:200})
@@ -603,4 +606,12 @@ test('falhas da Manus devolvem o crédito interno uma única vez pelo RPC atômi
   assert.deepEqual(await response.json(),{state:'failed',error:'Falha simulada',left:10})
   assert.equal(calls.filter(call=>call.target.includes('/rest/v1/rpc/refund_ai_task')).length,1)
  }finally{globalThis.fetch=originalFetch}
+})
+
+
+test('parser de material aceita entrada ausente como texto vazio sem falha de split',()=>{
+ const {detect}=await import('./detect.js')
+ const result=detect(undefined)
+ assert.equal(typeof result.template,'string')
+ assert.deepEqual(result.edits,[])
 })

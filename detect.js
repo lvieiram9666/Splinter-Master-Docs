@@ -1,10 +1,10 @@
 import {fields} from './model.js'
 const known=/^(?:nome(?: completo)?|data(?: da reunião)?|local|hora|telefone|e-?mail|endereço|cpf|cargo|setor|autor|responsáveis?|participantes|pauta|objetivos?|introdução|resumo|decisões|encaminhamentos|ações|materiais(?: e ferramentas)?|procedimentos?|metodologia|resultados|conclus(?:ão|ões)|descrição|observações|assinatura|justificativa|assunto|título|prazo|contexto)$/iu
 function clean(s){
- return s.replace(/^[#\s\d.)–-]+/,'').replace(/[ \t:*–-]+$/,'').replace(/[^\p{L}\d _-]+/gu,' ').trim().replace(/\s+/g,' ').slice(0,54)
+ return String(s??'').replace(/^[#\s\d.)–-]+/,'').replace(/[ \t:*–-]+$/,'').replace(/[^\p{L}\d _-]+/gu,' ').trim().replace(/\s+/g,' ').slice(0,54)
 }
 export function detect(source){
- const text=source.replace(/\r\n?/g,'\n')
+ const text=String(source??'').replace(/\r\n?/g,'\n')
  const used=new Set(fields(text)), edits=[],values=Object.create(null)
  const lines=text.split('\n')
  let pos=0
@@ -44,7 +44,7 @@ export function detect(source){
     if(/^\*+$/.test(x)&&((!left.trim()&&right.trim()&&/^\s/.test(right))||(/\d\s*$/.test(left)&&/^\s*\d/.test(right))))continue
     if(/^\*[^*]+\*$/.test(x)&&((left.trim()||right.trim())&&!/:\s*$/.test(left)&&!known.test(x.slice(1,-1))))continue
    }
-   const label=/^\*[^*]+\*$/.test(x)?x.slice(1,-1):clean(left.split(/[|;,]/).at(-1))||(/^(?:#|.*:$)/.test(prev)||known.test(prev)?prev:'Campo')
+   const label=/^\*[^*]+\*$/.test(x)?x.slice(1,-1):clean(String(left??'').split(/[|;,]/).at(-1))||(/^(?:#|.*:$)/.test(prev)||known.test(prev)?prev:'Campo')
    mark(m.index,x.length,label,/\S$/.test(left)&&!/[([]$/.test(left)?' ':'')
    end=m.index+x.length
   }
