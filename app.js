@@ -579,7 +579,7 @@ $('insertHeading').onclick=()=>{
  message(docxTemplateState?'Título inserido no Word original como Título '+level+'. Você pode alterar o texto no campo correspondente.':'Título adicionado como campo editável.')
 }
 function load(text,name){
- t.value=text;v={};$('undo').hidden=true;scan();mode(!fields(t.value).length)
+ t.value=text;v={};$('undo').hidden=true;scan();mode(!(structuredSections.length||fields(t.value).length))
  $('templateStatus').textContent='Template carregado: '+name
 }
 load('# {{titulo}}\n\n## Conteúdo\n{{conteudo}}','Modelo inicial')
