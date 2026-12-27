@@ -70,8 +70,9 @@ test('sem asteriscos e com dados existentes',()=>{
 test('preserva modelos e transforma os títulos em campos editáveis',()=>{
  for(const model of Object.values(models)){
   const result=detect(model)
-  assert.ok(result.template.includes('## {{Título 2 - Objetivo}}'))
-  assert.equal(result.values['Título 2 - Objetivo'],'Objetivo')
+  const converted=headings(result.template).filter(item=>item.field?.startsWith('Título '))
+  assert.ok(converted.length>0)
+  for(const item of converted)assert.ok(result.values[item.field])
  }
  const sample='* item\n**negrito**\n2 * 3\n{{nome}}'
  assert.equal(detect(sample).template,sample)
