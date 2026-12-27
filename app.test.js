@@ -499,3 +499,53 @@ test('o botão de custo de IA está aninhado no painel de anotações e anexos',
  assert.ok(panel.includes('id="undo"'))
  assert.equal(html.indexOf('<div class="ai-bar">')>end,true)
 })
+
+
+test('explica a causa retornada pela OpenAI quando a geração recebe HTTP 429',async()=>{
+ const originalFetch=globalThis.fetch
+ const calls=[]
+ globalThis.fetch=async(input,options={})=>{
+  const target=String(input)
+  calls.push(target)
+  if(target.includes('/rest/v1/app_sessions?')) return new Response(JSON.stringify([{
+   user_id:'00000000-0000-4000-8000-000000000001',
+   email:'teste@example.com',
+   payload:{name:'Teste'}
+  }]),{status:200})
+  if(target.includes('/rest/v1/rpc/consume_ai_action')) return new Response('9',{status:200})
+  if(target==='https://api.openai.com/v1/chat/completions') return new Response(JSON.stringify({
+   error:{
+    message:'You exceeded your current quota. Please check your plan and billing details.',
+    type:'insufficient_quota',
+    param:null,
+    code:'insufficient_quota'
+   }
+  }),{status:429,headers:{'content-type':'application/json'}})
+  if(target.includes('/rest/v1/rpc/release_ai_action')) return new Response(null,{status:204})
+  throw Error('Requisição inesperada: '+target)
+ }
+ try{
+  const response=await worker.fetch(new Request('https://splinter.example/ai',{
+   method:'POST',
+   headers:{
+    origin:'https://splinter.example',
+    cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb',
+    'content-type':'application/json'
+   },
+   body:JSON.stringify({
+    template:'{{Nome}}',
+    values:{Nome:''},
+    notes:'Notas sintéticas para teste'
+   })
+  }),{
+   SUPABASE_URL:'https://project.supabase.co',
+   SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',
+   AI_KEY:'sk-test'
+  })
+  assert.equal(response.status,502)
+  const body=await response.json()
+  assert.match(body.error,/HTTP 429, código insufficient_quota/)
+  assert.match(body.error,/saldo e os limites de gastos/)
+  assert.ok(calls.some(url=>url.includes('/rest/v1/rpc/release_ai_action')),'o crédito interno deve ser devolvido quando a OpenAI falha')
+ }finally{globalThis.fetch=originalFetch}
+})

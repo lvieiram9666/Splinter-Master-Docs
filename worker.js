@@ -142,6 +142,26 @@ async function left(env, userId) {
   if (!response.ok) throw new Error('Supabase RPC current_ai_actions (' + response.status + '): ' + body.slice(0, 300));
   return Number(body);
 }
+function aiProviderFailure(response, data, action) {
+  const error = data?.error || {};
+  const code = String(error.code || error.type || 'unknown');
+  const detail = String(error.message || '').replace(/[\\r\\n]+/g, ' ').slice(0, 220);
+  const guidance = {
+    insufficient_quota: 'Verifique o saldo e os limites de gastos da organização, do projeto e da chave que pertencem à Service Account.',
+    credit_balance_exhausted: 'O saldo pré-pago da organização que paga por esta chave acabou. Confira o Billing dessa organização.',
+    billing_not_active: 'O faturamento da organização associada à chave não está ativo. Confira o Billing.',
+    rate_limit_exceeded: 'O limite de requisições ou tokens foi atingido. Aguarde e reduza a frequência das chamadas.',
+    slow_down: 'A OpenAI pediu para reduzir temporariamente a velocidade das chamadas. Aguarde antes de tentar novamente.',
+    project_spend_limit_exceeded: 'O limite de gastos do projeto foi atingido. Confira os limites do projeto.',
+    organization_spend_limit_exceeded: 'O limite de gastos da organização foi atingido. Confira os limites da organização.',
+    api_key_spend_limit_exceeded: 'O limite de gastos configurado para esta chave foi atingido. Confira as configurações da chave.',
+    organization_usage_limit_exceeded: 'A organização atingiu o limite de uso aprovado pela OpenAI. Consulte o administrador da organização.',
+    model_not_found: 'O modelo não está disponível para esta chave ou projeto. Confira o acesso ao modelo.'
+  }[code] || 'Confira o código e a mensagem retornados pela OpenAI antes de tentar novamente.';
+  return 'OpenAI recusou ' + action + ' (HTTP ' + response.status + ', código ' + code + '). ' +
+    guidance + (detail ? ' Detalhe: ' + detail : '');
+}
+
 async function aiGenerate(env, body, keys) {
   const response = await fetch(env.AI_URL || 'https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -154,8 +174,8 @@ async function aiGenerate(env, body, keys) {
       ]
     })
   });
-  const data = await response.json();
-  if (!response.ok) fail('Falha na IA (' + response.status + '). Confira a chave e o acesso.', 502);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) fail(aiProviderFailure(response, data, 'a organização do documento'), 502);
   let values;
   try { values = JSON.parse(data.choices?.[0]?.message?.content || '{}'); } catch {}
   if (!values || keys.some(k => typeof values[k] !== 'string' || !values[k].trim() || values[k].length > 12000) || keys.every(k => values[k].trim() === '[INFORMAR]')) fail('A IA não conseguiu preencher o modelo. Revise as notas.', 502);
@@ -280,8 +300,9 @@ export default {
           outgoing.append('model', env.AI_TRANSCRIPTION_MODEL || 'whisper-1');
           outgoing.append('response_format', 'json');
           const response = await fetch(env.AI_TRANSCRIPTION_URL || 'https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { authorization: 'Bearer ' + env.AI_KEY }, body: outgoing });
-          const result = await response.json();
-          if (!response.ok || !result.text?.trim()) fail('Falha na transcrição. Confira o arquivo e a configuração.', 502);
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) fail(aiProviderFailure(response, result, 'a transcrição do áudio'), 502);
+          if (!result.text?.trim()) fail('A OpenAI não retornou texto para este áudio. Confira o arquivo e o formato.', 502);
           return json({ text: result.text, left: remaining });
         } catch (error) { await release(env, session.user_id, 'transcription'); throw error; }
       }
