@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#f5f6fb">
 <title>Editor — Splinter Master Docs</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/editor.css?v=20261227-docx-images-1">
+<link rel="stylesheet" href="/editor.css?v=20261227-document-structure-1">
+<style id="documentPrintStyle">@page{size:A4;margin:2.5cm}</style>
 </head>
 <body>
 <header class="topbar">
@@ -117,6 +118,35 @@
     </div>
   </section>
 
+  <section class="document-options" aria-label="Formatação do documento">
+    <div class="document-options-heading">
+      <div>
+        <h2>Formatação e estrutura</h2>
+        <p>Escolha a fonte e inclua um sumário com os títulos identificados no modelo.</p>
+      </div>
+    </div>
+    <div class="document-options-controls">
+      <label>Fonte do documento
+        <select id="documentFont">
+          <option value="Arial">Arial</option>
+          <option value="Aptos">Aptos</option>
+          <option value="Calibri">Calibri</option>
+          <option value="Cambria">Cambria</option>
+          <option value="Georgia">Georgia</option>
+          <option value="Times New Roman">Times New Roman</option>
+          <option value="Verdana">Verdana</option>
+          <option value="Garamond">Garamond</option>
+          <option value="Tahoma">Tahoma</option>
+        </select>
+      </label>
+      <label class="toc-control">
+        <input id="includeContents" type="checkbox">
+        <span>Adicionar sumário automático</span>
+      </label>
+    </div>
+    <p id="layoutStatus" class="layout-status" role="status">Margens padrão do editor: 2,5 cm em todos os lados.</p>
+  </section>
+
   <section class="workspace">
     <article class="panel fields-panel">
       <div class="panel-heading">
@@ -129,6 +159,29 @@
           <button id="source" type="button">Estrutura</button>
         </nav>
       </div>
+      <div class="structure-toolbar">
+        <div>
+          <h3>Títulos do documento</h3>
+          <p>Os títulos 1, 2 e 3 são detectados e podem ser editados como campos.</p>
+        </div>
+        <button id="showHeadingCreator" type="button">＋ Adicionar título</button>
+      </div>
+      <section id="headingCreator" class="heading-creator" hidden>
+        <label>Nível do título
+          <select id="headingLevel">
+            <option value="1">Título 1 — principal</option>
+            <option value="2">Título 2 — seção</option>
+            <option value="3">Título 3 — subseção</option>
+          </select>
+        </label>
+        <label>Texto do título
+          <input id="newHeadingText" maxlength="100" placeholder="Ex.: Resultados da análise">
+        </label>
+        <div class="heading-creator-actions">
+          <button id="cancelHeading" type="button">Cancelar</button>
+          <button id="insertHeading" type="button">Adicionar ao documento</button>
+        </div>
+      </section>
       <div id="inputs" class="inputs"></div>
       <section class="image-editor" aria-label="Imagens do documento">
         <div class="image-editor-heading">
@@ -187,6 +240,6 @@
   </footer>
 </main>
 
-<script type="module" src="/app.js?v=20261227-docx-images-1"></script>
+<script type="module" src="/app.js?v=20261227-document-structure-1"></script>
 </body>
 </html>
