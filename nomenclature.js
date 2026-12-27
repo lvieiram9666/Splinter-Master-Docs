@@ -16,8 +16,17 @@ export function normalizeNomenclature(parts = []) {
   }).filter(part => part.name && part.elements.length);
 }
 
-export function buildDocumentName(base = '', parts = [], selections = {}) {
-  const segments = [base];
+export function buildDocumentName(base = '', parts = [], selections = {}, includeToday = false, now = new Date()) {
+  const documentName = String(base ?? '').replace(/\s+/g, ' ').trim();
+  if (!documentName) return '';
+
+  const segments = [documentName];
+  if (includeToday && now instanceof Date && !Number.isNaN(now.getTime())) {
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const year = now.getFullYear();
+    segments.push('Data ' + day + '/' + month + '/' + year);
+  }
   for (const part of Array.isArray(parts) ? parts : []) {
     const selected = String(selections?.[part?.id] ?? '').trim();
     if (!selected) continue;
@@ -25,12 +34,11 @@ export function buildDocumentName(base = '', parts = [], selections = {}) {
       .some(element => String(typeof element === 'string' ? element : element?.value ?? '').trim() === selected);
     if (allowed) segments.push(part.name ? part.name + ' ' + selected : selected);
   }
-  const name = segments
+  return segments
     .map(value => String(value ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .join(' - ')
     .slice(0, 180);
-  return name || 'Novo documento';
 }
 
 export function safeDocumentFilename(value) {
