@@ -657,6 +657,10 @@ async function readDocxTemplate(file){
  }
  headingCount=(template.match(/^#{1,3}\s/gm)||[]).length
  const pgMar=elements(doc,'pgMar')[0],pgSz=elements(doc,'pgSz')[0]
+ const rawPageWidth=Number(attribute(pgSz,'w'))||11906
+ const rawLeftMargin=Number(attribute(pgMar,'left'))||1440
+ const rawRightMargin=Number(attribute(pgMar,'right'))||1440
+ const printableWidthTwips=Math.max(1,rawPageWidth-rawLeftMargin-rawRightMargin)
  const normalStyle=[...styleById.entries()].find(([id,style])=>/^normal$/i.test(id)||/^normal$/i.test(style.name))?.[0]
  const normalRPr=normalStyle?elements([...elements(styles,'style')].find(style=>attribute(style,'styleId')===normalStyle),'rFonts')[0]:null
  const defaultsRPr=elements(styles,'rFonts')[0]
@@ -666,7 +670,8 @@ async function readDocxTemplate(file){
  const layout={
   source:'Margens e configuração de página extraídas do modelo Word',
   font,
-  page:{width:Number(attribute(pgSz,'w'))||11906,height:Number(attribute(pgSz,'h'))||16838},
+  page:{width:rawPageWidth,height:Number(attribute(pgSz,'h'))||16838},
+  contentWidthTwips:printableWidthTwips,
   margins:{
    top:cmFromTwips(attribute(pgMar,'top'),2.54),
    right:cmFromTwips(attribute(pgMar,'right'),2.54),
@@ -689,7 +694,7 @@ $('templateUpload').onchange=async e=>{
   if(!replace())return
   const imported=await readTemplateDocument(file)
   if(!imported.text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
-  docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[]}:null
+  docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[],contentWidthTwips:imported.layout?.contentWidthTwips||null}:null
   docxPageBreaks=0;previewPageIndex=0
   documentImages.forEach(image=>{if(image.url)URL.revokeObjectURL(image.url)});documentImages=[]
   docxInsertions=[];$('docxElements').hidden=!docxTemplateState;$('docxElementBuilder').hidden=true;$('docxElementStatus').textContent='Nenhum elemento novo adicionado.'
@@ -1001,10 +1006,10 @@ async function buildOriginalDocxBlob(){
  const pageWidthTwips=Math.max(1,Number(documentPage.width)||11906)
  const marginLeftTwips=Math.round((Number(documentMargins.left)||2.5)*567)
  const marginRightTwips=Math.round((Number(documentMargins.right)||2.5)*567)
- const contentWidthTwips=Math.max(720,pageWidthTwips-marginLeftTwips-marginRightTwips)
+ const contentWidthTwips=Math.max(1,Number(docxTemplateState.contentWidthTwips)||pageWidthTwips-marginLeftTwips-marginRightTwips)
  const makeTableNode=(rows,widthPercent,closed)=>{
   const columnCount=Math.max(1,...rows.map(row=>row.length))
-  const widthTwips=Math.max(720,Math.min(contentWidthTwips,Math.round(contentWidthTwips*Math.max(20,Math.min(100,widthPercent||100))/100)))
+  const widthTwips=Math.max(1,Math.min(contentWidthTwips,Math.round(contentWidthTwips*Math.max(20,Math.min(100,widthPercent||100))/100)))
   const baseWidth=Math.floor(widthTwips/columnCount)
   const table=el(W,'w:tbl'),properties=el(W,'w:tblPr'),tableWidth=el(W,'w:tblW')
   wa(tableWidth,'w',widthTwips);wa(tableWidth,'type','dxa');properties.appendChild(tableWidth)
