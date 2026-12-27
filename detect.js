@@ -19,6 +19,7 @@ export function detect(source){
   const start=pos;pos+=line.length+1
   const raw=line.trim(),next=lines[i+1]?.trim()||'',prev=lines[i-1]?.trim()||''
   if(!raw)return
+  if(/^#{1,6}\\s+\\S/.test(raw))return
   function mark(index,len,label,pre='',post=''){
    add(start+index,len,label,pre,post)
   }
