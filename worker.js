@@ -441,10 +441,8 @@ export default {
         const remaining = active ? await left(env, session.user_id) : null;
         return json({ ai: !!env.MANUS_API_KEY, email: active ? session.email : null, name: active ? (session.payload?.name || null) : null, left: remaining });
       }
-      if (request.method === 'POST' && request.headers.get('origin') !== origin) fail('Origem inválida.', 403);
-      if (request.method !== 'POST') fail('Método não permitido.', 405);
-      if (!active) fail('Entre novamente para continuar.', 401);
       if (path === '/ai/status' && request.method === 'GET') {
+        if (!active) fail('Entre novamente para continuar.', 401);
         const taskId = String(url.searchParams.get('task') || '');
         if (!/^[0-9a-f-]{36}$/i.test(taskId)) fail('Identificador de tarefa inválido.');
         const rows = await dbJson(env, 'ai_tasks?id=eq.' + encodeURIComponent(taskId) +
@@ -457,6 +455,10 @@ export default {
         }
         return json(result);
       }
+      if (request.method === 'POST' && request.headers.get('origin') !== origin) fail('Origem inválida.', 403);
+      if (request.method !== 'POST') fail('Método não permitido.', 405);
+      if (!active) fail('Entre novamente para continuar.', 401);
+
 
       if (path === '/transcribe') {
         if (!env.MANUS_API_KEY) fail('Configure MANUS_API_KEY nos Secrets do Cloudflare.', 503);

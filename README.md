@@ -14,7 +14,7 @@ Cadastre em **Settings → Variables and Secrets**:
 - `SUPABASE_SERVICE_ROLE_KEY`: chave secreta service_role do Supabase. Nunca use no navegador.
 - `MANUS_API_KEY`: chave da API da Manus. Cadastre como Secret; nunca coloque o valor no repositório.
 
-Não há variáveis públicas para a chave nem configuração de OpenAI.
+A chave é armazenada somente como Secret no Cloudflare e nunca é enviada ao navegador.
 
 ### Autenticação
 

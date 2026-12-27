@@ -497,7 +497,7 @@ test('o botão de custo de IA está aninhado no painel de anotações e anexos',
  assert.ok(panel.includes('id="generate"'))
  assert.ok(panel.includes('Organizar material e preencher · 1 crédito'))
  assert.ok(panel.includes('id="undo"'))
- assert.equal(html.indexOf('<div class="ai-bar">')>end,true)
+ assert.equal(html.indexOf('<div class="ai-bar">')<end,true)
 })
 
 
