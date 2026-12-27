@@ -131,6 +131,7 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(app.includes('Number(docxTemplateState.contentHeightTwips)'))
  assert.ok(app.includes('function renderDocxElementManager()'))
  assert.ok(app.includes('function renderDocxTableEditor()'))
+ assert.ok(app.includes("if(table)$('docxTableGrid').querySelector('input')?.focus()"))
  assert.ok(app.includes("$('addTableRow').onclick"))
  assert.ok(app.includes("$('addTableColumn').onclick"))
  assert.ok(app.includes('image-replace'))
