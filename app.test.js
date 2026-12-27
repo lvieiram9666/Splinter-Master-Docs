@@ -136,6 +136,8 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(app.includes("if(table)$('docxTableGrid').querySelector('input')?.focus()"))
  assert.ok(app.includes("$('addTableRow').onclick"))
  assert.ok(app.includes("$('addTableColumn').onclick"))
+ assert.ok(app.includes("$('removeTableColumn').onclick"))
+ assert.ok(html.includes('id="removeTableColumn"'))
  assert.ok(app.includes('image-replace'))
  assert.ok(html.includes('id="docxTableEditor"')&&html.includes('id="docxTableGrid"'))
  assert.ok(html.includes('id="addTableRow"')&&html.includes('id="addTableColumn"'))
