@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f6fb">
 <title>Editor — Splinter Master Docs</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/editor.css?v=20261227-nomenclature-fields-1">
+<link rel="stylesheet" href="/editor.css?v=20261227-docx-images-1">
 </head>
 <body>
 <header class="topbar">
@@ -36,17 +36,17 @@
         <i aria-hidden="true">▤</i>
         <div>
           <h2>Modelo do documento</h2>
-          <p>Escolha a estrutura que será usada no documento final.</p>
+          <p>Envie seu modelo. O Splinter reconhece a estrutura e identifica os títulos para você preencher sem programar.</p>
         </div>
       </div>
       <div class="template-actions">
         <label class="file-btn" for="templateUpload">
           <strong>Escolher arquivo do computador</strong>
-          <small>DOCX, PDF, TXT, MD ou HTML</small>
+          <small>Word, PDF ou arquivo de texto</small>
           <input id="templateUpload" type="file" accept=".docx,.pdf,.txt,.md,.html,.htm">
         </label>
       </div>
-      <p id="templateStatus" class="source-status" role="status">Modelo inicial carregado. Você pode substituí-lo por um arquivo do computador.</p>
+      <p id="templateStatus" class="source-status" role="status">O Splinter identifica automaticamente os títulos do modelo e prepara os campos de preenchimento.</p>
     </article>
 
     <article class="source notes-source">
@@ -130,6 +130,20 @@
         </nav>
       </div>
       <div id="inputs" class="inputs"></div>
+      <section class="image-editor" aria-label="Imagens do documento">
+        <div class="image-editor-heading">
+          <div>
+            <h3>Imagens do documento</h3>
+            <p>Adicione figuras, escolha em qual título devem aparecer e ajuste alinhamento e largura. As imagens ficam no seu dispositivo.</p>
+          </div>
+          <label class="image-upload" for="imagesUpload">
+            <span>＋ Adicionar imagem</span>
+            <input id="imagesUpload" type="file" accept="image/png,image/jpeg" multiple>
+          </label>
+        </div>
+        <div id="imageList" class="image-list"></div>
+        <p id="imageStatus" class="image-status" role="status">Nenhuma imagem adicionada.</p>
+      </section>
       <section id="code" hidden>
         <p>Use Nome: *, *Nome* ou {{Nome}}. Também identificamos lacunas como _____.</p>
         <textarea id="template" rows="12"></textarea>
@@ -160,8 +174,7 @@
         <div id="paper" class="paper"></div>
       </div>
       <div class="export-actions">
-        <button id="saveLocal" type="button">Baixar TXT</button>
-        <button id="tex" type="button">Baixar .tex</button>
+        <button id="docx" type="button">Baixar DOCX</button>
         <button id="pdf" type="button">Exportar PDF</button>
       </div>
     </article>
@@ -174,6 +187,6 @@
   </footer>
 </main>
 
-<script type="module" src="/app.js?v=20261227-nomenclature-fields-1"></script>
+<script type="module" src="/app.js?v=20261227-docx-images-1"></script>
 </body>
 </html>
