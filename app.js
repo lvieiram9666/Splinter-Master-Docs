@@ -285,10 +285,14 @@ updateNomenclatureToggle()
 function addImageOption(select,value,label){
  const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)
 }
+function currentHeadings(){
+ const deletedLines=new Set(structuredSections.filter(section=>section.deleted).map(section=>section.headingLineIndex))
+ return templateHeadings(t.value).filter(heading=>!deletedLines.has(heading.lineIndex))
+}
 function populateDocxAnchorOptions(select,value='end'){
  select.replaceChildren()
  addImageOption(select,'start','Início do documento')
- templateHeadings(t.value).forEach(heading=>{
+ currentHeadings().forEach(heading=>{
   const label=heading.field?String(v[heading.field]||heading.text):heading.text
   addImageOption(select,heading.id,'Depois de: '+label)
  })
@@ -349,7 +353,7 @@ function renderDocxElementManager(){
 function renderImageManager(){
  const list=$('imageList');if(!list)return
  list.replaceChildren()
- const hs=templateHeadings(t.value)
+ const hs=currentHeadings()
  $('imageStatus').textContent=documentImages.length
   ?documentImages.length+' imagem(ns) adicionada(s). Elas ficam no dispositivo e não são enviadas à IA.'
   :hs.length
@@ -471,7 +475,10 @@ function preview(){
  $('paper').closest('.paper-frame').classList.remove('docx-preview-frame')
  const sourceText=structuredSections.length?buildStructuredTemplate(true):t.value
   const lines=sourceText.split('\n'),hs=templateHeadings(sourceText),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
- if(structuredSections.length)hs.forEach((heading,index)=>{if(structuredSections[index])heading.id='heading-'+structuredSections[index].headingLineIndex})
+ if(structuredSections.length){
+  const activeSections=structuredSections.filter(section=>!section.deleted)
+  hs.forEach((heading,index)=>{if(activeSections[index])heading.id=activeSections[index].headingId||'heading-'+activeSections[index].headingLineIndex})
+ }
   const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>appendImagePreview(paper,image))
  appendImages('start')
  let activeHeading=null,tocInserted=false
@@ -493,25 +500,70 @@ function preview(){
  $('hint').textContent=docxTemplateState?'Prévia simplificada do conteúdo. O DOCX exportado preserva a formatação e a estrutura do arquivo Word original.':'Títulos detectados automaticamente. As imagens aparecem na posição escolhida.'
  applyDocumentFormatting()
 }
+function sectionHeadingId(section){
+ return section.headingId||'heading-'+section.headingLineIndex
+}
+function removeStructuredSection(section){
+ const label=String(v[section.titleField]??section.label).trim()||section.label
+ if(!confirm('Excluir o campo "'+label+'" e todo o conteúdo associado até o próximo título?'))return
+ const oldAnchor=sectionHeadingId(section)
+ const position=structuredSections.indexOf(section)
+ const nextSection=structuredSections.slice(position+1).find(item=>!item.deleted)
+ const nextAnchor=nextSection?sectionHeadingId(nextSection):'end'
+ documentImages.forEach(image=>{if(image.anchor===oldAnchor)image.anchor=nextAnchor})
+ docxInsertions=docxInsertions
+  .filter(item=>item.key!==section.titleField&&item.headingId!==oldAnchor)
+  .map(item=>item.anchor===oldAnchor?{...item,anchor:nextAnchor}:item)
+ section.deleted=true
+ delete v[section.key]
+ if(section.titleField)delete v[section.titleField]
+ render()
+ renderImageManager()
+ preview()
+ message('Campo "'+label+'" excluído. O conteúdo associado também será removido da exportação.')
+}
+function removeUnstructuredHeadingField(heading){
+ const label=String(v[heading.field]??heading.text).trim()||heading.text
+ if(!confirm('Excluir o campo "'+label+'" e todo o conteúdo associado até o próximo título?'))return
+ const lines=t.value.split('\n')
+ const nextHeading=templateHeadings(t.value).find(item=>item.lineIndex>heading.lineIndex)
+ const endIndex=nextHeading?nextHeading.lineIndex:lines.length
+ lines.splice(heading.lineIndex,endIndex-heading.lineIndex)
+ t.value=lines.join('\n').replace(/\n{3,}/g,'\n\n').replace(/^\n+|\n+$/g,'')
+ delete v[heading.field]
+ docxInsertions=docxInsertions.filter(item=>item.key!==heading.field)
+ dirty=true
+ scan()
+ mode(false)
+ message('Campo "'+label+'" excluído do modelo.')
+}
 function render(){
  $('inputs').replaceChildren()
  const values=Object.create(null)
  if(structuredSections.length){
-  structuredSections.forEach(section=>{
+  const activeSections=structuredSections.filter(section=>!section.deleted)
+  if(!activeSections.length){
+   const empty=document.createElement('p')
+   empty.className='section-fields-empty'
+   empty.textContent='Nenhum campo restante. Use “Adicionar título” para criar um novo campo.'
+   $('inputs').append(empty)
+   v=values;preview();return
+  }
+  activeSections.forEach(section=>{
    const card=document.createElement('article');card.className='section-field-card section-level-'+section.level
    const heading=document.createElement('div');heading.className='section-field-heading'
    const level=document.createElement('span');level.className='section-field-level';level.textContent='TÍTULO '+section.level
-   if(section.titleField){
-    const titleInput=document.createElement('input');titleInput.className='section-title-input';titleInput.type='text';titleInput.maxLength=120
-    titleInput.value=values[section.titleField]=Object.hasOwn(v,section.titleField)?v[section.titleField]:section.label
-    titleInput.setAttribute('aria-label','Título da seção')
-    titleInput.oninput=()=>{values[section.titleField]=titleInput.value;v=values;preview()}
-    heading.append(level,titleInput)
-   }else{
-    const label=document.createElement('strong');label.textContent=section.label
-    heading.append(level,label)
-   }
-   const input=document.createElement('textarea');input.id='field-'+section.key;input.value=values[section.key]=Object.hasOwn(v,section.key)?v[section.key]:section.initial||''
+   const titleInput=document.createElement('input');titleInput.className='section-title-input';titleInput.type='text';titleInput.maxLength=120
+   titleInput.value=values[section.titleField]=Object.hasOwn(v,section.titleField)?v[section.titleField]:section.label
+   titleInput.placeholder='Nome do campo'
+   titleInput.setAttribute('aria-label','Título do campo')
+   titleInput.oninput=()=>{values[section.titleField]=titleInput.value;v=values;preview()}
+   const remove=document.createElement('button');remove.type='button';remove.className='section-field-delete';remove.textContent='Excluir'
+   remove.setAttribute('aria-label','Excluir campo '+section.label)
+   remove.onclick=()=>removeStructuredSection(section)
+   heading.append(level,titleInput,remove)
+   const input=document.createElement('textarea');input.id='field-'+section.key
+   input.value=values[section.key]=Object.hasOwn(v,section.key)?v[section.key]:section.initial||''
    input.rows=Math.min(10,Math.max(3,Math.ceil(input.value.length/58),input.value.split('\n').length))
    input.placeholder='Preencha o conteúdo de '+section.label+'…'
    input.setAttribute('aria-label','Conteúdo de '+section.label)
@@ -520,7 +572,23 @@ function render(){
   })
   v=values;preview();return
  }
+ const headingsByField=new Map(templateHeadings(t.value).filter(heading=>heading.field).map(heading=>[heading.field,heading]))
  for(const k of fields(t.value)){
+  const headingInfo=headingsByField.get(k)
+  if(headingInfo){
+   const card=document.createElement('article');card.className='section-field-card section-level-'+headingInfo.level
+   const heading=document.createElement('div');heading.className='section-field-heading'
+   const level=document.createElement('span');level.className='section-field-level';level.textContent='TÍTULO '+headingInfo.level
+   const titleInput=document.createElement('input');titleInput.className='section-title-input';titleInput.type='text';titleInput.maxLength=120
+   titleInput.value=values[k]=Object.hasOwn(v,k)?v[k]:String(headingInfo.text).replace(/^Título [123] - /,'')
+   titleInput.setAttribute('aria-label','Título do campo')
+   titleInput.oninput=()=>{values[k]=titleInput.value;v=values;preview()}
+   const remove=document.createElement('button');remove.type='button';remove.className='section-field-delete';remove.textContent='Excluir'
+   remove.setAttribute('aria-label','Excluir campo '+headingInfo.text)
+   remove.onclick=()=>removeUnstructuredHeadingField(headingInfo)
+   heading.append(level,titleInput,remove);card.append(heading);$('inputs').append(card)
+   continue
+  }
   const label=document.createElement('label'),input=document.createElement('textarea')
   label.textContent=k.replaceAll('_',' ');label.classList.toggle('heading-field-label',/^Título [123] - /.test(k));label.htmlFor=input.id='field-'+k
   input.value=values[k]=Object.hasOwn(v,k)?v[k]:''
@@ -540,6 +608,7 @@ function buildStructuredTemplate(withValues=false){
  for(let index=0;index<lines.length;index++){
   const section=byHeading.get(index)
   if(!section){output.push(lines[index]);continue}
+  if(section.deleted){index=section.bodyEndLine;continue}
   const headingLine=lines[index]
   if(section.titleField){
    const marker=headingLine.match(/^(\s*#{1,3}\s+)/)
@@ -554,7 +623,7 @@ function scan(){
  if(structuredSections.length){
   raw=t.value;originalId=id;dirty=false
   const previousValues={...v},nextValues={}
-  structuredSections.forEach(section=>{
+  structuredSections.filter(section=>!section.deleted).forEach(section=>{
    nextValues[section.key]=Object.hasOwn(previousValues,section.key)?previousValues[section.key]:section.initial||''
    if(section.titleField)nextValues[section.titleField]=Object.hasOwn(previousValues,section.titleField)?previousValues[section.titleField]:section.label
   })
@@ -562,7 +631,7 @@ function scan(){
   if(docxTemplateState)docxTemplateState.edits=[]
   $('restore').hidden=true
   render()
-  $('found').textContent=structuredSections.length+' campo(s) detectado(s) automaticamente pelos títulos do documento (níveis 1, 2 e 3).'
+  $('found').textContent=structuredSections.filter(section=>!section.deleted).length+' campo(s) detectado(s) automaticamente pelos títulos do documento (níveis 1, 2 e 3).'
   renderImageManager()
   return
  }
@@ -1300,6 +1369,12 @@ async function buildOriginalDocxBlob(){
    replaceDocxTextRange(textNodes,0,current.length,String(value??''))
   }
   for(const section of docxTemplateState.sections||[]){
+   if(section.deleted)continue
+   const headingParagraph=paragraphNodes[section.headingParagraphIndex]
+   if(headingParagraph&&section.titleField){
+    const headingValue=String(v[section.titleField]??section.label).trim()||section.label
+    setParagraphText(headingParagraph,headingValue)
+   }
    const value=String(v[section.key]??'').trim()||'[INFORMAR]'
    const pieces=value.split(/\n+/).map(part=>part.trim()).filter(Boolean)
    const targets=(section.paragraphIndexes||[]).map(index=>paragraphNodes[index]).filter(Boolean)
@@ -1319,6 +1394,25 @@ async function buildOriginalDocxBlob(){
     const heading=paragraphNodes[section.headingParagraphIndex]
     const anchor=heading&&topLevelNode(heading)
     if(anchor&&value)insertAfter(anchor,makeTextParagraph(value))
+   }
+  }
+  const deletedOriginalSections=(docxTemplateState.sections||[])
+   .filter(item=>item.deleted&&Number.isInteger(item.headingParagraphIndex))
+   .sort((a,b)=>a.headingParagraphIndex-b.headingParagraphIndex)
+  for(const deletedSection of deletedOriginalSections){
+   const startNode=topLevelNode(paragraphNodes[deletedSection.headingParagraphIndex])
+   if(!startNode?.parentNode)continue
+   const nextActive=(docxTemplateState.sections||[])
+    .filter(item=>!item.deleted&&Number.isInteger(item.headingParagraphIndex)&&item.headingParagraphIndex>deletedSection.headingParagraphIndex)
+    .sort((a,b)=>a.headingParagraphIndex-b.headingParagraphIndex)[0]
+   const endNode=nextActive?topLevelNode(paragraphNodes[nextActive.headingParagraphIndex]):section
+   const topLevel=Array.from(body.children)
+   const startIndex=topLevel.indexOf(startNode)
+   const endIndex=endNode?topLevel.indexOf(endNode):topLevel.length
+   if(startIndex<0)continue
+   for(const node of topLevel.slice(startIndex,endIndex<0?topLevel.length:endIndex)){
+    const keepsSectionProperties=node.localName==='sectPr'||Array.from(node.getElementsByTagName('*')).some(child=>child.localName==='sectPr')
+    if(!keepsSectionProperties)node.remove()
    }
   }
   const stylesEntry=zip.file('word/styles.xml')
