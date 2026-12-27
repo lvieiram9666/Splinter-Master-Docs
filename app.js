@@ -17,7 +17,7 @@ let documentPage={width:11906,height:16838}
 let documentLayoutSource='Margens padrão do editor'
 function cmFromTwips(value,fallback=2.54){
  const number=Number(value)
- return Number.isFinite(number)&&number>0?Math.max(.5,Math.min(6,number/567)):fallback
+ return Number.isFinite(number)&&number>=0?Math.max(0,Math.min(20,number/567)):fallback
 }
 function applyDocumentFormatting(){
  const safeFont=documentFont.replace(/["\\]/g,'')
@@ -41,11 +41,12 @@ function setDocumentLayout(layout){
  const source=layout||{}
  if(source.font)documentFont=String(source.font).trim().slice(0,60)
  if(source.margins){
+  const marginValue=value=>Number.isFinite(Number(value))?Math.max(0,Math.min(20,Number(value))):2.5
   documentMargins={
-   top:Math.max(.5,Math.min(6,Number(source.margins.top)||2.5)),
-   right:Math.max(.5,Math.min(6,Number(source.margins.right)||2.5)),
-   bottom:Math.max(.5,Math.min(6,Number(source.margins.bottom)||2.5)),
-   left:Math.max(.5,Math.min(6,Number(source.margins.left)||2.5))
+   top:marginValue(source.margins.top),
+   right:marginValue(source.margins.right),
+   bottom:marginValue(source.margins.bottom),
+   left:marginValue(source.margins.left)
   }
  }
  if(source.page&&Number(source.page.width)>0&&Number(source.page.height)>0){
@@ -721,9 +722,13 @@ async function readDocxTemplate(file){
  headingCount=(template.match(/^#{1,3}\s/gm)||[]).length
  const pgMar=elements(doc,'pgMar')[0],pgSz=elements(doc,'pgSz')[0]
  const rawPageWidth=Number(attribute(pgSz,'w'))||11906
+ const rawPageHeight=Number(attribute(pgSz,'h'))||16838
  const rawLeftMargin=Number(attribute(pgMar,'left'))||1440
  const rawRightMargin=Number(attribute(pgMar,'right'))||1440
+ const rawTopMargin=Number(attribute(pgMar,'top'))||1440
+ const rawBottomMargin=Number(attribute(pgMar,'bottom'))||1440
  const printableWidthTwips=Math.max(1,rawPageWidth-rawLeftMargin-rawRightMargin)
+ const printableHeightTwips=Math.max(1,rawPageHeight-rawTopMargin-rawBottomMargin)
  const normalStyle=[...styleById.entries()].find(([id,style])=>/^normal$/i.test(id)||/^normal$/i.test(style.name))?.[0]
  const normalRPr=normalStyle?elements([...elements(styles,'style')].find(style=>attribute(style,'styleId')===normalStyle),'rFonts')[0]:null
  const defaultsRPr=elements(styles,'rFonts')[0]
@@ -733,8 +738,9 @@ async function readDocxTemplate(file){
  const layout={
   source:'Margens e configuração de página extraídas do modelo Word',
   font,
-  page:{width:rawPageWidth,height:Number(attribute(pgSz,'h'))||16838},
+  page:{width:rawPageWidth,height:rawPageHeight},
   contentWidthTwips:printableWidthTwips,
+  contentHeightTwips:printableHeightTwips,
   margins:{
    top:cmFromTwips(attribute(pgMar,'top'),2.54),
    right:cmFromTwips(attribute(pgMar,'right'),2.54),
@@ -757,7 +763,7 @@ $('templateUpload').onchange=async e=>{
   if(!replace())return
   const imported=await readTemplateDocument(file)
   if(!imported.text.trim())throw Error('Não foi possível extrair texto deste arquivo. PDFs digitalizados precisam de OCR.')
-  docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[],contentWidthTwips:imported.layout?.contentWidthTwips||null}:null
+  docxTemplateState=imported.buffer?{buffer:imported.buffer,paragraphs:imported.paragraphs||[],sourceText:imported.text,edits:[],contentWidthTwips:imported.layout?.contentWidthTwips||null,contentHeightTwips:imported.layout?.contentHeightTwips||null}:null
   docxPageBreaks=0;previewPageIndex=0
   documentImages.forEach(image=>{if(image.url)URL.revokeObjectURL(image.url)});documentImages=[]
   docxInsertions=[];editingDocxInsertionId=null;$('docxElements').hidden=!docxTemplateState;$('docxElementBuilder').hidden=true;$('docxElementStatus').textContent='Nenhum elemento novo adicionado.';renderDocxElementManager()
@@ -1229,7 +1235,7 @@ async function buildOriginalDocxBlob(){
    const maxWidthEmu=contentWidthTwips*635*imageWidthRatio
    let cx=Math.max(1,Math.round(maxWidthEmu))
    let cy=Math.max(1,Math.round(cx*bitmap.height/bitmap.width))
-   const contentHeightTwips=Math.max(720,(Number(documentPage.height)||16838)-Math.round((documentMargins.top+documentMargins.bottom)*567))
+   const contentHeightTwips=Math.max(720,Number(docxTemplateState.contentHeightTwips)||(Number(documentPage.height)||16838)-Math.round((documentMargins.top+documentMargins.bottom)*567))
    const maxHeightEmu=contentHeightTwips*635
    if(cy>maxHeightEmu){const factor=maxHeightEmu/cy;cx=Math.max(1,Math.round(cx*factor));cy=Math.max(1,Math.round(cy*factor))}
    bitmap.close?.()
@@ -1279,7 +1285,7 @@ function fitDocxPreviewPage(page){
  const height=Math.max(1,page.offsetHeight||page.getBoundingClientRect().height)
  const availableWidth=Math.max(180,frame.clientWidth-34)
  const availableHeight=Math.max(260,Math.min(680,window.innerHeight*.66))
- const scale=Math.max(.35,Math.min(1,availableWidth/width,availableHeight/height))
+ const scale=Math.max(.1,Math.min(1,availableWidth/width,availableHeight/height))
  page.style.zoom=String(scale)
 }
 function fitVisibleDocxPage(){
