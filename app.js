@@ -798,11 +798,16 @@ async function readDocxTemplate(file){
   if(marker)record.level=marker[1].length
  }
  const sections=sectionFields(template)
- const headingRecords=paragraphRecords.filter(record=>record.level>0&&record.text)
- sections.forEach((section,index)=>{
-  const heading=headingRecords[index]
-  if(!heading)return
-  const next=headingRecords[index+1]
+ let sectionHeadingCursor=-1
+ const sectionHeadingRecords=sections.map(section=>{
+  const heading=paragraphRecords.find(record=>record.index>sectionHeadingCursor&&!record.inTable&&record.text.trim()===section.label.trim())||null
+  if(heading)sectionHeadingCursor=heading.index
+  return heading
+ })
+ const mappedSections=sections.filter((section,index)=>Boolean(sectionHeadingRecords[index]))
+ mappedSections.forEach((section,index)=>{
+  const heading=sectionHeadingRecords[sections.indexOf(section)]
+  const next=sectionHeadingRecords.slice(sections.indexOf(section)+1).find(Boolean)
   const bodyRecords=paragraphRecords.filter(record=>record.index>heading.index&&(!next||record.index<next.index)&&!record.inTable)
   section.headingParagraphIndex=heading.index
   section.paragraphIndexes=bodyRecords.map(record=>record.index)
@@ -840,7 +845,7 @@ async function readDocxTemplate(file){
    left:cmFromTwips(attribute(pgMar,'left'),2.54)
   }
  }
- return {text:template,layout,headingCount,paragraphs:paragraphRecords,sections,buffer:fileBuffer}
+ return {text:template,layout,headingCount,paragraphs:paragraphRecords,sections:mappedSections,buffer:fileBuffer}
 }
 async function readTemplateDocument(file){
  const ext=file.name.toLowerCase().split('.').pop()
