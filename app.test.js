@@ -343,3 +343,23 @@ test('marca BuroKratos e identidade visual ômega estão aplicadas',()=>{
  assert.ok(landingCss.includes('background:#171412'))
  assert.ok(editorCss.includes('--purple:#a8322b'))
 })
+
+
+test('títulos importados viram campos renomeáveis com identificadores sem colisão',()=>{
+ const first=sectionFields('## Introdução\nTexto\n## Resultados\nConclusão')
+ assert.deepEqual(first.map(section=>section.titleField),['titulo_secao_1','titulo_secao_2'])
+ const occupied=sectionFields('## Introdução\n{{titulo_secao_1}}')
+ assert.equal(occupied[0].titleField,'titulo_secao_1_2')
+ const named=sectionFields('# {{titulo}}\nTexto')
+ assert.equal(named[0].titleField,'titulo')
+})
+test('o editor oferece renomear e excluir títulos e aplica remoção ao DOCX original',()=>{
+ const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('./editor.css',import.meta.url),'utf8')
+ assert.ok(app.includes('function removeStructuredSection(section)'))
+ assert.ok(app.includes('function removeUnstructuredHeadingField(heading)'))
+ assert.ok(app.includes('setParagraphText(headingParagraph,headingValue)'))
+ assert.ok(app.includes('const deletedOriginalSections='))
+ assert.ok(app.includes('function currentHeadings()'))
+ assert.ok(css.includes('.section-field-delete'))
+})
