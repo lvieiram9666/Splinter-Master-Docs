@@ -8,8 +8,10 @@ let documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
 let documentPage={width:11906,height:16838}
 let documentLayoutSource='Margens padrão do editor'
 function applyDocumentFormatting(){
+ const safeFont=documentFont.replace(/["\\]/g,'')
+ document.documentElement.style.setProperty('--document-font','"'+safeFont+'"')
  const paper=$('paper')
- if(paper)paper.style.fontFamily='"'+documentFont.replace(/["\\]/g,'')+'", sans-serif'
+ if(paper)paper.style.fontFamily='"'+safeFont+'", sans-serif'
  const style=$('documentPrintStyle')
  if(style){
   const width=Math.max(1,Number(documentPage.width)||11906)/1440
