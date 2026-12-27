@@ -1,6 +1,6 @@
 import {detect} from './detect.js'
 import {fields,fill,tex} from './model.js'
-import {buildDocumentName,safeDocumentFilename} from './nomenclature.js'
+import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
 function message(m){info.textContent=m}
@@ -32,39 +32,40 @@ const NOMENCLATURE_STORAGE_KEY='splinter:nomenclature:v1'
 function createNomenclatureId(){
  return globalThis.crypto?.randomUUID?.()||('part-'+Date.now()+'-'+Math.random().toString(36).slice(2))
 }
+function cloneNomenclature(parts){
+ return parts.map(part=>({
+  id:part.id||createNomenclatureId(),
+  name:part.name||'',
+  elements:(part.elements||[]).map(element=>({id:element.id||createNomenclatureId(),value:element.value||''}))
+ }))
+}
 function readNomenclature(){
  try{
   const saved=JSON.parse(localStorage.getItem(NOMENCLATURE_STORAGE_KEY)||'[]')
-  if(!Array.isArray(saved))return []
-  return saved.map(part=>({
-   id:String(part?.id||createNomenclatureId()),
-   name:String(part?.name||'').slice(0,60),
-   elements:Array.isArray(part?.elements)?part.elements.map(element=>({
-    id:String(element?.id||createNomenclatureId()),
-    value:String(typeof element==='string'?element:(element?.value||'')).slice(0,80)
-   })): []
+  return normalizeNomenclature(saved).map(part=>({
+   id:part.id||createNomenclatureId(),
+   name:part.name,
+   elements:part.elements.map(element=>({id:element.id||createNomenclatureId(),value:element.value}))
   }))
  }catch{return []}
 }
 let nomenclatureParts=readNomenclature()
+let draftNomenclatureParts=cloneNomenclature(nomenclatureParts)
+let nomenclatureSelections={}
 function updateDocumentName(){
- title.value=buildDocumentName(titleBase.value,nomenclatureParts)
+ title.value=buildDocumentName(titleBase.value,nomenclatureParts,nomenclatureSelections)
  document.title=title.value+' — Splinter Master Docs'
-}
-function saveNomenclature(){
- try{localStorage.setItem(NOMENCLATURE_STORAGE_KEY,JSON.stringify(nomenclatureParts))}catch{}
- updateDocumentName()
 }
 function updateNomenclatureToggle(){
  const open=!$('nomenclaturePanel').hidden
- $('toggleNomenclature').textContent=open?'Ocultar nomenclatura':(nomenclatureParts.length?'Editar nomenclatura padrão':'Criar nomenclatura padrão')
+ $('toggleNomenclature').textContent=open?'Fechar configuração':(nomenclatureParts.length?'Editar nomenclatura padrão':'Criar nomenclatura padrão')
  $('toggleNomenclature').setAttribute('aria-expanded',String(open))
 }
-function renderNomenclature(){
+function renderNomenclatureBuilder(){
  const container=$('nomenclatureParts')
  container.replaceChildren()
- $('nomenclatureEmpty').hidden=nomenclatureParts.length>0
- nomenclatureParts.forEach((part,index)=>{
+ $('nomenclatureEmpty').hidden=draftNomenclatureParts.length>0
+ draftNomenclatureParts.forEach((part,index)=>{
   const card=document.createElement('article')
   card.className='nomenclature-part'
   const heading=document.createElement('div')
@@ -74,50 +75,128 @@ function renderNomenclature(){
   heading.append(number)
   const removePart=document.createElement('button')
   removePart.type='button';removePart.className='nomenclature-remove';removePart.textContent='Remover parte'
-  removePart.onclick=()=>{nomenclatureParts=nomenclatureParts.filter(item=>item.id!==part.id);saveNomenclature();renderNomenclature()}
+  removePart.onclick=()=>{draftNomenclatureParts=draftNomenclatureParts.filter(item=>item.id!==part.id);renderNomenclatureBuilder()}
   heading.append(removePart)
   const nameLabel=document.createElement('label')
-  nameLabel.textContent='Nome da parte'
+  nameLabel.textContent='Nome do campo'
   const nameInput=document.createElement('input')
   nameInput.type='text';nameInput.maxLength=60;nameInput.placeholder='Ex.: Setor';nameInput.value=part.name
   nameInput.setAttribute('aria-label','Nome da parte '+(index+1))
-  nameInput.oninput=()=>{part.name=nameInput.value;saveNomenclature()}
+  nameInput.oninput=()=>{part.name=nameInput.value}
   nameLabel.append(nameInput);card.append(heading,nameLabel)
+  const optionsTitle=document.createElement('div')
+  optionsTitle.className='nomenclature-options-title'
+  optionsTitle.textContent='Opções para selecionar'
+  card.append(optionsTitle)
   const elements=document.createElement('div')
   elements.className='nomenclature-elements'
   part.elements.forEach((element,elementIndex)=>{
    const row=document.createElement('div')
    row.className='nomenclature-element'
    const input=document.createElement('input')
-   input.type='text';input.maxLength=80;input.placeholder='Elemento opcional (ex.: Financeiro)';input.value=element.value
-   input.setAttribute('aria-label','Elemento '+(elementIndex+1)+' da parte '+(index+1))
-   input.oninput=()=>{element.value=input.value;saveNomenclature()}
+   input.type='text';input.maxLength=80;input.placeholder='Ex.: Financeiro';input.value=element.value
+   input.setAttribute('aria-label','Opção '+(elementIndex+1)+' do campo '+(part.name||index+1))
+   input.oninput=()=>{element.value=input.value}
    const remove=document.createElement('button')
    remove.type='button';remove.className='nomenclature-remove';remove.textContent='Remover'
-   remove.setAttribute('aria-label','Remover elemento '+(elementIndex+1))
-   remove.onclick=()=>{part.elements=part.elements.filter(item=>item.id!==element.id);saveNomenclature();renderNomenclature()}
+   remove.setAttribute('aria-label','Remover opção '+(elementIndex+1))
+   remove.onclick=()=>{part.elements=part.elements.filter(item=>item.id!==element.id);renderNomenclatureBuilder()}
    row.append(input,remove);elements.append(row)
   })
   const addElement=document.createElement('button')
-  addElement.type='button';addElement.className='nomenclature-add-element';addElement.textContent='+ Adicionar elemento'
-  addElement.onclick=()=>{part.elements.push({id:createNomenclatureId(),value:''});saveNomenclature();renderNomenclature()}
+  addElement.type='button';addElement.className='nomenclature-add-element';addElement.textContent='+ Adicionar opção'
+  addElement.onclick=()=>{part.elements.push({id:createNomenclatureId(),value:''});renderNomenclatureBuilder()}
   card.append(elements,addElement)
   container.append(card)
  })
- updateNomenclatureToggle()
+}
+function renderNomenclatureFields(){
+ const container=$('nomenclatureFields')
+ container.replaceChildren()
+ $('nomenclatureSelectionPanel').hidden=nomenclatureParts.length===0
+ nomenclatureParts.forEach((part,index)=>{
+  const label=document.createElement('label')
+  label.className='nomenclature-select-field'
+  const caption=document.createElement('span')
+  caption.textContent=part.name
+  const select=document.createElement('select')
+  select.setAttribute('aria-label',part.name)
+  const blank=document.createElement('option')
+  blank.value='';blank.textContent='Não selecionar'
+  select.append(blank)
+  part.elements.forEach(element=>{
+   const option=document.createElement('option')
+   option.value=element.value
+   option.textContent=element.value
+   select.append(option)
+  })
+  const current=nomenclatureSelections[part.id]||''
+  select.value=part.elements.some(element=>element.value===current)?current:''
+  if(!select.value)delete nomenclatureSelections[part.id]
+  select.onchange=()=>{
+   if(select.value)nomenclatureSelections[part.id]=select.value
+   else delete nomenclatureSelections[part.id]
+   updateDocumentName()
+  }
+  label.append(caption,select)
+  container.append(label)
+ })
  updateDocumentName()
 }
-$('toggleNomenclature').onclick=()=>{
- $('nomenclaturePanel').hidden=!$('nomenclaturePanel').hidden
+function openNomenclatureBuilder(){
+ draftNomenclatureParts=cloneNomenclature(nomenclatureParts)
+ renderNomenclatureBuilder()
+ $('nomenclaturePanel').hidden=false
  updateNomenclatureToggle()
 }
-$('addNomenclaturePart').onclick=()=>{
- nomenclatureParts.push({id:createNomenclatureId(),name:'',elements:[]})
- saveNomenclature();renderNomenclature()
+function closeNomenclatureBuilder(){
+ draftNomenclatureParts=cloneNomenclature(nomenclatureParts)
+ $('nomenclaturePanel').hidden=true
+ updateNomenclatureToggle()
 }
+function saveNomenclature(){
+ const cleaned=normalizeNomenclature(draftNomenclatureParts).map(part=>({
+  id:part.id||createNomenclatureId(),
+  name:part.name,
+  elements:part.elements.map(element=>({id:element.id||createNomenclatureId(),value:element.value}))
+ }))
+ if(!cleaned.length){
+  message('Adicione ao menos um campo com nome e uma opção para selecionar. A escolha no documento continuará opcional.')
+  return
+ }
+ const previousSelections={...nomenclatureSelections}
+ nomenclatureParts=cleaned
+ try{
+  localStorage.setItem(NOMENCLATURE_STORAGE_KEY,JSON.stringify(nomenclatureParts))
+  message('Nomenclatura salva. Agora selecione os valores que deseja incluir no nome.')
+ }catch{
+  message('Nomenclatura aplicada nesta sessão, mas o navegador não permitiu salvá-la para próximas visitas.')
+ }
+ nomenclatureSelections={}
+ for(const part of nomenclatureParts){
+  const previous=previousSelections[part.id]
+  if(previous&&part.elements.some(element=>element.value===previous))nomenclatureSelections[part.id]=previous
+ }
+ $('nomenclaturePanel').hidden=true
+ renderNomenclatureFields()
+ updateNomenclatureToggle()
+}
+$('toggleNomenclature').onclick=()=>{
+ if(!$('nomenclaturePanel').hidden){closeNomenclatureBuilder();return}
+ openNomenclatureBuilder()
+}
+$('editNomenclature').onclick=openNomenclatureBuilder
+$('addNomenclaturePart').onclick=()=>{
+ draftNomenclatureParts.push({id:createNomenclatureId(),name:'',elements:[{id:createNomenclatureId(),value:''}]})
+ renderNomenclatureBuilder()
+}
+$('saveNomenclature').onclick=saveNomenclature
+$('cancelNomenclature').onclick=closeNomenclatureBuilder
 titleBase.addEventListener('input',updateDocumentName)
-$('nomenclaturePanel').hidden=nomenclatureParts.length===0
-renderNomenclature()
+$('nomenclaturePanel').hidden=true
+renderNomenclatureBuilder()
+renderNomenclatureFields()
+updateNomenclatureToggle()
 function preview(){
  const heading=$('docHeading');if(heading)heading.textContent=title.value||'Novo documento'
  const paper=$('paper');paper.replaceChildren()
@@ -284,7 +363,7 @@ $('notesUpload').onchange=async e=>{
  }catch(err){$('notesStatus').textContent='Não foi possível adicionar este material.';message(err.message||'Falha ao processar arquivo.')}
  finally{busy=false;$('notesUpload').value=''}
 }
-const payload=()=>({template:t.value,raw:dirty?t.value:raw,values:v,title:title.value})
+const payload=()=>({template:t.value,raw:dirty?t.value:raw,values:v,title:title.value,titleBase:titleBase.value,nomenclatureSelections})
 $('generate').onclick=guard(async()=>{
  if(dirty)scan()
  check()
@@ -315,6 +394,6 @@ status()
 try{
  me=await api('me',null,15000);me.loaded=true;status()
  const saved=sessionStorage.getItem('draft')
- if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');load(d.raw??d.template,'Rascunho recuperado');titleBase.value=d.titleBase||'';if(!d.titleBase&&d.title&&d.title!=='Novo documento')titleBase.value=d.title;saveNomenclature();v=d.values||{};render();$('notes').value=d.notes||''}
+ if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');load(d.raw??d.template,'Rascunho recuperado');titleBase.value=d.titleBase||'';nomenclatureSelections=d.nomenclatureSelections||{};renderNomenclatureFields();updateDocumentName();v=d.values||{};render();$('notes').value=d.notes||''}
  message(me.email?'Conta conectada. Adicione um template e, opcionalmente, anotações ou mídia.':'Entre com seu e-mail para usar o editor.')
 }catch(e){me={loaded:true,email:null,ai:false,left:null};status();message(e.message)}
