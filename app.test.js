@@ -1,12 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {quota,day} from './quota.js'
-import {fields,fill,tex} from './model.js'
+import {fields,fill,headings,safeImageFilename} from './model.js'
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
-test('campos repetidos, acentos, lacunas e escape TeX',()=>{
+test('campos repetidos, acentos e lacunas',()=>{
  assert.deepEqual(fields('{{ação}} {{ação}} {{Setor 1}}'),['ação','Setor 1'])
  assert.equal(fill('{{x}} - {{y}}',{x:'A'}),'A - [INFORMAR]')
- assert.ok(tex('# {{x}}',{x:'A & B 10%'}).includes('A \\& B 10\\%'))
 })
 test('nomenclatura salva campos e apresenta somente as opções selecionadas',()=>{
  const parts=normalizeNomenclature([
@@ -22,6 +21,16 @@ test('nomenclatura salva campos e apresenta somente as opções selecionadas',()
  assert.equal(buildDocumentName('',parts,{setor:'Opção inválida'}),'')
  assert.equal(buildDocumentName('Relatório mensal',parts,{},true,new Date('2026-12-27T12:00:00-03:00')),'Relatório mensal - Data 27/12/2026')
  assert.equal(buildDocumentName('Relatório mensal',parts,{setor:'Financeiro'},true,new Date('2026-12-27T12:00:00-03:00')),'Relatório mensal - Data 27/12/2026 - Setor Financeiro')
+})
+test('reconhece automaticamente títulos estruturados em vários níveis',()=>{
+ const source='# Relatório\\n\\n## Objetivo\\n{{objetivo}}\\n### Resultados\\n{{resultados}}'
+ assert.deepEqual(headings(source).map(item=>({level:item.level,text:item.text})),[
+  {level:1,text:'Relatório'},{level:2,text:'Objetivo'},{level:3,text:'Resultados'}
+ ])
+ assert.equal(headings(source)[1].id,'heading-2')
+})
+test('nome de arquivo de imagem remove caminhos e caracteres inseguros',()=>{
+ assert.equal(safeImageFilename('../minha foto 01.jpg'),'minha-foto-01.jpg')
 })
 test('nome exportado é seguro para arquivos locais',()=>{
  assert.equal(safeDocumentFilename('Setor/Financeiro: 2026'),'Setor-Financeiro- 2026')
@@ -72,6 +81,15 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(readFileSync(new URL('./style.css',import.meta.url),'utf8').includes('.step-icon svg'))
  assert.equal(landing.includes('id="headerCta"'),false)
  assert.equal(landing.includes('Criar documento'),false)
+ assert.ok(html.includes('id="imagesUpload"')&&html.includes('id="imageList"'))
+ assert.ok(html.includes('Adicionar imagem'))
+ assert.ok(html.includes('id="docx"')&&html.includes('Baixar DOCX'))
+ assert.ok(!html.includes('id="tex"')&&!html.includes('id="saveLocal"'))
+ assert.ok(app.includes('mammoth.convertToHtml'))
+ assert.ok(app.includes('readPdfTemplate'))
+ assert.ok(app.includes('documentImages')&&app.includes('renderImageManager'))
+ assert.ok(app.includes("anchor:templateHeadings(t.value).at(-1)?.id||'end'"))
+ assert.ok(!app.includes("tex(t.value")&&!app.includes("saveLocal"))
  assert.ok(html.includes('id="titleBase"')&&html.includes('required'))
  assert.ok(html.includes('id="title"')&&html.includes('readonly'))
  assert.ok(html.includes('id="includeToday"')&&html.includes('data de hoje'))
