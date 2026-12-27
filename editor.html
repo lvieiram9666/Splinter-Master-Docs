@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f6fb">
 <title>Editor — Splinter Master Docs</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/editor.css?v=20261226-nomenclature-1">
+<link rel="stylesheet" href="/editor.css?v=20261226-nomenclature-select-1">
 </head>
 <body>
 <header class="topbar">
@@ -80,22 +80,37 @@
     <div class="nomenclature-entry">
       <div>
         <strong>Nomenclatura padrão</strong>
-        <p>Monte o nome com partes e elementos opcionais.</p>
+        <p>Defina os campos e as opções uma vez. Depois, escolha o que entra em cada nome.</p>
       </div>
       <button id="toggleNomenclature" type="button" aria-expanded="false">Criar nomenclatura padrão</button>
     </div>
   </section>
 
-  <section id="nomenclaturePanel" class="nomenclature-panel" hidden aria-label="Construtor de nomenclatura">
+  <section id="nomenclatureSelectionPanel" class="nomenclature-selection-panel" hidden aria-label="Selecionar partes do nome">
     <div class="nomenclature-heading">
       <div>
-        <h2>Nomenclatura padrão</h2>
-        <p>Adicione partes como Setor e, dentro delas, os elementos que quiser. Campos vazios não entram no nome.</p>
+        <h2>Selecione a nomenclatura</h2>
+        <p>Todos os campos são opcionais. Só as opções escolhidas entram no nome do documento.</p>
+      </div>
+      <button id="editNomenclature" type="button">Editar padrão</button>
+    </div>
+    <div id="nomenclatureFields" class="nomenclature-fields"></div>
+  </section>
+
+  <section id="nomenclaturePanel" class="nomenclature-panel" hidden aria-label="Configurar nomenclatura padrão">
+    <div class="nomenclature-heading">
+      <div>
+        <h2>Configure a nomenclatura padrão</h2>
+        <p>Crie partes como Setor e cadastre as opções que poderão ser selecionadas depois.</p>
       </div>
       <button id="addNomenclaturePart" type="button">+ Adicionar parte</button>
     </div>
-    <p id="nomenclatureEmpty" class="nomenclature-empty">Nenhuma parte adicionada. Comece criando uma parte, por exemplo, Setor.</p>
+    <p id="nomenclatureEmpty" class="nomenclature-empty">Nenhum campo criado. Adicione uma parte, por exemplo, Setor, e cadastre opções como Financeiro e Contabilidade.</p>
     <div id="nomenclatureParts" class="nomenclature-parts"></div>
+    <div class="nomenclature-actions">
+      <button id="cancelNomenclature" type="button" class="nomenclature-cancel">Cancelar</button>
+      <button id="saveNomenclature" type="button" class="nomenclature-save">Salvar nomenclatura</button>
+    </div>
   </section>
 
   <section class="workspace">
@@ -155,6 +170,6 @@
   </footer>
 </main>
 
-<script type="module" src="/app.js?v=20261226-nomenclature-1"></script>
+<script type="module" src="/app.js?v=20261226-nomenclature-select-1"></script>
 </body>
 </html>
