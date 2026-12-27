@@ -2,20 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {quota,day} from './quota.js'
 import {fields,fill,tex} from './model.js'
-import {buildDocumentName,safeDocumentFilename} from './nomenclature.js'
+import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 test('campos repetidos, acentos, lacunas e escape TeX',()=>{
  assert.deepEqual(fields('{{ação}} {{ação}} {{Setor 1}}'),['ação','Setor 1'])
  assert.equal(fill('{{x}} - {{y}}',{x:'A'}),'A - [INFORMAR]')
  assert.ok(tex('# {{x}}',{x:'A & B 10%'}).includes('A \\& B 10\\%'))
 })
-test('nomenclatura junta somente partes e elementos preenchidos',()=>{
- assert.equal(buildDocumentName('',[
-  {name:'Setor',elements:[{value:'Financeiro'},{value:''}]},
-  {name:'Ano',elements:[{value:'2026'}]},
-  {name:'',elements:[{value:'Confidencial'}]}
- ]),'Setor - Financeiro - Ano - 2026 - Confidencial')
- assert.equal(buildDocumentName('Relatório',[]),'Relatório')
- assert.equal(buildDocumentName('',[{name:'',elements:[{value:''}]}]),'Novo documento')
+test('nomenclatura salva campos e apresenta somente as opções selecionadas',()=>{
+ const parts=normalizeNomenclature([
+  {id:'setor',name:'Setor',elements:[{id:'s1',value:'Financeiro'},{id:'s2',value:'Contabilidade'},{id:'s3',value:' '}]},
+  {id:'unidade',name:'Unidade',elements:[{id:'u1',value:'Rio de Janeiro'}]},
+  {id:'vazio',name:'',elements:[{id:'v1',value:'Ignorar'}]}
+ ])
+ assert.equal(parts.length,2)
+ assert.deepEqual(parts[0].elements.map(x=>x.value),['Financeiro','Contabilidade'])
+ assert.equal(buildDocumentName('Relatório mensal',parts,{}),'Relatório mensal')
+ assert.equal(buildDocumentName('Relatório mensal',parts,{setor:'Financeiro'}),'Relatório mensal - Setor Financeiro')
+ assert.equal(buildDocumentName('Relatório mensal',parts,{setor:'Financeiro',unidade:'Rio de Janeiro'}),'Relatório mensal - Setor Financeiro - Unidade Rio de Janeiro')
+ assert.equal(buildDocumentName('',parts,{setor:'Opção inválida'}),'Novo documento')
 })
 test('nome exportado é seguro para arquivos locais',()=>{
  assert.equal(safeDocumentFilename('Setor/Financeiro: 2026'),'Setor-Financeiro- 2026')
@@ -59,6 +63,12 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(html.includes('id="title"')&&html.includes('readonly'))
  assert.ok(html.includes('id="toggleNomenclature"'))
  assert.ok(html.includes('id="addNomenclaturePart"'))
+ assert.ok(html.includes('id="saveNomenclature"'))
+ assert.ok(html.includes('id="nomenclatureSelectionPanel"'))
+ assert.ok(html.includes('id="nomenclatureFields"'))
+ assert.ok(html.includes('id="editNomenclature"'))
+ assert.ok(app.includes("select=document.createElement('select')"))
+ assert.ok(app.includes("localStorage.setItem(NOMENCLATURE_STORAGE_KEY"))
  assert.equal(html.includes('id="kind"'),false)
  assert.equal(html.includes('Tipo de documento'),false)
  assert.equal(ignored.includes('nomenclature.js'),false)
