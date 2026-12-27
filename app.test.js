@@ -128,6 +128,8 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(app.includes('contentWidthTwips:imported.layout?.contentWidthTwips||null'))
  assert.ok(app.includes('Number(docxTemplateState.contentWidthTwips)'))
  assert.ok(app.includes('contentHeightTwips:printableHeightTwips'))
+ assert.ok(app.includes('const readMarginTwips=side=>'))
+ assert.ok(app.includes('Math.max(0,Number(raw))'))
  assert.ok(app.includes('Number(docxTemplateState.contentHeightTwips)'))
  assert.ok(app.includes('function renderDocxElementManager()'))
  assert.ok(app.includes('function renderDocxTableEditor()'))
