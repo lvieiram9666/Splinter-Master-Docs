@@ -223,6 +223,13 @@
           <p id="hint">A prévia será atualizada conforme você edita os campos.</p>
         </div>
       </div>
+      <div class="preview-pagination" id="previewPagination" hidden aria-label="Navegação de páginas">
+        <button id="previousPage" type="button" aria-label="Página anterior">← Anterior</button>
+        <label>Página <select id="previewPage" aria-label="Selecionar página"></select></label>
+        <span id="pageCount">de 1</span>
+        <button id="nextPage" type="button" aria-label="Próxima página">Próxima →</button>
+        <button id="addPage" type="button" class="add-page-button">＋ Adicionar página</button>
+      </div>
       <div class="paper-frame">
         <div id="paper" class="paper"></div>
       </div>
@@ -240,6 +247,6 @@
   </footer>
 </main>
 
-<script type="module" src="/app.js?v=20261227-template-import-fix-3"></script>
+<script type="module" src="/app.js?v=20261227-paginated-preview-1"></script>
 </body>
 </html>
