@@ -733,7 +733,7 @@ function openDocxElementBuilder(type){
  const table=type==='table'
  $('docxElementTitle').textContent=table?'Adicionar tabela aberta':'Adicionar quadro fechado'
  $('docxElementHelp').textContent=table
-  ?'Cada linha vira uma linha da tabela. Separe as colunas com Tab ou |. A tabela usa toda a largura útil e não tem linhas verticais externas.'
+  ?'Cada linha vira uma linha da tabela. Separe colunas com | ou cole dados separados por tabulação. A tabela usa toda a largura útil e não tem linhas verticais.'
   :'Digite o texto do quadro. Ele será inserido com borda fechada e largura limitada à área entre as margens.'
  $('docxElementWidthLabel').hidden=table
  $('docxElementContent').value=table?'Cabeçalho 1\tCabeçalho 2\nConteúdo 1\tConteúdo 2':'Digite aqui o conteúdo do quadro.'
