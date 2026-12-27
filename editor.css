@@ -886,3 +886,17 @@ footer {
  .document-options{display:none!important}
  .paper-toc{border-color:#ddd}
 }
+
+
+/* Prévia Word paginada, com renderização real de páginas, cabeçalhos e rodapés. */
+.preview-pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;margin:0 0 13px;padding:10px 12px;border:1px solid #e7e5ef;border-radius:10px;background:#faf9fd}
+.preview-pagination[hidden]{display:none!important}
+.preview-pagination button,.preview-pagination select{min-height:36px;padding:6px 11px;border:1px solid #dedbe8;border-radius:7px;background:#fff;color:#373449;font:600 13px inherit}
+.preview-pagination label{display:flex;align-items:center;gap:7px;color:#555267;font-size:13px;font-weight:600}
+.preview-pagination .add-page-button{border-color:#6d55aa;background:#6d55aa;color:#fff}
+.paper-frame.docx-preview-frame{padding:22px;overflow:auto}
+#paper.docx-preview{max-width:none;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;white-space:normal;overflow:visible}
+#paper.docx-preview .docx-wrapper{padding:0!important;background:transparent!important}
+#paper.docx-preview .docx{margin:0 auto 18px!important;box-shadow:0 2px 12px #23244318!important}
+#paper.docx-preview .docx[hidden]{display:none!important}
+@media(max-width:600px){.preview-pagination{justify-content:flex-start}.preview-pagination .add-page-button{flex:1}}
