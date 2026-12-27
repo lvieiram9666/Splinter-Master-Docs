@@ -1,15 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
 
 :root {
   color-scheme: light;
-  --ink: #242638;
-  --muted: #6f7487;
-  --line: #e5e7ef;
-  --purple: #7052c6;
-  --purple-dark: #5e43ad;
-  --surface: #fff;
-  --canvas: #f5f6fa;
-  --green: #279a76;
+  --ink: #f0e8dc;
+  --muted: #b8ad9f;
+  --line: #493a33;
+  --purple: #a8322b;
+  --purple-dark: #701b19;
+  --surface: #24201d;
+  --canvas: #171412;
+  --green: #b66b4d;
 }
 * { box-sizing: border-box; }
 body {
@@ -975,3 +975,37 @@ footer {
 .image-item-actions .image-replace{min-height:30px;padding:0 8px;border:1px solid #ded8e9;border-radius:7px;background:#faf9fd;color:#59468f;font-size:10px;font-weight:800}
 
 .docx-element-builder>label[hidden]{display:none!important}
+
+/* BuroKratos editor theme — pedra escura e vermelho de guerra. */
+:root{color-scheme:dark;--ink:#f0e8dc;--muted:#b8ad9f;--line:#493a33;--purple:#a8322b;--purple-dark:#701b19;--surface:#24201d;--canvas:#171412;--green:#b66b4d}
+body{background:radial-gradient(ellipse at 78% 0%,rgba(110,35,29,.16),transparent 38%),#171412;color:#f0e8dc}
+.topbar{background:#141211;border-color:#48372f;box-shadow:0 8px 26px rgba(0,0,0,.3)}
+.brand{font-family:'Cinzel',Georgia,serif;color:#f1e6d5;letter-spacing:.02em}.brand b{color:#bd3d33}
+.topbar-context,.welcome p,.panel-heading p,.source-heading p,.privacy-disclosure{color:#b8ad9f}
+.welcome h1,.panel-heading h2,.source-heading h2,.docx-elements-heading h3{color:#f0e6d9}
+.source,.panel,.nomenclature-panel,.docx-elements,.docx-element-builder,.image-item,.nomenclature-entry{background:#24201d;border-color:#514037;color:#eee4d8;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.panel-heading nav{background:#1b1715;border-color:#514037}.panel-heading nav button{color:#bbaea0}
+.panel-heading nav button.on{background:#3b2521;color:#f0d7c7;box-shadow:inset 0 0 0 1px #78423a}
+.account span{color:#c5b6a7}.logout-link,.welcome>a{color:#dc7965}
+.account button,.file-btn,.image-upload,.structure-toolbar button,.code-actions button,.ai-bar button,.export-actions button,.preview-pagination button,.docx-elements-actions button,.docx-element-actions button,.docx-table-editor-actions button,.heading-creator-actions button,.nomenclature-panel button,.nomenclature-entry button{background:#302824;border-color:#5a453a;color:#eee3d6}
+.account button:hover,.code-actions button:hover,.ai-bar button:hover,.export-actions button:hover{border-color:#b94a3f;color:#fff}
+.file-btn{background:#2d211e;border-color:#815047}
+.inputs label,.settings label,.docx-element-builder>label,.docx-element-card-controls label,.image-controls label,.nomenclature-panel label{color:#d4c5b5}
+.inputs textarea,.settings input,.settings select,#template,.docx-element-builder select,.docx-element-builder textarea,.docx-element-card-controls select,.image-controls select,.nomenclature-panel input,.nomenclature-panel select,.heading-creator input,.heading-creator select{background:#302a25;border-color:#5b493d;color:#f3e9de}
+input::placeholder,textarea::placeholder{color:#9f9185}
+input:focus,select:focus,textarea:focus{border-color:#a94439!important;box-shadow:0 0 0 3px rgba(168,50,43,.18)!important}
+.structure-toolbar,.image-editor-heading,.docx-elements-heading,.nomenclature-heading{color:#eee3d6}
+.structure-toolbar p,.image-editor-heading p,.docx-elements-heading p,.docx-element-builder p,.docx-element-status,.image-status,.nomenclature-entry p{color:#b7a89a}
+.image-list,.docx-element-list,.nomenclature-list{color:#eee3d6}.image-thumbnail{border-color:#5d493c}
+.docx-elements{background:#211a17;border-color:#604338}
+.docx-elements-actions button:last-child,.docx-element-actions button:last-child,.heading-creator-actions button:last-child,.export-actions button:last-child,.ai-bar #generate{background:#92221f;border-color:#b33a31;color:#fff}
+.docx-elements-actions button:hover,.docx-element-actions button:hover{background:#4a2521;border-color:#ba4b40;color:#fff}
+.docx-table-grid input{background:#302a25;color:#f3e9de;border-color:#5b493d}
+.preview-pagination{background:#211a17;border-color:#5b4037}
+.preview-pagination label,.preview-pagination span{color:#d2c4b4}
+.preview-pagination .add-page-button{background:#92221f;border-color:#b33a31;color:#fff}
+.paper-frame{background:#211b18;border-color:#514037}
+.paper{background:#eee5d7;color:#29221d;border-color:#c8b9a6}
+.paper h1{color:#301f1b}.paper h2{color:#8d2b25;border-color:#c9b8a3}
+.message{color:#d18a75}footer{border-color:#493a33;color:#a99b8d}
+.privacy-disclosure a{color:#df7965}.preview-zoom strong{color:#eee3d6}
