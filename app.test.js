@@ -413,7 +413,7 @@ test('dez créditos são usados no banco e exibidos no editor sem publicar a mig
  assert.match(migration,/select 10 - coalesce/i)
  assert.match(quotaSource,/DAILY_CREDITS=10/)
  assert.ok(editor.includes('consome 1 crédito'))
- assert.ok(app.includes('créditos restantes hoje'))
+ assert.ok(app.includes('creditBalance') && app.includes("'créditos'") && app.includes("' hoje'"))
  assert.ok(ignored.includes('supabase/'))
 })
 
