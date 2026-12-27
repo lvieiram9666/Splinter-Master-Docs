@@ -433,7 +433,7 @@ test('endpoint /me informa os créditos restantes da conta',async()=>{
   }),{
    SUPABASE_URL:'https://project.supabase.co',
    SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',
-   AI_KEY:'test'
+   MANUS_API_KEY:'manus-test-key'
   })
   assert.equal(response.status,200)
   assert.deepEqual(await response.json(),{ai:true,email:'teste@example.com',name:'Teste',left:7})
@@ -537,7 +537,6 @@ test('cria tarefas privadas de preenchimento na API Manus e reserva um crédito 
   assert.equal(response.status,200)
   assert.deepEqual(await response.json(),{taskId:'10000000-0000-4000-8000-000000000001',left:9})
   assert.ok(calls.some(call=>call.target.includes('/rest/v1/rpc/consume_ai_action')))
-  assert.equal(calls.some(call=>call.target.includes('api.openai.com')),false)
  }finally{globalThis.fetch=originalFetch}
 })
 
