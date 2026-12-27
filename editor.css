@@ -913,7 +913,7 @@ footer {
 .docx-elements-actions button:hover,.docx-element-actions button:hover{border-color:#7255b1;background:#f5f1ff}
 .docx-element-builder{display:grid;gap:11px;padding:14px;border:1px solid #e3deed;border-radius:9px;background:#fff}
 .docx-element-builder>label{display:grid;gap:6px;color:#555267;font-size:12px;font-weight:700}
-.docx-element-builder select,.docx-element-builder textarea{width:100%;min-height:40px;padding:9px 11px;border:1px solid #dedbe8;border-radius:8px;background:#fff;color:#303044;font:13px/1.5 inherit}
+.docx-element-builder select,.docx-element-builder textarea{width:100%;min-height:40px;padding:9px 11px;border:1px solid #dedbe8;border-radius:8px;background:#fff;color:#303044;font:inherit;font-size:13px;line-height:1.5}
 .docx-element-builder textarea{resize:vertical}
 .docx-element-actions{justify-content:flex-end}
 .docx-element-actions button:last-child{border-color:#6d55aa;background:#6d55aa;color:#fff}
