@@ -3,6 +3,35 @@ import {fields,fill,headings as templateHeadings,safeImageFilename,sectionFields
 import {buildDocumentName,safeDocumentFilename,normalizeNomenclature} from './nomenclature.js'
 const $=id=>document.getElementById(id),t=$('template'),title=$('title'),titleBase=$('titleBase'),info=$('info')
 let v={},previous,me={loaded:false},busy=false
+let fieldFonts=Object.create(null)
+const FIELD_FONT_FAMILIES=['Arial','Aptos','Calibri','Cambria','Cambria Math','Georgia','Times New Roman','Verdana','Garamond','Tahoma','Courier New']
+const EQUATION_PRESETS=[
+ {group:'Matemática',items:[
+  {label:'Equação do 2º grau',value:'x = (−b ± √(b² − 4ac)) / (2a)'},
+  {label:'Teorema de Pitágoras',value:'a² + b² = c²'},
+  {label:'Porcentagem',value:'P = (p / 100) × V'},
+  {label:'Regra de três',value:'x = (b × c) / a'},
+  {label:'Média aritmética',value:'x̄ = (x₁ + x₂ + ⋯ + xₙ) / n'},
+  {label:'Probabilidade',value:'P(A) = n(A) / n(Ω)'}
+ ]},
+ {group:'Geometria',items:[
+  {label:'Área do círculo',value:'A = π × r²'},
+  {label:'Comprimento da circunferência',value:'C = 2 × π × r'},
+  {label:'Volume do cilindro',value:'V = π × r² × h'}
+ ]},
+ {group:'Física',items:[
+  {label:'Velocidade média',value:'vₘ = Δs / Δt'},
+  {label:'Segunda lei de Newton',value:'F = m × a'},
+  {label:'Densidade',value:'ρ = m / V'},
+  {label:'Trabalho mecânico',value:'W = F × d × cos(θ)'},
+  {label:'Lei de Ohm',value:'V = R × I'},
+  {label:'Potência elétrica',value:'P = V × I'}
+ ]},
+ {group:'Finanças',items:[
+  {label:'Juros simples',value:'J = C × i × t'},
+  {label:'Montante com juros compostos',value:'M = C × (1 + i)ᵗ'}
+ ]}
+]
 let documentImages=[]
 let structuredSections=[]
 let docxTemplateState=null
@@ -68,6 +97,75 @@ function setDocumentLayout(layout){
  applyDocumentFormatting()
 }
 function message(m){info.textContent=m}
+function createFieldTools(fieldKey,{targets=[],textarea=null,onValueChange=null,allowEquations=true}={}){
+ const toolbar=document.createElement('div')
+ toolbar.className='field-tools'+(allowEquations&&textarea?'':' field-tools-font-only')
+ const fontLabel=document.createElement('label')
+ fontLabel.textContent='Fonte do campo'
+ const fontSelect=document.createElement('select')
+ fontSelect.setAttribute('aria-label','Fonte do campo')
+ const original=document.createElement('option')
+ original.value='';original.textContent='Padrão do documento';fontSelect.append(original)
+ FIELD_FONT_FAMILIES.forEach(font=>{
+  const option=document.createElement('option')
+  option.value=font;option.textContent=font;fontSelect.append(option)
+ })
+ fontSelect.value=fieldFonts[fieldKey]||''
+ const applyEditorFont=font=>{
+  const displayFont=font||documentFont
+  targets.filter(Boolean).forEach(target=>{target.style.fontFamily='"'+displayFont+'",sans-serif'})
+ }
+ applyEditorFont(fieldFonts[fieldKey]||'')
+ fontSelect.onchange=()=>{
+  const selected=FIELD_FONT_FAMILIES.includes(fontSelect.value)?fontSelect.value:''
+  if(selected)fieldFonts[fieldKey]=selected
+  else delete fieldFonts[fieldKey]
+  applyEditorFont(selected)
+  preview()
+ }
+ fontLabel.append(fontSelect)
+ toolbar.append(fontLabel)
+ if(allowEquations&&textarea){
+  const equationLabel=document.createElement('label')
+  equationLabel.textContent='Equações prontas'
+  const equationSelect=document.createElement('select')
+  equationSelect.setAttribute('aria-label','Escolher equação pronta')
+  const placeholder=document.createElement('option')
+  placeholder.value='';placeholder.textContent='Escolha uma equação…';equationSelect.append(placeholder)
+  EQUATION_PRESETS.forEach(group=>{
+   const optgroup=document.createElement('optgroup');optgroup.label=group.group
+   group.items.forEach(equation=>{
+    const option=document.createElement('option')
+    option.value=equation.value;option.textContent=equation.label;optgroup.append(option)
+   })
+   equationSelect.append(optgroup)
+  })
+  const insert=document.createElement('button')
+  insert.type='button';insert.className='field-equation-insert';insert.textContent='Inserir equação'
+  insert.disabled=true
+  equationSelect.onchange=()=>{insert.disabled=!equationSelect.value}
+  insert.onclick=()=>{
+   const formula=equationSelect.value
+   if(!formula)return
+   const value=String(textarea.value||'')
+   const start=Number.isInteger(textarea.selectionStart)?textarea.selectionStart:value.length
+   const end=Number.isInteger(textarea.selectionEnd)?textarea.selectionEnd:start
+   const before=value.slice(0,start),after=value.slice(end)
+   const prefix=before&&!before.endsWith('\n')?'\n':''
+   const suffix=after&&!after.startsWith('\n')?'\n':''
+   const next=before+prefix+formula+suffix+after
+   const cursor=(before+prefix+formula).length
+   textarea.value=next
+   if(onValueChange)onValueChange(next)
+   textarea.focus();textarea.setSelectionRange(cursor,cursor)
+   equationSelect.value='';insert.disabled=true
+   message('Equação adicionada ao campo. Você ainda pode editar a fórmula.')
+  }
+  equationLabel.append(equationSelect)
+  toolbar.append(equationLabel,insert)
+ }
+ return toolbar
+}
 async function api(path,b,timeoutMs=0){
  const r=await fetch('/'+path,{
   ...(b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}),
@@ -474,21 +572,36 @@ function preview(){
  $('paper').classList.remove('docx-preview')
  $('paper').closest('.paper-frame').classList.remove('docx-preview-frame')
  const sourceText=structuredSections.length?buildStructuredTemplate(true):t.value
-  const lines=sourceText.split('\n'),hs=templateHeadings(sourceText),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ const lines=sourceText.split('\n'),hs=templateHeadings(sourceText),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ const activeSections=structuredSections.filter(section=>!section.deleted)
+ const sectionByHeadingLine=new Map()
  if(structuredSections.length){
-  const activeSections=structuredSections.filter(section=>!section.deleted)
-  hs.forEach((heading,index)=>{if(activeSections[index])heading.id=activeSections[index].headingId||'heading-'+activeSections[index].headingLineIndex})
+  hs.forEach((heading,index)=>{
+   const section=activeSections[index]
+   if(section){
+    heading.id=section.headingId||'heading-'+section.headingLineIndex
+    sectionByHeadingLine.set(heading.lineIndex,section)
+   }
+  })
  }
-  const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>appendImagePreview(paper,image))
+ const appendImages=anchor=>documentImages.filter(image=>image.anchor===anchor).forEach(image=>appendImagePreview(paper,image))
  appendImages('start')
- let activeHeading=null,tocInserted=false
+ let activeHeading=null,activeFontKey=null,tocInserted=false
  const contents=createContentsPreview()
  lines.forEach((line,index)=>{
   const current=byLine.get(index)
   if(current&&activeHeading)appendImages(activeHeading.id)
-  if(current)activeHeading=current
+  if(current){
+   activeHeading=current
+   const mappedSection=sectionByHeadingLine.get(index)
+   activeFontKey=mappedSection?.key||current.field||null
+  }
   const match=line.match(/^(#{1,6})\s+(.*)$/)
+  const placeholderField=!match?line.match(/\{\{([^{}]+)\}\}/)?.[1]:null
+  const fontKey=placeholderField||activeFontKey
+  const font=fontKey?(fieldFonts[fontKey]||(!docxTemplateState?documentFont:'')):(!docxTemplateState?documentFont:'')
   const el=document.createElement(match?'h'+match[1].length:'div')
+  if(font)el.style.fontFamily='"'+font+'",sans-serif'
   el.textContent=fill(match?match[2]:line,v)||'\u00a0';paper.append(el)
   if(contents&&!tocInserted&&match&&match[1].length===1){paper.append(contents);tocInserted=true}
  })
@@ -568,7 +681,11 @@ function render(){
    input.placeholder='Preencha o conteúdo de '+section.label+'…'
    input.setAttribute('aria-label','Conteúdo de '+section.label)
    input.oninput=()=>{values[section.key]=input.value;v=values;preview()}
-   card.append(heading,input);$('inputs').append(card)
+   const tools=createFieldTools(section.key,{
+    targets:[titleInput,input],textarea:input,
+    onValueChange:next=>{values[section.key]=next;v=values;preview()}
+   })
+   card.append(heading,tools,input);$('inputs').append(card)
   })
   v=values;preview();return
  }
@@ -586,15 +703,23 @@ function render(){
    const remove=document.createElement('button');remove.type='button';remove.className='section-field-delete';remove.textContent='Excluir'
    remove.setAttribute('aria-label','Excluir campo '+headingInfo.text)
    remove.onclick=()=>removeUnstructuredHeadingField(headingInfo)
-   heading.append(level,titleInput,remove);card.append(heading);$('inputs').append(card)
+   heading.append(level,titleInput,remove)
+   const tools=createFieldTools(k,{targets:[titleInput],allowEquations:false})
+   card.append(heading,tools);$('inputs').append(card)
    continue
   }
-  const label=document.createElement('label'),input=document.createElement('textarea')
-  label.textContent=k.replaceAll('_',' ');label.classList.toggle('heading-field-label',/^Título [123] - /.test(k));label.htmlFor=input.id='field-'+k
+  const card=document.createElement('article');card.className='section-field-card section-generic-field-card'
+  const label=document.createElement('label');label.className='generic-field-label'
+  label.textContent=k.replaceAll('_',' ');label.htmlFor='field-'+k
+  const input=document.createElement('textarea');input.id='field-'+k
   input.value=values[k]=Object.hasOwn(v,k)?v[k]:''
   input.rows=Math.min(7,Math.max(2,Math.ceil(input.value.length/50),input.value.split('\n').length))
-  input.oninput=()=>{v[k]=input.value;preview()}
-  $('inputs').append(label,input)
+  input.oninput=()=>{values[k]=input.value;v=values;preview()}
+  const tools=createFieldTools(k,{
+   targets:[input],textarea:input,
+   onValueChange:next=>{values[k]=next;v=values;preview()}
+  })
+  card.append(label,tools,input);$('inputs').append(card)
  }
  v=values;preview()
 }
@@ -689,7 +814,7 @@ $('insertHeading').onclick=()=>{
  message(docxTemplateState?'Título inserido no Word original como Título '+level+'. Você pode alterar o texto no campo correspondente.':'Título adicionado como campo editável.')
 }
 function load(text,name){
- t.value=text;v={};$('undo').hidden=true;scan();mode(!(structuredSections.length||fields(t.value).length))
+ t.value=text;v={};fieldFonts=Object.create(null);$('undo').hidden=true;scan();mode(!(structuredSections.length||fields(t.value).length))
  $('templateStatus').textContent='Template carregado: '+name
 }
 load('# {{titulo}}\n\n## Conteúdo\n{{conteudo}}','Modelo inicial')
@@ -1262,6 +1387,17 @@ async function buildOriginalDocxBlob(){
  const el=(ns,name)=>xml.createElementNS(ns,name)
  const wa=(node,name,value)=>node.setAttributeNS(W,'w:'+name,String(value))
  const children=(node,name)=>Array.from(node?.children||[]).filter(child=>child.localName===name)
+ const setParagraphFont=(paragraph,font)=>{
+  if(!paragraph||!FIELD_FONT_FAMILIES.includes(font))return
+  const runs=Array.from(paragraph.getElementsByTagName('*')).filter(node=>node.localName==='r')
+  runs.forEach(run=>{
+   let properties=children(run,'rPr')[0]
+   if(!properties){properties=el(W,'w:rPr');run.insertBefore(properties,run.firstChild)}
+   let fonts=children(properties,'rFonts')[0]
+   if(!fonts){fonts=el(W,'w:rFonts');properties.insertBefore(fonts,properties.firstChild)}
+   ;['ascii','hAnsi','eastAsia','cs'].forEach(attribute=>wa(fonts,attribute,font))
+  })
+ }
  const paragraphNodes=Array.from(xml.getElementsByTagName('*')).filter(node=>node.localName==='p')
  const editsByParagraph=new Map()
  for(const edit of docxTemplateState.edits||[]){
@@ -1283,6 +1419,8 @@ async function buildOriginalDocxBlob(){
    const value=String(v[token[1]]??'').trim()||'[INFORMAR]'
    replaceDocxTextRange(nodes,token.index,token.index+token[0].length,value)
   }
+  const selectedFont=edits.map(edit=>fieldFonts[edit.key]).find(Boolean)||tokens.map(token=>fieldFonts[token[1]]).find(Boolean)
+  if(selectedFont)setParagraphFont(paragraph,selectedFont)
  }
  const body=Array.from(xml.getElementsByTagName('*')).find(node=>node.localName==='body')
  if(!body)throw Error('Não foi possível localizar a área principal do Word.')
@@ -1375,6 +1513,11 @@ async function buildOriginalDocxBlob(){
     const headingValue=String(v[section.titleField]??section.label).trim()||section.label
     setParagraphText(headingParagraph,headingValue)
    }
+   const sectionFont=fieldFonts[section.key]
+   if(sectionFont){
+    setParagraphFont(headingParagraph,sectionFont)
+    ;(section.paragraphIndexes||[]).forEach(index=>setParagraphFont(paragraphNodes[index],sectionFont))
+   }
    const value=String(v[section.key]??'').trim()||'[INFORMAR]'
    const pieces=value.split(/\n+/).map(part=>part.trim()).filter(Boolean)
    const targets=(section.paragraphIndexes||[]).map(index=>paragraphNodes[index]).filter(Boolean)
@@ -1393,7 +1536,11 @@ async function buildOriginalDocxBlob(){
    }else{
     const heading=paragraphNodes[section.headingParagraphIndex]
     const anchor=heading&&topLevelNode(heading)
-    if(anchor&&value)insertAfter(anchor,makeTextParagraph(value))
+    if(anchor&&value){
+     const paragraph=makeTextParagraph(value)
+     if(sectionFont)setParagraphFont(paragraph,sectionFont)
+     insertAfter(anchor,paragraph)
+    }
    }
   }
   const deletedOriginalSections=(docxTemplateState.sections||[])
@@ -1509,13 +1656,23 @@ async function buildOriginalDocxBlob(){
   }else if(item.type==='box'){
    node=makeTableNode([[item.text||'']],Number(item.width)||100,true)
   }
-  if(node)insertPlacedNode(item,node)
+  if(node){
+   if(item.type==='heading'){
+    const matchingSection=(docxTemplateState.sections||[]).find(section=>section.titleField===item.key)
+    setParagraphFont(node,fieldFonts[matchingSection?.key||item.key])
+   }
+   insertPlacedNode(item,node)
+  }
  }
  for(const section of docxTemplateState.sections||[]){
   if(section.paragraphIndexes?.length||!section.headingId)continue
   const heading=addedHeadingNodes.get(section.headingId)
   const value=String(v[section.key]??'').trim()||'[INFORMAR]'
-  if(heading&&value)insertAfter(topLevelNode(heading),makeTextParagraph(value))
+  if(heading&&value){
+   const paragraph=makeTextParagraph(value)
+   setParagraphFont(paragraph,fieldFonts[section.key])
+   insertAfter(topLevelNode(heading),paragraph)
+  }
  }
  let relXml=null,relRoot=null,relationships=[],nextRel=1
  let contentXml=null,contentRoot=null
@@ -1705,7 +1862,10 @@ $('docx').onclick=guard(async()=>{
  }
  const {Document,Packer,Paragraph,TextRun,ImageRun,HeadingLevel,AlignmentType}=await import('https://cdn.jsdelivr.net/npm/docx@9.21.0/+esm')
  const exportSource=structuredSections.length?buildStructuredTemplate(true):t.value
-  const lines=exportSource.split('\n'),hs=templateHeadings(exportSource),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ const lines=exportSource.split('\n'),hs=templateHeadings(exportSource),byLine=new Map(hs.map(h=>[h.lineIndex,h]))
+ const exportSections=structuredSections.filter(section=>!section.deleted)
+ const sectionByHeadingLine=new Map()
+ if(structuredSections.length)hs.forEach((heading,index)=>{if(exportSections[index])sectionByHeadingLine.set(heading.lineIndex,exportSections[index])})
  const children=[],contentsMarker={insertContents:true}
  const buildImageParagraphs=async anchor=>{
   const blocks=[]
@@ -1739,12 +1899,18 @@ $('docx').onclick=guard(async()=>{
   return output
  }
  const resolved=await buildImageParagraphs('start')
- let activeHeading=null,tocInserted=false
+ let activeHeading=null,activeFieldKey=null,tocInserted=false
  lines.forEach((line,index)=>{
   const current=byLine.get(index)
   if(current&&activeHeading)children.push({imageAnchor:activeHeading.id})
-  if(current)activeHeading=current
+  if(current){
+   activeHeading=current
+   const mappedSection=sectionByHeadingLine.get(index)
+   activeFieldKey=mappedSection?.key||current.field||null
+  }
   const heading=line.match(/^(#{1,6})\s+(.*)$/)
+  const placeholderField=!heading?line.match(/\{\{([^{}]+)\}\}/)?.[1]:null
+  const fieldFont=fieldFonts[placeholderField||activeFieldKey]||documentFont
   const text=fill(heading?heading[2]:line,v).trim()
   if(!text){children.push(new Paragraph({text:'',spacing:{after:100}}));return}
   if(heading){
@@ -1752,7 +1918,7 @@ $('docx').onclick=guard(async()=>{
    const style=HeadingLevel['HEADING_'+level]
    const fontSize=level===1?36:level===2?32:28
    children.push(new Paragraph({
-    children:[new TextRun({text,font:documentFont,bold:true,size:fontSize})],
+    children:[new TextRun({text,font:fieldFont,bold:true,size:fontSize})],
     heading:style,spacing:{before:level===1?300:240,after:120,keepNext:true}
    }))
    if($('includeContents').checked&&!tocInserted&&level===1){
@@ -1760,12 +1926,12 @@ $('docx').onclick=guard(async()=>{
    }
   }else if(/^[-•]\s+/.test(text)){
    children.push(new Paragraph({
-    children:[new TextRun({text:text.replace(/^[-•]\s+/,''),font:documentFont,size:24})],
+    children:[new TextRun({text:text.replace(/^[-•]\s+/,''),font:fieldFont,size:24})],
     bullet:{indent:360},spacing:{after:80}
    }))
   }else{
    text.split('\n').forEach(paragraph=>children.push(new Paragraph({
-    children:[new TextRun({text:paragraph,font:documentFont,size:24})],
+    children:[new TextRun({text:paragraph,font:fieldFont,size:24})],
     spacing:{after:120,line:300}
    })))
   }
