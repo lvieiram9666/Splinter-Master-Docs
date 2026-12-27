@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#171412">
 <title>Editor — BuroKratos</title>
-<link rel="icon" href="/logo.svg?v=20261227-burokratos-2" type="image/svg+xml">
+<link rel="icon" href="/logo.svg?v=20261227-overleaf-workspace-1" type="image/svg+xml">
 <link rel="stylesheet" href="/editor.css?v=20261227-burokratos-2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.css">
 <style id="documentPrintStyle">@page{size:A4;margin:2.5cm}</style>
@@ -16,295 +16,189 @@
     <img src="/logo.svg?v=20261227-burokratos-2" alt="">
     <span>Buro<b>Kratos</b></span>
   </a>
-  <div class="topbar-context">Editor de documentos</div>
+  <div class="topbar-context">Ambiente de edição</div>
   <div class="account">
     <span id="quota" aria-live="polite"></span>
     <a id="login" class="logout-link" href="/logout">Sair</a>
   </div>
 </header>
 
-<main class="main">
-  <section class="welcome">
-    <div>
-      <h1>Crie documentos com mais organização.</h1>
-      <p>Escolha um modelo, adicione seus materiais e deixe a IA ajudar a estruturar as informações.</p>
-    </div>
-    <a href="/">Voltar ao início</a>
-  </section>
-
-  <section class="sources" aria-label="Materiais do documento">
-    <article class="source template-source">
-      <div class="source-heading">
-        <i aria-hidden="true">▤</i>
-        <div>
-          <h2>Modelo do documento</h2>
-          <p>Envie seu modelo. O BuroKratos reconhece a estrutura e identifica os títulos para você preencher sem programar.</p>
-        </div>
-      </div>
-      <div class="template-actions">
-        <label class="file-btn" for="templateUpload">
-          <strong>Escolher arquivo do computador</strong>
-          <small>Word, PDF ou arquivo de texto</small>
-          <input id="templateUpload" type="file" accept=".docx,.pdf,.txt,.md,.html,.htm">
-        </label>
-      </div>
-      <p id="templateStatus" class="source-status" role="status">O BuroKratos identifica automaticamente os títulos do modelo e prepara os campos de preenchimento.</p>
-    </article>
-
-    <article class="source notes-source">
-      <div class="source-heading">
-        <i aria-hidden="true">✦</i>
-        <div>
-          <h2>Materiais e anotações</h2>
-          <p>Adicione informações para a IA organizar. Esta etapa é opcional.</p>
-        </div>
-      </div>
-      <label class="notes-file" for="notesUpload">
-        <b aria-hidden="true">＋</b>
-        <span>
-          <strong>Adicionar arquivo ou mídia</strong>
-          <small>TXT, DOCX, PDF, áudio ou vídeo</small>
-        </span>
-        <input id="notesUpload" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm,.mp3,.wav,.m4a,.aac,.ogg,.webm,.mp4,.mov,.m4v,.mpeg,.mpga">
-      </label>
-      <textarea id="notes" rows="5" maxlength="20000" placeholder="Ou escreva/cole suas anotações aqui. Pode estar tudo fora de ordem."></textarea>
-      <p id="notesStatus" class="source-status" role="status">Nenhum material adicionado.</p>
-    </article>
-  </section>
-
-  <section class="settings" aria-label="Nome do documento">
-    <label>Nome do documento (obrigatório)
-      <input id="titleBase" maxlength="80" placeholder="Ex.: Relatório mensal" required aria-required="true">
-    </label>
-    <label class="generated-name">Nome final do arquivo
-      <input id="title" value="" readonly aria-readonly="true">
-    </label>
-    <label class="today-option">
-      <input id="includeToday" type="checkbox">
-      <span>Incluir data de hoje no nome</span>
-    </label>
-    <div class="nomenclature-entry">
-      <div>
-        <strong>Nomenclatura</strong>
-        <p>A nomenclatura é composta por campos. Defina os campos e suas opções uma vez; depois, selecione quais entram no nome de cada documento.</p>
-      </div>
-      <button id="toggleNomenclature" type="button" aria-expanded="false">Criar nomenclatura</button>
-    </div>
-  </section>
-
-  <section id="nomenclatureSelectionPanel" class="nomenclature-selection-panel" hidden aria-label="Selecionar campos do nome">
-    <div class="nomenclature-heading">
-      <div>
-        <h2>Campos da nomenclatura</h2>
-        <p>Selecione uma opção para cada campo que deseja incluir. Os campos não selecionados ficam fora do nome do documento.</p>
-      </div>
-      <button id="editNomenclature" type="button">Editar nomenclatura</button>
-    </div>
-    <div id="nomenclatureFields" class="nomenclature-fields"></div>
-  </section>
-
-  <section id="nomenclaturePanel" class="nomenclature-panel" hidden aria-label="Configurar nomenclatura">
-    <div class="nomenclature-heading">
-      <div>
-        <h2>Configure a nomenclatura</h2>
-        <p>Adicione campos à nomenclatura. Cada campo terá opções próprias para seleção ao montar o nome do documento.</p>
-      </div>
-      <button id="addNomenclaturePart" type="button">+ Adicionar campo</button>
-    </div>
-    <p id="nomenclatureEmpty" class="nomenclature-empty">A nomenclatura ainda não possui campos. Adicione um campo, por exemplo, Setor, e cadastre opções como Financeiro e Contabilidade.</p>
-    <div id="nomenclatureParts" class="nomenclature-parts"></div>
-    <div class="nomenclature-actions">
-      <button id="cancelNomenclature" type="button" class="nomenclature-cancel">Cancelar</button>
-      <button id="saveNomenclature" type="button" class="nomenclature-save">Salvar nomenclatura</button>
-    </div>
-  </section>
-
-  <section class="document-options" aria-label="Formatação do documento">
-    <div class="document-options-heading">
-      <div>
-        <h2>Formatação e estrutura</h2>
-        <p>Escolha a fonte e inclua um sumário com os títulos identificados no modelo.</p>
-      </div>
-    </div>
-    <div class="document-options-controls">
-      <label>Fonte do documento
-        <select id="documentFont">
-          <option value="Arial">Arial</option>
-          <option value="Aptos">Aptos</option>
-          <option value="Calibri">Calibri</option>
-          <option value="Cambria">Cambria</option>
-          <option value="Georgia">Georgia</option>
-          <option value="Times New Roman">Times New Roman</option>
-          <option value="Verdana">Verdana</option>
-          <option value="Garamond">Garamond</option>
-          <option value="Tahoma">Tahoma</option>
-        </select>
-      </label>
-      <label class="toc-control">
-        <input id="includeContents" type="checkbox">
-        <span>Adicionar sumário automático</span>
-      </label>
-    </div>
-    <p id="layoutStatus" class="layout-status" role="status">Margens padrão do editor: 2,5 cm em todos os lados.</p>
-  </section>
-
-  <section class="workspace">
+<main class="main editor-main">
+  <section class="workspace editor-workspace">
     <article class="panel fields-panel">
-      <div class="panel-heading">
+      <div class="editor-pane-header">
         <div>
-          <h2>Campos do documento</h2>
-          <p id="found" aria-live="polite">Adicione um modelo para identificar os campos.</p>
+          <span class="editor-eyebrow">BUROKRATOS WORKSPACE</span>
+          <h1>Estrutura do documento</h1>
+          <p id="found" aria-live="polite">Importe um documento para detectar os campos pelos títulos.</p>
         </div>
-        <nav aria-label="Modo de edição">
+        <nav class="editor-mode-tabs" aria-label="Modo de edição">
           <button class="on" id="edit" type="button">Campos</button>
           <button id="source" type="button">Estrutura</button>
         </nav>
       </div>
-      <div class="structure-toolbar">
-        <div>
-          <h3>Títulos do documento</h3>
-          <p>Os títulos 1, 2 e 3 são detectados e podem ser editados como campos.</p>
+
+      <section class="template-import" aria-label="Importar modelo">
+        <label class="file-btn" for="templateUpload">
+          <span class="import-icon" aria-hidden="true">↑</span>
+          <span><strong>Importar documento</strong><small>Word, PDF ou texto · detecção automática dos títulos</small></span>
+          <input id="templateUpload" type="file" accept=".docx,.pdf,.txt,.md,.html,.htm">
+        </label>
+        <p id="templateStatus" class="source-status" role="status">Ao importar, os títulos 1, 2 e 3 serão detectados e convertidos em campos automaticamente.</p>
+      </section>
+
+      <section class="settings editor-name-settings" aria-label="Nome do documento">
+        <label>Nome do documento <span class="required-mark">*</span>
+          <input id="titleBase" maxlength="80" placeholder="Ex.: Relatório mensal" required aria-required="true">
+        </label>
+        <div class="editor-name-row">
+          <label class="generated-name">Nome final do arquivo
+            <input id="title" value="" readonly aria-readonly="true">
+          </label>
+          <label class="today-option">
+            <input id="includeToday" type="checkbox">
+            <span>Data de hoje</span>
+          </label>
         </div>
-        <button id="showHeadingCreator" type="button">＋ Adicionar título</button>
+        <div class="nomenclature-entry">
+          <div><strong>Nomenclatura</strong><p>Adicione classificações opcionais ao nome do arquivo.</p></div>
+          <button id="toggleNomenclature" type="button" aria-expanded="false">Criar nomenclatura</button>
+        </div>
+      </section>
+
+      <section id="nomenclatureSelectionPanel" class="nomenclature-selection-panel" hidden aria-label="Selecionar campos do nome">
+        <div class="nomenclature-heading">
+          <div><h2>Campos da nomenclatura</h2><p>Selecione as opções que deseja incluir no nome.</p></div>
+          <button id="editNomenclature" type="button">Editar nomenclatura</button>
+        </div>
+        <div id="nomenclatureFields" class="nomenclature-fields"></div>
+      </section>
+
+      <section id="nomenclaturePanel" class="nomenclature-panel" hidden aria-label="Configurar nomenclatura">
+        <div class="nomenclature-heading">
+          <div><h2>Configure a nomenclatura</h2><p>Defina campos e suas opções para reutilizar em outros documentos.</p></div>
+          <button id="addNomenclaturePart" type="button">+ Adicionar campo</button>
+        </div>
+        <p id="nomenclatureEmpty" class="nomenclature-empty">Adicione um campo, por exemplo, Setor, e cadastre opções como Financeiro e Contabilidade.</p>
+        <div id="nomenclatureParts" class="nomenclature-parts"></div>
+        <div class="nomenclature-actions">
+          <button id="cancelNomenclature" type="button" class="nomenclature-cancel">Cancelar</button>
+          <button id="saveNomenclature" type="button" class="nomenclature-save">Salvar nomenclatura</button>
+        </div>
+      </section>
+
+      <details class="editor-accordion">
+        <summary>Materiais e anotações para a IA</summary>
+        <div class="accordion-content">
+          <label class="notes-file" for="notesUpload">
+            <b aria-hidden="true">＋</b>
+            <span><strong>Adicionar arquivo ou mídia</strong><small>TXT, DOCX, PDF, áudio ou vídeo</small></span>
+            <input id="notesUpload" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm,.mp3,.wav,.m4a,.aac,.ogg,.webm,.mp4,.mov,.m4v,.mpeg,.mpga">
+          </label>
+          <textarea id="notes" rows="5" maxlength="20000" placeholder="Cole anotações, informações ou transcrições aqui. A IA usará esse material para preencher as seções."></textarea>
+          <p id="notesStatus" class="source-status" role="status">Nenhum material adicionado.</p>
+        </div>
+      </details>
+
+      <details class="editor-accordion">
+        <summary>Formatação do documento</summary>
+        <div class="accordion-content">
+          <section class="document-options" aria-label="Formatação do documento">
+            <div class="document-options-heading"><div><h2>Formatação e estrutura</h2><p>A prévia mantém a formatação do arquivo Word original.</p></div></div>
+            <div class="document-options-controls">
+              <label>Fonte do documento
+                <select id="documentFont">
+                  <option value="Arial">Arial</option><option value="Aptos">Aptos</option><option value="Calibri">Calibri</option><option value="Cambria">Cambria</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option><option value="Garamond">Garamond</option><option value="Tahoma">Tahoma</option>
+                </select>
+              </label>
+              <label class="toc-control"><input id="includeContents" type="checkbox"><span>Adicionar sumário automático</span></label>
+            </div>
+            <p id="layoutStatus" class="layout-status" role="status">Margens padrão do editor: 2,5 cm em todos os lados.</p>
+          </section>
+        </div>
+      </details>
+
+      <div class="fields-divider">
+        <div><span class="editor-eyebrow">PREENCHIMENTO</span><h2>Campos detectados</h2></div>
+        <button id="showHeadingCreator" class="subtle-action" type="button">＋ Título</button>
       </div>
+
       <section id="headingCreator" class="heading-creator" hidden>
         <label>Nível do título
-          <select id="headingLevel">
-            <option value="1">Título 1 — principal</option>
-            <option value="2">Título 2 — seção</option>
-            <option value="3">Título 3 — subseção</option>
-          </select>
+          <select id="headingLevel"><option value="1">Título 1 — principal</option><option value="2">Título 2 — seção</option><option value="3">Título 3 — subseção</option></select>
         </label>
-        <label>Texto do título
-          <input id="newHeadingText" maxlength="100" placeholder="Ex.: Resultados da análise">
-        </label>
-        <div class="heading-creator-actions">
-          <button id="cancelHeading" type="button">Cancelar</button>
-          <button id="insertHeading" type="button">Adicionar ao documento</button>
-        </div>
+        <label>Texto do título<input id="newHeadingText" maxlength="100" placeholder="Ex.: Resultados da análise"></label>
+        <div class="heading-creator-actions"><button id="cancelHeading" type="button">Cancelar</button><button id="insertHeading" type="button">Adicionar ao documento</button></div>
       </section>
+
       <div id="inputs" class="inputs"></div>
-      <section class="image-editor" aria-label="Imagens do documento">
-        <div class="image-editor-heading">
-          <div>
-            <h3>Imagens do documento</h3>
-            <p>Adicione figuras, escolha em qual título devem aparecer e ajuste alinhamento e largura. As imagens ficam no seu dispositivo.</p>
-          </div>
-          <label class="image-upload" for="imagesUpload">
-            <span>＋ Adicionar imagem</span>
-            <input id="imagesUpload" type="file" accept="image/png,image/jpeg" multiple>
-          </label>
-        </div>
-        <div id="imageList" class="image-list"></div>
-        <p id="imageStatus" class="image-status" role="status">Nenhuma imagem adicionada.</p>
-      </section>
-      <section id="docxElements" class="docx-elements" hidden aria-label="Inserir elementos no Word">
-        <div class="docx-elements-heading">
-          <div>
-            <h3>Elementos adicionais</h3>
-            <p>Insira imagens, tabelas abertas e quadros fechados no Word original. A largura respeita a área útil entre as margens do modelo.</p>
-          </div>
-          <div class="docx-elements-actions">
-            <button id="addOpenTable" type="button">＋ Tabela aberta</button>
-            <button id="addClosedBox" type="button">＋ Quadro fechado</button>
-          </div>
-        </div>
-        <section id="docxElementBuilder" class="docx-element-builder" hidden>
-          <strong id="docxElementTitle">Novo elemento</strong>
-          <p id="docxElementHelp">Preencha o conteúdo para inserir no documento.</p>
-          <label id="docxElementWidthLabel">Largura do elemento
-            <select id="docxElementWidth">
-              <option value="40">40% da área útil</option>
-              <option value="60">60% da área útil</option>
-              <option value="80">80% da área útil</option>
-              <option value="100" selected>Largura total disponível</option>
-            </select>
-          </label>
-          <label>Inserir depois de
-            <select id="docxElementAnchor">
-              <option value="end">Final do documento</option>
-              <option value="start">Início do documento</option>
-            </select>
-          </label>
-          <label>Posição da página
-            <select id="docxElementPageMode">
-              <option value="flow">Continuar o fluxo do documento</option>
-              <option value="new">Começar em uma nova página</option>
-            </select>
-          </label>
-          <label id="docxElementContentLabel">Conteúdo
-            <textarea id="docxElementContent" rows="5" placeholder="Digite o conteúdo do quadro."></textarea>
-          </label>
-          <div id="docxTableEditor" class="docx-table-editor" hidden>
-            <div id="docxTableGrid" class="docx-table-grid"></div>
-            <div class="docx-table-editor-actions">
-              <button id="addTableRow" type="button">＋ Linha</button>
-              <button id="addTableColumn" type="button">＋ Coluna</button>
-              <button id="removeTableColumn" type="button">− Coluna</button>
+
+      <details class="editor-accordion">
+        <summary>Imagens e elementos do documento</summary>
+        <div class="accordion-content">
+          <section class="image-editor" aria-label="Imagens do documento">
+            <div class="image-editor-heading">
+              <div><h3>Imagens do documento</h3><p>Adicione figuras e escolha em qual seção devem aparecer.</p></div>
+              <label class="image-upload" for="imagesUpload"><span>＋ Adicionar imagem</span><input id="imagesUpload" type="file" accept="image/png,image/jpeg" multiple></label>
             </div>
-          </div>
-          <div class="docx-element-actions">
-            <button id="cancelDocxElement" type="button">Cancelar</button>
-            <button id="insertDocxElement" type="button">Inserir no documento</button>
-          </div>
-        </section>
-        <p id="docxElementStatus" class="docx-element-status" role="status">Nenhum elemento novo adicionado.</p>
-        <div id="docxElementList" class="docx-element-list"></div>
-      </section>
+            <div id="imageList" class="image-list"></div>
+            <p id="imageStatus" class="image-status" role="status">Nenhuma imagem adicionada.</p>
+          </section>
+          <section id="docxElements" class="docx-elements" hidden aria-label="Inserir elementos no Word">
+            <div class="docx-elements-heading">
+              <div><h3>Elementos adicionais</h3><p>Insira tabelas abertas e quadros fechados no Word original.</p></div>
+              <div class="docx-elements-actions"><button id="addOpenTable" type="button">＋ Tabela aberta</button><button id="addClosedBox" type="button">＋ Quadro fechado</button></div>
+            </div>
+            <section id="docxElementBuilder" class="docx-element-builder" hidden>
+              <strong id="docxElementTitle">Novo elemento</strong><p id="docxElementHelp">Preencha o conteúdo para inserir no documento.</p>
+              <label id="docxElementWidthLabel">Largura do elemento
+                <select id="docxElementWidth"><option value="40">40% da área útil</option><option value="60">60% da área útil</option><option value="80">80% da área útil</option><option value="100" selected>Largura total disponível</option></select>
+              </label>
+              <label>Inserir depois de<select id="docxElementAnchor"><option value="end">Final do documento</option><option value="start">Início do documento</option></select></label>
+              <label>Posição da página<select id="docxElementPageMode"><option value="flow">Continuar o fluxo do documento</option><option value="new">Começar em uma nova página</option></select></label>
+              <label id="docxElementContentLabel">Conteúdo<textarea id="docxElementContent" rows="5" placeholder="Digite o conteúdo do quadro."></textarea></label>
+              <div id="docxTableEditor" class="docx-table-editor" hidden><div id="docxTableGrid" class="docx-table-grid"></div><div class="docx-table-editor-actions"><button id="addTableRow" type="button">＋ Linha</button><button id="addTableColumn" type="button">＋ Coluna</button><button id="removeTableColumn" type="button">− Coluna</button></div></div>
+              <div class="docx-element-actions"><button id="cancelDocxElement" type="button">Cancelar</button><button id="insertDocxElement" type="button">Inserir no documento</button></div>
+            </section>
+            <p id="docxElementStatus" class="docx-element-status" role="status">Nenhum elemento novo adicionado.</p>
+            <div id="docxElementList" class="docx-element-list"></div>
+          </section>
+        </div>
+      </details>
+
       <section id="code" hidden>
         <p>Use Nome: *, *Nome* ou {{Nome}}. Também identificamos lacunas como _____.</p>
         <textarea id="template" rows="12"></textarea>
-        <div class="code-actions">
-          <button id="scan" type="button">Detectar campos</button>
-          <button id="restore" type="button" hidden>Restaurar original</button>
-        </div>
+        <div class="code-actions"><button id="scan" type="button">Detectar campos</button><button id="restore" type="button" hidden>Restaurar original</button></div>
       </section>
+
       <div class="ai-bar">
-        <div>
-          <b>Preenchimento inteligente</b>
-          <small>A IA organiza o material e sugere o conteúdo dos campos.</small>
-        </div>
+        <div><b>Preenchimento inteligente</b><small>Use suas anotações para completar os campos detectados.</small></div>
         <button id="generate" type="button">Organizar e preencher</button>
         <button hidden id="undo" type="button">Desfazer</button>
       </div>
-      <p class="privacy-disclosure">Ao usar a transcrição ou o preenchimento inteligente, o conteúdo necessário dos seus arquivos, modelos e anotações é enviado à OpenAI para processar sua solicitação. <a href="/privacidade" target="_blank" rel="noopener">Leia a Política de Privacidade</a>.</p>
+      <p class="privacy-disclosure">O conteúdo necessário dos arquivos e anotações é enviado à OpenAI quando você solicita o preenchimento inteligente. <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
     </article>
 
     <article class="panel preview-panel" id="preview">
-      <div class="panel-heading">
-        <div>
-          <h2>Prévia do documento</h2>
-          <p id="hint">A prévia será atualizada conforme você edita os campos.</p>
-        </div>
+      <div class="preview-panel-heading">
+        <div><span class="editor-eyebrow">VISUALIZAÇÃO AO VIVO</span><h2 id="docHeading">Prévia do documento</h2><p id="hint">A prévia acompanha as alterações feitas nos campos.</p></div>
+        <div class="preview-export-top"><button id="docx" type="button">Baixar DOCX</button><button id="pdf" type="button">PDF</button></div>
       </div>
       <div class="preview-pagination" id="previewPagination" hidden aria-label="Navegação de páginas">
-        <button id="previousPage" type="button" aria-label="Página anterior">← Anterior</button>
+        <button id="previousPage" type="button" aria-label="Página anterior">←</button>
         <label>Página <select id="previewPage" aria-label="Selecionar página"></select></label>
         <span id="pageCount">de 1</span>
-        <span class="preview-zoom" aria-label="Zoom da prévia">
-          <button id="zoomOut" type="button" aria-label="Diminuir zoom">−</button>
-          <strong id="previewZoomLabel">115%</strong>
-          <button id="zoomIn" type="button" aria-label="Aumentar zoom">＋</button>
-          <button id="zoomReset" type="button" aria-label="Restaurar zoom original">100%</button>
-        </span>
-        <button id="nextPage" type="button" aria-label="Próxima página">Próxima →</button>
-        <button id="addPage" type="button" class="add-page-button">＋ Adicionar página</button>
+        <span class="preview-zoom" aria-label="Zoom da prévia"><button id="zoomOut" type="button" aria-label="Diminuir zoom">−</button><strong id="previewZoomLabel">115%</strong><button id="zoomIn" type="button" aria-label="Aumentar zoom">＋</button><button id="zoomReset" type="button" aria-label="Restaurar zoom original">100%</button></span>
+        <button id="nextPage" type="button" aria-label="Próxima página">→</button>
+        <button id="addPage" type="button" class="add-page-button">＋ Página</button>
       </div>
-      <div class="paper-frame">
-        <div id="paper" class="paper"></div>
-      </div>
-      <div class="export-actions">
-        <button id="docx" type="button">Baixar DOCX</button>
-        <button id="pdf" type="button">Exportar PDF</button>
-      </div>
+      <div class="paper-frame"><div id="paper" class="paper"></div></div>
+      <div class="export-actions"><button id="docx" type="button">Baixar DOCX</button><button id="pdf" type="button">Exportar PDF</button></div>
     </article>
   </section>
-
   <div id="info" class="message" role="status" aria-live="polite"></div>
-  <footer>
-    <span>BuroKratos</span>
-    <span>Revise o conteúdo gerado antes de compartilhar.</span>
-  </footer>
+  <footer><span>BuroKratos</span><span>Revise o conteúdo antes de compartilhar.</span></footer>
 </main>
 
 <script type="module" src="/app.js?v=20261227-burokratos-2"></script>
