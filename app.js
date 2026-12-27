@@ -309,13 +309,19 @@ function renderDocxElementManager(){
   const controls=document.createElement('div');controls.className='docx-element-card-controls'
   const anchorLabel=document.createElement('label');anchorLabel.textContent='Posição no documento'
   const anchor=document.createElement('select');populateDocxAnchorOptions(anchor,item.anchor||'end')
-  anchor.onchange=()=>{item.anchor=anchor.value;preview()}
+  anchor.onchange=()=>{
+   item.anchor=anchor.value;pageMode.disabled=anchor.value==='start'
+   if(pageMode.disabled){item.newPage=false;pageMode.value='flow'}
+   preview()
+  }
   anchorLabel.append(anchor)
   const pageLabel=document.createElement('label');pageLabel.textContent='Página'
   const pageMode=document.createElement('select')
   addImageOption(pageMode,'flow','Fluxo automático')
   addImageOption(pageMode,'new','Iniciar em nova página')
   pageMode.value=item.newPage?'new':'flow'
+  pageMode.disabled=anchor.value==='start'
+  if(pageMode.disabled){item.newPage=false;pageMode.value='flow'}
   pageMode.onchange=()=>{item.newPage=pageMode.value==='new';preview()}
   pageLabel.append(pageMode)
   const widthLabel=document.createElement('label');widthLabel.textContent='Largura'
@@ -381,14 +387,18 @@ function renderImageManager(){
   addImageOption(position,'end','Final do documento')
   position.value=hs.some(h=>h.id===image.anchor)||image.anchor==='start'||image.anchor==='end'?image.anchor:'end'
   image.anchor=position.value
-  position.onchange=()=>{image.anchor=position.value;preview()}
-  positionLabel.append(position)
   const pageLabel=document.createElement('label');pageLabel.textContent='Página'
   const pageMode=document.createElement('select')
   addImageOption(pageMode,'flow','Fluxo automático')
   addImageOption(pageMode,'new','Iniciar em nova página')
   pageMode.value=image.newPage?'new':'flow'
+  const syncImagePageMode=()=>{
+   pageMode.disabled=position.value==='start'
+   if(pageMode.disabled){image.newPage=false;pageMode.value='flow'}
+  }
+  position.onchange=()=>{image.anchor=position.value;syncImagePageMode();preview()}
   pageMode.onchange=()=>{image.newPage=pageMode.value==='new';preview()}
+  syncImagePageMode()
   pageLabel.append(pageMode)
   const alignmentLabel=document.createElement('label');alignmentLabel.textContent='Alinhamento'
   const alignment=document.createElement('select')
@@ -858,6 +868,12 @@ function openDocxElementBuilder(type,item=null){
  $('docxElementWidth').value=String(item?.width||100)
  populateDocxAnchorOptions($('docxElementAnchor'),item?.anchor||'end')
  $('docxElementPageMode').value=item?.newPage?'new':'flow'
+ $('docxElementPageMode').disabled=$('docxElementAnchor').value==='start'
+ if($('docxElementPageMode').disabled)$('docxElementPageMode').value='flow'
+ $('docxElementAnchor').onchange=()=>{
+  $('docxElementPageMode').disabled=$('docxElementAnchor').value==='start'
+  if($('docxElementPageMode').disabled)$('docxElementPageMode').value='flow'
+ }
  $('docxElementContentLabel').hidden=table
  $('docxTableEditor').hidden=!table
  if(table){
@@ -879,7 +895,7 @@ $('insertDocxElement').onclick=()=>{
  const isTable=pendingDocxElementType==='table'
  const source=isTable?'':$('docxElementContent').value.trim()
  if(!isTable&&!source){$('docxElementContent').focus();message('Digite o conteúdo do quadro.');return}
- let item={id:editingDocxInsertionId||createNomenclatureId(),type:pendingDocxElementType,source,anchor:$('docxElementAnchor').value||'end',newPage:$('docxElementPageMode').value==='new',width:Math.max(20,Math.min(100,Number($('docxElementWidth').value)||100))}
+ let item={id:editingDocxInsertionId||createNomenclatureId(),type:pendingDocxElementType,source,anchor:$('docxElementAnchor').value||'end',newPage:!$('docxElementPageMode').disabled&&$('docxElementPageMode').value==='new',width:Math.max(20,Math.min(100,Number($('docxElementWidth').value)||100))}
  if(isTable){
   const rows=pendingTableRows.map(row=>row.map(cell=>String(cell??'').trim()))
   const columns=Math.max(0,...rows.map(row=>row.length))
