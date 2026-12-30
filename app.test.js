@@ -756,5 +756,5 @@ test('preenchimento inteligente força a prévia DOCX a respeitar as quebras aut
  assert.ok(app.includes('applyOriginalDocxPageLayout(xml,body,W)'))
  assert.doesNotMatch(app,/if\(!inTable\(paragraph\)\)/)
  assert.ok(app.includes('for(const offset of breaks.offsets.slice().sort((a,b)=>b-a))'))
- assert.ok(html.includes('app.js?v=20261230-burokratos-template-17'))
+ assert.ok(html.includes('app.js?v=20261230-burokratos-template-18'))
 })
