@@ -19,7 +19,7 @@
   <div class="topbar-context">Ambiente de edição</div>
   <div class="account">
     <span id="quota" aria-live="polite"></span>
-    <span id="creditBalance" class="credit-balance" aria-live="polite"></span>
+    <span id="orbBalance" class="orb-balance" aria-live="polite"></span>
     <a id="login" class="logout-link" href="/logout">Sair</a>
   </div>
 </header>
@@ -63,10 +63,10 @@
         <textarea id="notes" rows="4" maxlength="100000" placeholder="Ex.: reunião com a equipe na segunda-feira; objetivo, decisões tomadas, responsáveis e próximos passos…"></textarea>
         <p id="notesStatus" class="source-status" role="status">Nenhum material adicionado. Anotações e anexos são opcionais.</p>
         <div id="aiAttachmentList" class="ai-attachment-list" hidden aria-label="Documentos anexados para a IA"></div>
-        <p class="ai-materials-hint">Documentos grandes são enviados como anexos originais, sem corte. Anotações longas também seguem em arquivo. Até 5 anexos, 25 MB cada (75 MB no total). Áudios e vídeos usam 1 crédito para transcrição; organizar e preencher consome 1 crédito.</p>
+        <p class="ai-materials-hint">Áudios e vídeos: transcrição por <span class="orb-inline"><span class="orb-coin" aria-hidden="true">Ω</span> 1 orb</span>.</p>
         <div class="ai-bar">
                 <div><b>Preenchimento inteligente</b><small>Revise as sugestões antes de salvar o documento.</small></div>
-                <button id="generate" type="button">Organizar material e preencher · 1 crédito</button>
+                <button id="generate" type="button"><span>Organizar material e preencher</span><span class="orb-cost"><span class="orb-coin" aria-hidden="true">Ω</span><span>1 orb</span></span></button>
                 <button hidden id="undo" type="button">Desfazer</button>
               </div>
               <p class="privacy-disclosure">O conteúdo necessário dos arquivos e anotações é enviado à Manus quando você solicita o preenchimento inteligente. <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
@@ -209,6 +209,6 @@
   <footer><span>BuroKratos</span><span>Revise o conteúdo antes de compartilhar.</span></footer>
 </main>
 
-<script type="module" src="/app.js?v=20261227-burokratos-editor-13"></script>
+<script type="module" src="/app.js?v=20261230-burokratos-orbs-14"></script>
 </body>
 </html>
