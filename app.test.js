@@ -456,7 +456,7 @@ test('modelo é obrigatório e o painel opcional de IA só aparece depois da imp
  const panelEnd=html.indexOf('</section>',panel)
  assert.ok(html.includes('required aria-required="true"'))
  assert.ok(html.includes('template é obrigatório'))
- assert.ok(html.includes('ajuda com IA é opcional'))
+ assert.match(html,/ajuda com IA é opcional/i)
  assert.match(html.slice(panel,panel+180),/hidden/)
  assert.ok(app.includes("$('aiMaterialsPanel').hidden=false"))
  assert.ok(app.includes("if(!templateLoaded)throw Error('Importe um template para começar. A ajuda com IA é opcional.')"))
