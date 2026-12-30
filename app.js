@@ -1748,6 +1748,7 @@ function addAutoPageBreakMarkers(xml,body,docxState){
  return inserted
 }
 function applyOriginalDocxPageLayout(xml,body,W){
+ const wa=(node,name,value)=>node.setAttributeNS(W,'w:'+name,String(value))
  const sections=Array.from(xml.getElementsByTagName('*')).filter(node=>node.localName==='sectPr')
  if(!sections.length){
   const section=xml.createElementNS(W,'w:sectPr')

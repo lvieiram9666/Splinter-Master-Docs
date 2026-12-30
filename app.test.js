@@ -137,6 +137,7 @@ test('módulos do editor permanecem publicados como assets do navegador',()=>{
  assert.ok(app.includes('function updateDocumentLayoutFromControls()'))
  assert.ok(app.includes('function applyOriginalDocxPageLayout(xml,body,W)'))
  assert.ok(app.includes('applyOriginalDocxPageLayout(xml,body,W)'))
+ assert.match(app,/function applyOriginalDocxPageLayout\(xml,body,W\)\{\s*const wa=\(node,name,value\)=>node\.setAttributeNS\(W,'w:'\+name,String\(value\)\)/)
  assert.ok(app.includes('async function exportOriginalDocx()'))
  assert.ok(app.includes('async function renderOriginalDocxPreview(version)'))
  assert.ok(app.includes('previewDebounceTimer=setTimeout'))
