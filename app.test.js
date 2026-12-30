@@ -725,5 +725,5 @@ test('preenchimento inteligente força a prévia DOCX a respeitar as quebras aut
  assert.ok(app.includes("xml.createElementNS(W,'w:lastRenderedPageBreak')"))
  assert.ok(app.includes('ignoreLastRenderedPageBreak:false'))
  assert.ok(app.includes('previewPageIndex=0;render();mode(false)'))
- assert.ok(html.includes('app.js?v=20261227-burokratos-editor-13'))
+ assert.ok(html.includes('app.js?v=20261230-burokratos-orbs-14'))
 })
