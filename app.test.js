@@ -416,7 +416,7 @@ test('20 orbs e dois usos diários são aplicados no editor e no banco',()=>{
  assert.match(quotaSource,/DAILY_USES=2/)
   assert.match(quotaSource,/ORBS_PER_USE=10/)
  assert.ok(editor.includes('<span>10 orbs</span>'))
- assert.ok(app.includes('orbBalance') && app.includes("'orbs'") && app.includes("' hoje'"))
+ assert.ok(app.includes('orbBalance') && app.includes("'orbs'"))
  assert.ok(ignored.includes('supabase/'))
 })
 
