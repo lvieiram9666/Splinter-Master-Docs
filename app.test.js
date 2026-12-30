@@ -69,14 +69,14 @@ test('virada em Brasília',()=>{
  assert.equal(day(new Date('2026-12-26T02:59:59Z')),'2026-12-25')
  assert.equal(day(new Date('2026-12-26T03:00:00Z')),'2026-12-26')
 })
-test('dez créditos diários com reservas simultâneas e isolamento por usuário',async()=>{
+test('dois usos diários equivalem a vinte orbs com reservas simultâneas e isolamento por usuário',async()=>{
  const q=quota(':memory:')
- const results=await Promise.allSettled(Array.from({length:11},()=>q.use('a',async()=>true)))
- assert.equal(results.filter(result=>result.status==='fulfilled').length,10)
- assert.equal(results[10].reason.status,429)
+ const results=await Promise.allSettled(Array.from({length:3},()=>q.use('a',async()=>true)))
+ assert.equal(results.filter(result=>result.status==='fulfilled').length,2)
+ assert.equal(results[2].reason.status,429)
  assert.equal(q.left('a'),0)
  await assert.rejects(q.use('b',async()=>{throw Error()}))
- assert.equal(q.left('b'),10)
+ assert.equal(q.left('b'),20)
 })
 import {models} from './model.js'
 test('asteriscos distintos e campos nomeados',()=>{
@@ -404,17 +404,18 @@ test('cada campo permite tipo, estilo e tamanho de fonte em pontos',()=>{
 })
 
 
-test('dez orbs disponíveis são exibidas no editor sem publicar a migração',()=>{
- const migration=readFileSync(new URL('./supabase/migrations/20261227203600_daily_ai_credits_to_ten.sql',import.meta.url),'utf8')
+test('20 orbs e dois usos diários são aplicados no editor e no banco',()=>{
+ const migration=readFileSync(new URL('./supabase/migrations/20261230134509_daily_ai_quota_two_uses.sql',import.meta.url),'utf8')
  const quotaSource=readFileSync(new URL('./quota.js',import.meta.url),'utf8')
  const editor=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
  const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
  const ignored=readFileSync(new URL('./.assetsignore',import.meta.url),'utf8').split(String.fromCharCode(10)).map(line=>line.trim())
- assert.match(migration,/action_count < 10/)
- assert.match(migration,/return 10 - used/)
- assert.match(migration,/select 10 - coalesce/i)
- assert.match(quotaSource,/DAILY_CREDITS=10/)
- assert.ok(editor.includes('transcrição por'))
+ assert.match(migration,/action_count < 2/)
+ assert.match(migration,/return \(2 - used\) \* 10/)
+ assert.match(migration,/greatest\(0, 2 - coalesce/i)
+ assert.match(quotaSource,/DAILY_USES=2/)
+  assert.match(quotaSource,/ORBS_PER_USE=10/)
+ assert.ok(editor.includes('<span>10 orbs</span>'))
  assert.ok(app.includes('orbBalance') && app.includes("'orbs'") && app.includes("' hoje'"))
  assert.ok(ignored.includes('supabase/'))
 })
@@ -426,7 +427,7 @@ test('endpoint /me informa as orbs restantes da conta',async()=>{
   if(target.includes('/rest/v1/app_sessions?')) return new Response(JSON.stringify([{
    user_id:'00000000-0000-4000-8000-000000000001',email:'teste@example.com',payload:{name:'Teste'}
   }]),{status:200})
-  if(target.includes('/rest/v1/rpc/current_ai_actions')) return new Response('7',{status:200})
+  if(target.includes('/rest/v1/rpc/current_ai_actions')) return new Response('10',{status:200})
   throw Error('Requisição Supabase inesperada: '+target)
  }
  try{
@@ -438,7 +439,7 @@ test('endpoint /me informa as orbs restantes da conta',async()=>{
    MANUS_API_KEY:'manus-test-key'
   })
   assert.equal(response.status,200)
-  assert.deepEqual(await response.json(),{ai:true,email:'teste@example.com',name:'Teste',left:7})
+  assert.deepEqual(await response.json(),{ai:true,email:'teste@example.com',name:'Teste',left:10})
  }finally{globalThis.fetch=originalFetch}
 })
 
@@ -453,10 +454,12 @@ test('material de referência para IA fica visível junto da ação de preenchim
  assert.ok(html.includes('Anexar material de referência'))
  assert.ok(html.includes('id="notesUpload"'))
  assert.ok(html.includes('id="notes"'))
- assert.ok(html.includes('mantendo o template original'))
+ assert.ok(html.includes('id="notesStatus" class="source-status ai-status-sr"'))
  assert.ok(html.includes('Organizar material e preencher'))
  assert.ok(button<panelEnd,'a ação de IA pertence ao segundo bloco')
- assert.ok(html.indexOf('class="privacy-disclosure"',button)<panelEnd,'a informação de privacidade também pertence ao painel')
+ assert.equal(html.includes('class="privacy-disclosure"'),false)
+  assert.equal(html.includes('Nenhum material adicionado'),false)
+  assert.equal(html.includes('PDF, DOCX, TXT, áudio ou vídeo'),false)
  assert.equal(html.includes('<summary>Materiais e anotações para a IA</summary>'),false)
 })
 
@@ -471,11 +474,12 @@ test('custo em orbs aparece no botão e saldo fica ao lado da conta',()=>{
  assert.ok(account.includes('class="orb-balance"'))
  assert.ok(account.indexOf('orbBalance')>account.indexOf('quota'))
  assert.ok(html.includes('Organizar material e preencher'))
- assert.ok(html.includes('<span>1 orb</span>'))
+ assert.ok(html.includes('<span>10 orbs</span>'))
  assert.ok(html.includes('class="orb-coin"'))
  assert.ok(app.includes("label.textContent=me.left+' '+(me.left===1?'orb':'orbs')+' hoje'"))
  assert.ok(css.includes('.account .orb-balance'))
  assert.ok(css.includes('.orb-coin'))
+  assert.match(css,/\.ai-materials-panel \.ai-bar\{[^}]*justify-content:center/s)
 })
 
 
@@ -501,13 +505,13 @@ test('o botão de custo de IA está aninhado no painel de anotações e anexos',
  assert.ok(panel.includes('<div class="ai-bar">'))
  assert.ok(panel.includes('id="generate"'))
  assert.ok(panel.includes('Organizar material e preencher'))
- assert.ok(panel.includes('1 orb'))
+ assert.ok(panel.includes('10 orbs'))
  assert.ok(panel.includes('id="undo"'))
  assert.equal(html.indexOf('<div class="ai-bar">')<end,true)
 })
 
 
-test('cria tarefas privadas de preenchimento na API Manus e reserva um orb interno',async()=>{
+test('cria tarefas privadas de preenchimento na API Manus e reserva dez orbs',async()=>{
  const originalFetch=globalThis.fetch
  const calls=[]
  globalThis.fetch=async(input,options={})=>{
@@ -515,7 +519,7 @@ test('cria tarefas privadas de preenchimento na API Manus e reserva um orb inter
   if(target.includes('/rest/v1/app_sessions?'))return new Response(JSON.stringify([{
    user_id:'00000000-0000-4000-8000-000000000001',email:'teste@example.com',payload:{name:'Teste'}
   }]),{status:200})
-  if(target.includes('/rest/v1/rpc/consume_ai_action'))return new Response('9',{status:200})
+  if(target.includes('/rest/v1/rpc/consume_ai_action'))return new Response('10',{status:200})
   if(target.includes('/rest/v1/ai_tasks?select=id'))return new Response(JSON.stringify([{
    id:'10000000-0000-4000-8000-000000000001',user_id:'00000000-0000-4000-8000-000000000001',action:'generation'
   }]),{status:201,headers:{'content-type':'application/json'}})
@@ -544,7 +548,7 @@ test('cria tarefas privadas de preenchimento na API Manus e reserva um orb inter
    SUPABASE_URL:'https://project.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',MANUS_API_KEY:'manus-test-key'
   })
   assert.equal(response.status,200)
-  assert.deepEqual(await response.json(),{taskId:'10000000-0000-4000-8000-000000000001',left:9})
+  assert.deepEqual(await response.json(),{taskId:'10000000-0000-4000-8000-000000000001',left:10})
   assert.ok(calls.some(call=>call.target.includes('/rest/v1/rpc/consume_ai_action')))
  }finally{globalThis.fetch=originalFetch}
 })
@@ -569,7 +573,7 @@ test('consulta o resultado Manus e só devolve os campos à própria conta',asyn
    ok:true,messages:[{type:'structured_output_result',structured_output_result:{success:true,value:{Nome:'João'}}}]
   }),{status:200})
   if(target.includes('/rest/v1/ai_tasks?id=eq.')&&options.method==='PATCH')return new Response(null,{status:204})
-  if(target.includes('/rest/v1/rpc/current_ai_actions'))return new Response('8',{status:200})
+  if(target.includes('/rest/v1/rpc/current_ai_actions'))return new Response('10',{status:200})
   throw Error('Requisição inesperada: '+target)
  }
  try{
@@ -577,12 +581,12 @@ test('consulta o resultado Manus e só devolve os campos à própria conta',asyn
    headers:{cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb'}
   }),{SUPABASE_URL:'https://project.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',MANUS_API_KEY:'manus-test-key'})
   assert.equal(response.status,200)
-  assert.deepEqual(await response.json(),{state:'completed',values:{Nome:'João'},left:8})
+  assert.deepEqual(await response.json(),{state:'completed',values:{Nome:'João'},left:10})
   assert.ok(calls.some(url=>url.includes('user_id=eq.00000000-0000-4000-8000-000000000001')))
  }finally{globalThis.fetch=originalFetch}
 })
 
-test('falhas da Manus devolvem o crédito interno uma única vez pelo RPC atômico',async()=>{
+test('falhas da Manus devolvem os orbs uma única vez pelo RPC atômico',async()=>{
  const originalFetch=globalThis.fetch
  const calls=[]
  globalThis.fetch=async(input,options={})=>{
@@ -601,7 +605,7 @@ test('falhas da Manus devolvem o crédito interno uma única vez pelo RPC atômi
   }),{status:200})
   if(target.includes('/rest/v1/ai_tasks?id=eq.')&&options.method==='PATCH')return new Response(null,{status:204})
   if(target.includes('/rest/v1/rpc/refund_ai_task'))return new Response('true',{status:200})
-  if(target.includes('/rest/v1/rpc/current_ai_actions'))return new Response('10',{status:200})
+  if(target.includes('/rest/v1/rpc/current_ai_actions'))return new Response('20',{status:200})
   throw Error('Requisição inesperada: '+target)
  }
  try{
@@ -609,7 +613,7 @@ test('falhas da Manus devolvem o crédito interno uma única vez pelo RPC atômi
    headers:{cookie:'sid=cc5cd97e-965e-41c3-adfe-a419e81977eb'}
   }),{SUPABASE_URL:'https://project.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',MANUS_API_KEY:'manus-test-key'})
   assert.equal(response.status,200)
-  assert.deepEqual(await response.json(),{state:'failed',error:'Falha simulada',left:10})
+  assert.deepEqual(await response.json(),{state:'failed',error:'Falha simulada',left:20})
   assert.equal(calls.filter(call=>call.target.includes('/rest/v1/rpc/refund_ai_task')).length,1)
  }finally{globalThis.fetch=originalFetch}
 })
@@ -640,7 +644,7 @@ test('anexos grandes e anotações longas são enviados como arquivos para a Man
   if(target.includes('/rest/v1/app_sessions?'))return new Response(JSON.stringify([{
    user_id:'00000000-0000-4000-8000-000000000001',email:'teste@example.com',payload:{name:'Teste'}
   }]),{status:200})
-  if(target.includes('/rest/v1/rpc/consume_ai_action'))return new Response('9',{status:200})
+  if(target.includes('/rest/v1/rpc/consume_ai_action'))return new Response('10',{status:200})
   if(target.includes('/rest/v1/ai_tasks?select=id'))return new Response(JSON.stringify([{
    id:'10000000-0000-4000-8000-000000000001',user_id:'00000000-0000-4000-8000-000000000001',action:'generation'
   }]),{status:201,headers:{'content-type':'application/json'}})
@@ -683,7 +687,7 @@ test('anexos grandes e anotações longas são enviados como arquivos para a Man
    SUPABASE_URL:'https://project.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_test',MANUS_API_KEY:'manus-test-key'
   })
   assert.equal(response.status,200)
-  assert.deepEqual(await response.json(),{taskId:'10000000-0000-4000-8000-000000000001',left:9})
+  assert.deepEqual(await response.json(),{taskId:'10000000-0000-4000-8000-000000000001',left:10})
   assert.equal(uploadCount,2)
   assert.equal(calls.filter(call=>call.target.includes('/rest/v1/rpc/consume_ai_action')).length,1)
  }finally{globalThis.fetch=originalFetch}

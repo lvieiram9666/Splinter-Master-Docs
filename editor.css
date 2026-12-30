@@ -1441,3 +1441,27 @@ footer{display:none}
  .account .orb-balance{font-size:10px;padding:4px 7px}
  .ai-materials-panel .ai-bar #generate{gap:8px;padding:0 10px}
 }
+
+
+/* Painel de IA mais limpo: menos instruções e ação principal centralizada. */
+.ai-materials-panel{gap:13px}
+.ai-materials-heading{gap:0}
+.ai-materials-heading h2{font-size:17px}
+.ai-materials-panel .notes-file strong{font-size:12px}
+.ai-status-sr{
+ position:absolute!important;width:1px!important;height:1px!important;padding:0!important;
+ margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
+ white-space:nowrap!important;border:0!important
+}
+.ai-materials-panel .ai-bar{
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+ gap:10px;margin:4px 0 0;padding:14px 0 0;border-top:1px solid #493b33
+}
+.ai-materials-panel .ai-bar #generate{
+ width:min(100%,320px);min-height:46px;gap:13px
+}
+.ai-materials-panel .ai-bar #undo{min-height:40px;padding:0 14px}
+@media(max-width:620px){
+ .ai-materials-panel .ai-bar{align-items:center;flex-direction:row}
+ .ai-materials-panel .ai-bar #generate{width:min(100%,320px)}
+}
