@@ -451,6 +451,7 @@ test('endpoint /me informa as orbs restantes da conta',async()=>{
 
 test('modelo é obrigatório e o painel opcional de IA só aparece depois da importação',()=>{
  const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
+ const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
  const panel=html.indexOf('id="aiMaterialsPanel"')
  const button=html.indexOf('<div class="ai-bar">',panel)
  const panelEnd=html.indexOf('</section>',panel)
