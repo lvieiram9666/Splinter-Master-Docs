@@ -404,7 +404,7 @@ test('cada campo permite tipo, estilo e tamanho de fonte em pontos',()=>{
 })
 
 
-test('dez créditos são usados no banco e exibidos no editor sem publicar a migração',()=>{
+test('dez orbs disponíveis são exibidas no editor sem publicar a migração',()=>{
  const migration=readFileSync(new URL('./supabase/migrations/20261227203600_daily_ai_credits_to_ten.sql',import.meta.url),'utf8')
  const quotaSource=readFileSync(new URL('./quota.js',import.meta.url),'utf8')
  const editor=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
@@ -414,12 +414,12 @@ test('dez créditos são usados no banco e exibidos no editor sem publicar a mig
  assert.match(migration,/return 10 - used/)
  assert.match(migration,/select 10 - coalesce/i)
  assert.match(quotaSource,/DAILY_CREDITS=10/)
- assert.ok(editor.includes('consome 1 crédito'))
- assert.ok(app.includes('creditBalance') && app.includes("'créditos'") && app.includes("' hoje'"))
+ assert.ok(editor.includes('transcrição por'))
+ assert.ok(app.includes('orbBalance') && app.includes("'orbs'") && app.includes("' hoje'"))
  assert.ok(ignored.includes('supabase/'))
 })
 
-test('endpoint /me informa os créditos restantes da conta',async()=>{
+test('endpoint /me informa as orbs restantes da conta',async()=>{
  const originalFetch=globalThis.fetch
  globalThis.fetch=async url=>{
   const target=String(url)
@@ -461,18 +461,21 @@ test('material de referência para IA fica visível junto da ação de preenchim
 })
 
 
-test('custo de um crédito aparece no botão e saldo fica ao lado da conta',()=>{
+test('custo em orbs aparece no botão e saldo fica ao lado da conta',()=>{
  const html=readFileSync(new URL('./editor.html',import.meta.url),'utf8')
  const app=readFileSync(new URL('./app.js',import.meta.url),'utf8')
  const css=readFileSync(new URL('./editor.css',import.meta.url),'utf8')
  const account=html.slice(html.indexOf('<div class="account">'),html.indexOf('</div>',html.indexOf('<div class="account">')))
  assert.ok(account.includes('id="quota"'))
- assert.ok(account.includes('id="creditBalance"'))
- assert.ok(account.includes('class="credit-balance"'))
- assert.ok(account.indexOf('creditBalance')>account.indexOf('quota'))
- assert.ok(html.includes('Organizar material e preencher · 1 crédito'))
- assert.ok(app.includes("me.left+' '+(me.left===1?'crédito':'créditos')+' hoje'"))
- assert.ok(css.includes('.account .credit-balance'))
+ assert.ok(account.includes('id="orbBalance"'))
+ assert.ok(account.includes('class="orb-balance"'))
+ assert.ok(account.indexOf('orbBalance')>account.indexOf('quota'))
+ assert.ok(html.includes('Organizar material e preencher'))
+ assert.ok(html.includes('<span>1 orb</span>'))
+ assert.ok(html.includes('class="orb-coin"'))
+ assert.ok(app.includes("label.textContent=me.left+' '+(me.left===1?'orb':'orbs')+' hoje'"))
+ assert.ok(css.includes('.account .orb-balance'))
+ assert.ok(css.includes('.orb-coin'))
 })
 
 
@@ -497,13 +500,14 @@ test('o botão de custo de IA está aninhado no painel de anotações e anexos',
  const panel=html.slice(start,end)
  assert.ok(panel.includes('<div class="ai-bar">'))
  assert.ok(panel.includes('id="generate"'))
- assert.ok(panel.includes('Organizar material e preencher · 1 crédito'))
+ assert.ok(panel.includes('Organizar material e preencher'))
+ assert.ok(panel.includes('1 orb'))
  assert.ok(panel.includes('id="undo"'))
  assert.equal(html.indexOf('<div class="ai-bar">')<end,true)
 })
 
 
-test('cria tarefas privadas de preenchimento na API Manus e reserva um crédito interno',async()=>{
+test('cria tarefas privadas de preenchimento na API Manus e reserva um orb interno',async()=>{
  const originalFetch=globalThis.fetch
  const calls=[]
  globalThis.fetch=async(input,options={})=>{
