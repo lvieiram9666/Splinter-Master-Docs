@@ -272,9 +272,17 @@ function guard(fn){return async()=>{if(busy)return;busy=true
 }
 function status(){
  $('quota').textContent=me.email?(me.name?me.name+' · ':'')+me.email:''
- $('creditBalance').textContent=me.email&&Number.isInteger(me.left)
-  ?me.left+' '+(me.left===1?'crédito':'créditos')+' hoje'
-  :''
+ const balance=$('orbBalance')
+ balance.replaceChildren()
+ if(me.email&&Number.isInteger(me.left)){
+  const coin=document.createElement('span')
+  coin.className='orb-coin'
+  coin.setAttribute('aria-hidden','true')
+  coin.textContent='Ω'
+  const label=document.createElement('span')
+  label.textContent=me.left+' '+(me.left===1?'orb':'orbs')+' hoje'
+  balance.append(coin,label)
+ }
  $('login').textContent='Sair'
  $('generate').disabled=me.left===0||!me.ai
 }
