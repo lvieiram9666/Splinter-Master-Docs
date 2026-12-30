@@ -67,6 +67,14 @@ let documentFont='Arial'
 let documentMargins={top:2.5,right:2.5,bottom:2.5,left:2.5}
 let documentPage={width:11906,height:16838}
 let documentLayoutSource='Margens padrão do editor'
+let templateLoaded=false
+const DOCUMENT_PAGE_SIZES={
+ a4:{label:'A4',width:11906,height:16838},
+ letter:{label:'Carta',width:12240,height:15840},
+ legal:{label:'Ofício',width:12240,height:20160},
+ a5:{label:'A5',width:8391,height:11906},
+ a3:{label:'A3',width:16838,height:23811}
+}
 function cmFromTwips(value,fallback=2.54){
  const number=Number(value)
  return Number.isFinite(number)&&number>=0?Math.max(0,Math.min(20,number/567)):fallback
@@ -83,7 +91,40 @@ function applyDocumentFormatting(){
   style.textContent='@page{size:'+width+'in '+height+'in;margin:0}'
  }
  const status=$('layoutStatus')
- if(status)status.textContent=documentLayoutSource+': superior '+documentMargins.top.toFixed(1)+' cm · direita '+documentMargins.right.toFixed(1)+' cm · inferior '+documentMargins.bottom.toFixed(1)+' cm · esquerda '+documentMargins.left.toFixed(1)+' cm.'
+ const pageName=Object.values(DOCUMENT_PAGE_SIZES).find(size=>Math.min(size.width,size.height)===Math.min(documentPage.width,documentPage.height)&&Math.max(size.width,size.height)===Math.max(documentPage.width,documentPage.height))?.label||'Personalizado'
+ const orientation=documentPage.width>=documentPage.height?'Paisagem':'Retrato'
+ if(status)status.textContent=pageName+' · '+orientation+' · '+documentLayoutSource+': superior '+documentMargins.top.toFixed(1)+' cm · direita '+documentMargins.right.toFixed(1)+' cm · inferior '+documentMargins.bottom.toFixed(1)+' cm · esquerda '+documentMargins.left.toFixed(1)+' cm.'
+}
+function syncDocumentLayoutControls(){
+ const pageSize=$('documentPageSize'),orientation=$('documentOrientation')
+ if(pageSize){
+  const match=Object.entries(DOCUMENT_PAGE_SIZES).find(([,size])=>Math.min(size.width,size.height)===Math.min(documentPage.width,documentPage.height)&&Math.max(size.width,size.height)===Math.max(documentPage.width,documentPage.height))
+  pageSize.value=match?.[0]||'custom'
+ }
+ if(orientation)orientation.value=documentPage.width>=documentPage.height?'landscape':'portrait'
+ ;[['marginTop','top'],['marginRight','right'],['marginBottom','bottom'],['marginLeft','left']].forEach(([id,side])=>{
+  const input=$(id);if(input)input.value=String(Number(documentMargins[side].toFixed(1)))
+ })
+}
+function updateDocumentLayoutFromControls(){
+ const selectedSize=DOCUMENT_PAGE_SIZES[$('documentPageSize').value]
+ let width=selectedSize?.width||Number(documentPage.width)||11906
+ let height=selectedSize?.height||Number(documentPage.height)||16838
+ const orientation=$('documentOrientation').value
+ if((width>=height)!==(orientation==='landscape'))[width,height]=[height,width]
+ documentPage={width,height}
+ const readMargin=id=>{
+  const value=Number($(id).value)
+  return Number.isFinite(value)?Math.max(0,Math.min(20,value)):2.5
+ }
+ documentMargins={
+  top:readMargin('marginTop'),right:readMargin('marginRight'),
+  bottom:readMargin('marginBottom'),left:readMargin('marginLeft')
+ }
+ documentLayoutSource='Configurações do documento'
+ syncDocumentLayoutControls()
+ applyDocumentFormatting()
+ preview()
 }
 function setDocumentLayout(layout){
  documentFont='Arial'
@@ -112,6 +153,7 @@ function setDocumentLayout(layout){
   }
   select.value=documentFont
  }
+ syncDocumentLayoutControls()
  applyDocumentFormatting()
 }
 function message(m){info.textContent=String(m??'')}
@@ -479,8 +521,11 @@ $('documentFont').addEventListener('change',()=>{
  documentFont=$('documentFont').value
  applyDocumentFormatting();preview()
 })
+;['documentPageSize','documentOrientation','marginTop','marginRight','marginBottom','marginLeft'].forEach(id=>{
+ $(id).addEventListener('change',updateDocumentLayoutFromControls)
+})
 $('includeContents').addEventListener('change',preview)
-applyDocumentFormatting()
+setDocumentLayout(null)
 updateNomenclatureToggle()
 function addImageOption(select,value,label){
  const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)
@@ -814,7 +859,7 @@ function preview(){
  documentImages.filter(image=>!valid.has(image.anchor)).forEach(image=>blocks.push(appendImagePreview(null,image)))
  $('hint').textContent='Paginação automática: as páginas são criadas conforme o conteúdo, o tamanho do papel e as margens do documento.'
  applyDocumentFormatting()
- paginatePreviewBlocks(blocks,version).catch(error=>{
+ return paginatePreviewBlocks(blocks,version).catch(error=>{
   if(version!==previewRenderVersion)return
   console.error('BuroKratos automatic pagination failed',error)
   message('Não foi possível calcular a prévia paginada. O arquivo Word ainda será paginado automaticamente ao abrir no editor de documentos.')
@@ -1024,8 +1069,16 @@ function load(text,name){
  t.value=text;v={};fieldFormatting=Object.create(null);$('undo').hidden=true;scan();mode(!(structuredSections.length||fields(t.value).length))
  $('templateStatus').textContent='Template carregado: '+name
 }
-load('# {{titulo}}\n\n## Conteúdo\n{{conteudo}}','Modelo inicial')
-$('templateStatus').textContent='Modelo inicial carregado. Você pode substituí-lo por um arquivo do computador.'
+t.value=''
+v={};raw='';id='';originalId='';dirty=false;structuredSections=[];docxTemplateState=null;templateLoaded=false
+$('aiMaterialsPanel').hidden=true
+$('aiMaterialsPanel').setAttribute('aria-hidden','true')
+$('templateUpload').required=true
+$('inputs').replaceChildren()
+mode(false)
+setDocumentLayout(null)
+preview()
+$('templateStatus').textContent='O template é obrigatório. Importe um arquivo para começar; a ajuda com IA é opcional.'
 function replace(){return !Object.values(v).some(Boolean)||confirm('Substituir o template e os campos atuais?')}
 t.oninput=()=>{dirty=true;$('found').textContent='Volte aos campos para detectar alterações.';id='';$('undo').hidden=true;render();renderImageManager()}
 title.addEventListener('input',preview)
@@ -1313,6 +1366,10 @@ $('templateUpload').onchange=async e=>{
   docxInsertions=[];editingDocxInsertionId=null;$('docxElements').hidden=!docxTemplateState;$('docxElementBuilder').hidden=true;$('docxElementStatus').textContent='Nenhum elemento novo adicionado.';renderDocxElementManager()
   setDocumentLayout(imported.layout)
   load(imported.text,file.name.replace(/\.[^.]+$/,''))
+  templateLoaded=true
+  $('aiMaterialsPanel').hidden=false
+  $('aiMaterialsPanel').setAttribute('aria-hidden','false')
+  $('templateStatus').textContent='Template carregado: '+file.name+'. A ajuda com IA é opcional.'
   renderImageManager();preview()
   const count=templateHeadings(t.value).length
   message(docxTemplateState
@@ -1549,6 +1606,7 @@ $('notesUpload').onchange=async e=>{
 }
 const payload=()=>({template:structuredSections.length?buildStructuredTemplate(false):t.value,raw:dirty?t.value:raw,values:v,title:title.value,titleBase:titleBase.value,includeToday:$('includeToday').checked,nomenclatureSelections})
 $('generate').onclick=guard(async()=>{
+ if(!templateLoaded)throw Error('Importe um template para começar. A ajuda com IA é opcional.')
  if(dirty)scan()
  requireDocumentName()
  check()
@@ -1572,7 +1630,8 @@ $('generate').onclick=guard(async()=>{
  $('notesStatus').textContent='Materiais enviados e processados. Você pode anexar novos arquivos para outra solicitação.'
  if(original!==JSON.stringify(payload())&&!confirm('O documento mudou durante a geração. Aplicar as sugestões?'))return
  previous=v;v=result.values;previewPageIndex=0;render();mode(false);$('undo').hidden=false
- message('Preenchimento concluído. As páginas foram recalculadas conforme o conteúdo gerado. Confira o documento antes de salvar.')
+ await refreshPreviewAfterAI()
+ message('Preenchimento concluído. As páginas foram recalculadas automaticamente. Confira o documento antes de salvar.')
 })
 $('undo').onclick=()=>{v=previous;render();$('undo').hidden=true;message('Geração desfeita.')}
 function replaceDocxTextRange(nodes,start,end,replacement){
@@ -1656,17 +1715,13 @@ function addAutoPageBreakMarkers(xml,body,docxState){
  const marginRight=Math.round((Number(documentMargins.right)||2.5)*567)
  const marginTop=Math.round((Number(documentMargins.top)||2.5)*567)
  const marginBottom=Math.round((Number(documentMargins.bottom)||2.5)*567)
- const contentWidth=Math.max(1,Number(docxState.contentWidthTwips)||pageWidth-marginLeft-marginRight)
- const contentHeight=Math.max(1,Number(docxState.contentHeightTwips)||pageHeight-marginTop-marginBottom)
+ const contentWidth=Math.max(1,pageWidth-marginLeft-marginRight)
+ const contentHeight=Math.max(1,pageHeight-marginTop-marginBottom)
  const capacity=estimateDocxPageCapacity({contentWidthTwips:contentWidth,contentHeightTwips:contentHeight,fontSizeHalfPoints:24})
  const markers=Array.from(body.getElementsByTagName('*')).filter(node=>node.localName==='lastRenderedPageBreak')
  markers.forEach(node=>node.parentNode?.removeChild(node))
  const paragraphs=Array.from(body.getElementsByTagName('*')).filter(node=>node.localName==='p')
  let usedLines=0,inserted=0
- const inTable=paragraph=>{
-  for(let node=paragraph.parentNode;node&&node!==body;node=node.parentNode)if(node.localName==='tbl')return true
-  return false
- }
  for(const paragraph of paragraphs){
   const contentNodes=Array.from(paragraph.getElementsByTagName('*')).filter(node=>['t','br','tab'].includes(node.localName))
   const text=contentNodes.map(node=>node.localName==='t'?(node.textContent||''):node.localName==='br'?'\\n':'\\t').join('')
@@ -1684,15 +1739,40 @@ function addAutoPageBreakMarkers(xml,body,docxState){
    continue
   }
   const breaks=calculateDocxPageBreakOffsets(text,capacity,usedLines)
-  if(!inTable(paragraph)){
-   for(const offset of breaks.offsets.slice().sort((a,b)=>b-a)){
-    if(insertLastRenderedPageBreakAt(paragraph,offset,xml,W))inserted++
-   }
+  for(const offset of breaks.offsets.slice().sort((a,b)=>b-a)){
+   if(insertLastRenderedPageBreakAt(paragraph,offset,xml,W))inserted++
   }
   usedLines=breaks.linesUsed+.35
   if(manualBreak||Array.from(paragraph.getElementsByTagName('*')).some(node=>node.localName==='sectPr'))usedLines=0
  }
  return inserted
+}
+function applyOriginalDocxPageLayout(xml,body,W){
+ const sections=Array.from(xml.getElementsByTagName('*')).filter(node=>node.localName==='sectPr')
+ if(!sections.length){
+  const section=xml.createElementNS(W,'w:sectPr')
+  body.appendChild(section);sections.push(section)
+ }
+ const insertOrdered=(section,name,precedence)=>{
+  let node=Array.from(section.children||[]).find(child=>child.localName===name)
+  if(!node){
+   node=xml.createElementNS(W,'w:'+name)
+   const before=Array.from(section.children||[]).find(child=>precedence.includes(child.localName))
+   section.insertBefore(node,before||null)
+  }
+  return node
+ }
+ const pageWidth=Math.max(1,Math.round(Number(documentPage.width)||11906))
+ const pageHeight=Math.max(1,Math.round(Number(documentPage.height)||16838))
+ const twips=value=>Math.round(Math.max(0,Math.min(20,Number(value)||0))*567)
+ sections.forEach(section=>{
+  const pageSize=insertOrdered(section,'pgSz',['pgMar','cols','titlePg','textDirection','docGrid'])
+  wa(pageSize,'w',pageWidth);wa(pageSize,'h',pageHeight)
+  if(pageWidth>pageHeight)wa(pageSize,'orient','landscape')
+  else{pageSize.removeAttributeNS(W,'orient');pageSize.removeAttribute('w:orient')}
+  const pageMargins=insertOrdered(section,'pgMar',['cols','titlePg','textDirection','docGrid'])
+  ;[['top',documentMargins.top],['right',documentMargins.right],['bottom',documentMargins.bottom],['left',documentMargins.left]].forEach(([side,value])=>wa(pageMargins,side,twips(value)))
+ })
 }
 async function buildOriginalDocxBlob(){
  const module=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')
@@ -1940,7 +2020,7 @@ async function buildOriginalDocxBlob(){
  const pageWidthTwips=Math.max(1,Number(documentPage.width)||11906)
  const marginLeftTwips=Math.round((Number(documentMargins.left)||2.5)*567)
  const marginRightTwips=Math.round((Number(documentMargins.right)||2.5)*567)
- const contentWidthTwips=Math.max(1,Number(docxTemplateState.contentWidthTwips)||pageWidthTwips-marginLeftTwips-marginRightTwips)
+ const contentWidthTwips=Math.max(1,pageWidthTwips-marginLeftTwips-marginRightTwips)
  const makeTableNode=(rows,widthPercent,closed)=>{
   const columnCount=Math.max(1,...rows.map(row=>row.length))
   const widthTwips=Math.max(1,Math.min(contentWidthTwips,Math.round(contentWidthTwips*Math.max(20,Math.min(100,widthPercent||100))/100)))
@@ -2063,7 +2143,7 @@ async function buildOriginalDocxBlob(){
    const maxWidthEmu=contentWidthTwips*635*imageWidthRatio
    let cx=Math.max(1,Math.round(maxWidthEmu))
    let cy=Math.max(1,Math.round(cx*bitmap.height/bitmap.width))
-   const contentHeightTwips=Math.max(1,Number(docxTemplateState.contentHeightTwips)||(Number(documentPage.height)||16838)-Math.round((documentMargins.top+documentMargins.bottom)*567))
+   const contentHeightTwips=Math.max(1,(Number(documentPage.height)||16838)-Math.round((documentMargins.top+documentMargins.bottom)*567))
    const maxHeightEmu=contentHeightTwips*635
    if(cy>maxHeightEmu){const factor=maxHeightEmu/cy;cx=Math.max(1,Math.round(cx*factor));cy=Math.max(1,Math.round(cy*factor))}
    bitmap.close?.()
@@ -2102,6 +2182,7 @@ async function buildOriginalDocxBlob(){
    insertBodyNode(paragraph);insertBodyNode(blank)
   }
  }
+ applyOriginalDocxPageLayout(xml,body,W)
  const autoPageBreaks=addAutoPageBreakMarkers(xml,body,docxTemplateState)
  docxTemplateState.lastAutoPageBreakCount=autoPageBreaks
  zip.file('word/document.xml',new XMLSerializer().serializeToString(xml))
@@ -2170,6 +2251,16 @@ async function renderOriginalDocxPreview(version){
   $('previousPage').disabled=true;$('nextPage').disabled=true
   $('addPage').disabled=false
  }
+}
+async function refreshPreviewAfterAI(){
+ if(docxTemplateState){
+  if(previewDebounceTimer){clearTimeout(previewDebounceTimer);previewDebounceTimer=null}
+  const version=++previewRenderVersion
+  previewStagingNodes.forEach(node=>node.remove());previewStagingNodes.clear()
+  await renderOriginalDocxPreview(version)
+  return
+ }
+ await preview()
 }
 function changePreviewPage(value){
  const selector=docxTemplateState
@@ -2327,5 +2418,5 @@ try{
  me=await api('me',null,15000);me.loaded=true;status()
  const saved=sessionStorage.getItem('draft')
  if(saved){const d=JSON.parse(saved);sessionStorage.removeItem('draft');load(d.raw??d.template,'Rascunho recuperado');titleBase.value=d.titleBase||'';$('includeToday').checked=Boolean(d.includeToday);nomenclatureSelections=d.nomenclatureSelections||{};renderNomenclatureFields();updateDocumentName();v=d.values||{};render();$('notes').value=d.notes||''}
- message(me.email?'Conta conectada. Adicione um template e, opcionalmente, anotações ou mídia.':'Entre com seu e-mail para usar o editor.')
+ message(me.email?'Importe um template para começar. A ajuda com IA é opcional.':'Entre com seu e-mail para usar o editor.')
 }catch(e){me={loaded:true,email:null,ai:false,left:null};status();message(e.message)}

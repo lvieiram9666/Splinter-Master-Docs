@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#171412">
 <title>Editor — BuroKratos</title>
 <link rel="icon" href="/logo.svg?v=20261227-burokratos-editor-9" type="image/svg+xml">
-<link rel="stylesheet" href="/editor.css?v=20261230-burokratos-orb-coin-16">
+<link rel="stylesheet" href="/editor.css?v=20261230-burokratos-layout-17">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.css">
 <style id="documentPrintStyle">@page{size:A4;margin:2.5cm}</style>
 </head>
@@ -39,18 +39,50 @@
         </nav>
       </div>
 
-      <section class="template-import" aria-label="Importar documento modelo">
+      <section class="template-import" aria-label="Importar template obrigatório">
         <label class="file-btn" for="templateUpload">
           <span class="import-icon" aria-hidden="true">↑</span>
-          <span><strong>Importar documento modelo</strong><small>Word, PDF ou texto · detecção automática dos títulos</small></span>
-          <input id="templateUpload" type="file" accept=".docx,.pdf,.txt,.md,.html,.htm">
+          <span><strong>1. Importar template (obrigatório)</strong><small>Envie o modelo do documento para começar.</small></span>
+          <input id="templateUpload" type="file" accept=".docx,.pdf,.txt,.md,.html,.htm" required aria-required="true">
         </label>
-        <p id="templateStatus" class="source-status" role="status">Ao importar, os títulos 1, 2 e 3 serão detectados e convertidos em campos automaticamente.</p>
+        <p id="templateStatus" class="source-status" role="status">O template é obrigatório. A ajuda com IA é opcional e aparece depois do envio.</p>
       </section>
 
-      <section class="ai-materials-panel" aria-labelledby="aiMaterialsTitle">
+            <details class="editor-accordion">
+              <summary>Margens e layout do documento</summary>
+              <div class="accordion-content">
+                <section class="document-options" aria-label="Formatação do documento">
+                  <div class="document-options-heading"><div><h2>Formatação e estrutura</h2><p>A prévia mantém a formatação do arquivo Word original.</p></div></div>
+                  <div class="document-options-controls">
+                    <label>Tamanho da página
+                      <select id="documentPageSize">
+                        <option value="a4">A4</option><option value="letter">Carta</option><option value="legal">Ofício</option><option value="a5">A5</option><option value="a3">A3</option><option value="custom">Personalizado (do modelo)</option>
+                      </select>
+                    </label>
+                    <label>Orientação
+                      <select id="documentOrientation"><option value="portrait">Retrato</option><option value="landscape">Paisagem</option></select>
+                    </label>
+                    <label>Fonte do documento
+                      <select id="documentFont">
+                        <option value="Arial">Arial</option><option value="Aptos">Aptos</option><option value="Calibri">Calibri</option><option value="Cambria">Cambria</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option><option value="Garamond">Garamond</option><option value="Tahoma">Tahoma</option>
+                      </select>
+                    </label>
+                    <label class="toc-control"><input id="includeContents" type="checkbox"><span>Adicionar sumário automático</span></label>
+                  </div>
+                  <div class="document-margin-controls" aria-label="Margens em centímetros">
+                    <label>Superior (cm)<input id="marginTop" type="number" min="0" max="20" step="0.1" value="2.5"></label>
+                    <label>Direita (cm)<input id="marginRight" type="number" min="0" max="20" step="0.1" value="2.5"></label>
+                    <label>Inferior (cm)<input id="marginBottom" type="number" min="0" max="20" step="0.1" value="2.5"></label>
+                    <label>Esquerda (cm)<input id="marginLeft" type="number" min="0" max="20" step="0.1" value="2.5"></label>
+                  </div>
+                  <p id="layoutStatus" class="layout-status" role="status">Margens padrão do editor: 2,5 cm em todos os lados.</p>
+                </section>
+              </div>
+            </details>
+
+      <section id="aiMaterialsPanel" class="ai-materials-panel" aria-labelledby="aiMaterialsTitle" hidden aria-hidden="true">
         <div class="ai-materials-heading">
-          <h2 id="aiMaterialsTitle">Quer ajuda para preencher o template?</h2>
+          <h2 id="aiMaterialsTitle">2. Ajuda com IA (opcional)</h2>
         </div>
         <label class="notes-file" for="notesUpload">
           <b aria-hidden="true">＋</b>
@@ -112,23 +144,7 @@
         </div>
       </section>
 
-      <details class="editor-accordion">
-        <summary>Formatação do documento</summary>
-        <div class="accordion-content">
-          <section class="document-options" aria-label="Formatação do documento">
-            <div class="document-options-heading"><div><h2>Formatação e estrutura</h2><p>A prévia mantém a formatação do arquivo Word original.</p></div></div>
-            <div class="document-options-controls">
-              <label>Fonte do documento
-                <select id="documentFont">
-                  <option value="Arial">Arial</option><option value="Aptos">Aptos</option><option value="Calibri">Calibri</option><option value="Cambria">Cambria</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option><option value="Garamond">Garamond</option><option value="Tahoma">Tahoma</option>
-                </select>
-              </label>
-              <label class="toc-control"><input id="includeContents" type="checkbox"><span>Adicionar sumário automático</span></label>
-            </div>
-            <p id="layoutStatus" class="layout-status" role="status">Margens padrão do editor: 2,5 cm em todos os lados.</p>
-          </section>
-        </div>
-      </details>
+      
 
       <div class="fields-divider">
         <div><span class="editor-eyebrow">PREENCHIMENTO</span><h2>Campos detectados</h2></div>
@@ -208,6 +224,6 @@
   <footer><span>BuroKratos</span><span>Revise o conteúdo antes de compartilhar.</span></footer>
 </main>
 
-<script type="module" src="/app.js?v=20261230-burokratos-orbs-15"></script>
+<script type="module" src="/app.js?v=20261230-burokratos-template-17"></script>
 </body>
 </html>

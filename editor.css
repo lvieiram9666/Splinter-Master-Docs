@@ -1522,3 +1522,25 @@ footer{display:none}
  .account #orbBalance span:not(.orb-coin){display:inline!important}
  .topbar .account{gap:7px}
 }
+
+
+/* Configurações de página independentes da ajuda opcional com IA. */
+.document-options-controls{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px
+}
+.document-margin-controls{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px
+}
+.document-margin-controls label{
+ display:grid;gap:5px;color:#d8cbbd;font-size:11px;font-weight:700
+}
+.document-margin-controls input,
+.document-options-controls select{
+ width:100%;min-width:0;min-height:38px;padding:7px 9px;
+ border:1px solid #5c4a3f;border-radius:8px;background:#1d1916;
+ color:#f0e8dc;font-size:12px
+}
+@media(max-width:620px){
+ .document-options-controls{grid-template-columns:1fr 1fr}
+ .document-margin-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
