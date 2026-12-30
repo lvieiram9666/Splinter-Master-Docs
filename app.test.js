@@ -484,6 +484,8 @@ test('custo em orbs aparece no botão e saldo fica ao lado da conta',()=>{
  assert.ok(app.includes("label.textContent=me.left+' '+(me.left===1?'orb':'orbs')"))
  assert.ok(css.includes('.account .orb-balance'))
  assert.ok(css.includes('.orb-coin'))
+ assert.match(css,/\.account #orbBalance \.orb-coin\{[^}]*padding:0!important/s)
+ assert.match(css,/\.account #orbBalance \.orb-coin\{[^}]*min-width:20px/s)
   assert.match(css,/\.ai-materials-panel \.ai-bar\{[^}]*justify-content:center/s)
 })
 
