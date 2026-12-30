@@ -1401,3 +1401,43 @@ footer{display:none}
  #paper.paper-pages .paper-auto-page:last-child{break-after:auto;page-break-after:auto}
  #paper.paper-pages .paper-auto-page-content{overflow:hidden!important;height:100%!important}
 }
+
+
+/* Orbs: moeda dourada com Ω, visível no saldo e no custo das ações de IA. */
+.account .orb-balance{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;
+ padding:5px 9px;border:1px solid rgba(211,166,76,.42);border-radius:999px;
+ background:linear-gradient(145deg,#2b2418,#211d17);color:#f0dfb7;
+ font-size:11px;font-weight:800;font-variant-numeric:tabular-nums
+}
+.orb-coin{
+ display:inline-grid;place-items:center;flex:0 0 auto;
+ width:19px;height:19px;border-radius:50%;
+ border:1px solid #f4d47e;
+ background:radial-gradient(circle at 30% 23%,#fff4c7 0%,#f0cf73 25%,#c79232 58%,#805318 100%);
+ color:#50340e;
+ box-shadow:inset 0 0 0 1px rgba(255,248,211,.55),inset 0 0 0 3px rgba(103,66,17,.28),0 1px 5px rgba(0,0,0,.45);
+ font:900 12px/1 Georgia,Cambria,serif;text-shadow:0 1px rgba(255,255,255,.35)
+}
+.ai-materials-panel .ai-materials-hint{
+ display:flex;align-items:center;gap:5px;
+ margin:0;color:#c5b7a8;font-size:11px;line-height:1.5
+}
+.orb-inline{display:inline-flex;align-items:center;gap:4px;color:#f0dfb7;font-weight:800;white-space:nowrap}
+.orb-inline .orb-coin{width:16px;height:16px;font-size:10px}
+.ai-materials-panel .ai-bar #generate{
+ display:inline-flex;align-items:center;justify-content:center;gap:13px;
+ min-height:44px;padding:0 14px
+}
+.ai-bar #generate .orb-cost{
+ display:inline-flex;align-items:center;gap:6px;
+ min-height:29px;padding:0 8px;border:1px solid rgba(241,208,132,.38);
+ border-radius:999px;background:rgba(22,19,15,.28);
+ color:#ffedc4;font-size:12px;font-weight:800;white-space:nowrap
+}
+.ai-bar #generate .orb-coin{width:17px;height:17px;font-size:11px}
+@media(max-width:620px){
+ .account .orb-balance{font-size:10px;padding:4px 7px}
+ .ai-materials-panel .ai-bar #generate{gap:8px;padding:0 10px}
+}
