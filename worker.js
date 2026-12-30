@@ -136,7 +136,7 @@ async function quota(env, userId, action) {
 async function release(env, userId, action) {
   const response = await supabase(env, 'rpc/release_ai_action', { method: 'POST', body: JSON.stringify({ p_user_id: userId, p_action: action }) });
   const body = await response.text();
-  if (!response.ok) throw new Error('Falha ao devolver crédito interno: ' + body.slice(0, 250));
+  if (!response.ok) throw new Error('Falha ao devolver orb interno: ' + body.slice(0, 250));
 }
 async function left(env, userId) {
   const response = await supabase(env, 'rpc/current_ai_actions', { method: 'POST', body: JSON.stringify({ p_user_id: userId }) });
@@ -183,7 +183,7 @@ async function refundManusTask(env, row) {
     body: JSON.stringify({ p_task_id: row.id, p_user_id: row.user_id })
   });
   const raw = await response.text();
-  if (!response.ok) throw new Error('Não foi possível devolver o crédito interno: ' + raw.slice(0, 250));
+  if (!response.ok) throw new Error('Não foi possível devolver o orb interno: ' + raw.slice(0, 250));
   return raw.trim() === 'true';
 }
 
