@@ -271,7 +271,9 @@ function guard(fn){return async()=>{if(busy)return;busy=true
  try{await fn()}catch(e){console.error('BuroKratos editor action failed',e);message(e?.message||'Não foi possível concluir a ação.')}finally{busy=false;$('generate').disabled=me.left===0||!me.ai}}
 }
 function status(){
- $('quota').textContent=me.email?(me.name?me.name+' · ':'')+me.email:''
+ const greeting=$('accountGreeting')
+ const firstName=String(me.name||'').trim().split(/\s+/)[0]
+ greeting.textContent='Olá, '+(firstName||'usuário')
  const balance=$('orbBalance')
  balance.replaceChildren()
  if(me.email&&Number.isInteger(me.left)){
@@ -280,7 +282,7 @@ function status(){
   coin.setAttribute('aria-hidden','true')
   coin.textContent='Ω'
   const label=document.createElement('span')
-  label.textContent=me.left+' '+(me.left===1?'orb':'orbs')+' hoje'
+  label.textContent=me.left+' '+(me.left===1?'orb':'orbs')
   balance.append(coin,label)
  }
  $('login').textContent='Sair'

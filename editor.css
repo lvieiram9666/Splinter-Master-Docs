@@ -1465,3 +1465,58 @@ footer{display:none}
  .ai-materials-panel .ai-bar{align-items:center;flex-direction:row}
  .ai-materials-panel .ai-bar #generate{width:min(100%,320px)}
 }
+
+
+/* Cabeçalho da conta: saudação simples e saldo com a moeda Ω integrada. */
+.topbar .account{
+ display:flex;align-items:center;justify-content:flex-end;
+ gap:12px;min-width:0;margin-left:auto;flex:0 1 auto
+}
+.account .account-greeting{
+ display:inline-flex!important;align-items:center;justify-content:center;
+ max-width:none!important;overflow:visible!important;text-overflow:clip!important;
+ padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;color:#eee4d8!important;
+ font:600 12px/1.2 'DM Sans',sans-serif!important;white-space:nowrap
+}
+.account #orbBalance{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:8px;
+ flex:0 0 auto;max-width:none!important;overflow:visible!important;
+ padding:6px 11px!important;border:1px solid rgba(220,177,91,.52)!important;
+ border-radius:999px!important;
+ background:linear-gradient(145deg,#342a1c,#201b15)!important;
+ color:#f3dfb1!important;box-shadow:inset 0 1px rgba(255,239,194,.08),0 2px 8px #0005;
+ font:700 11px/1 'DM Sans',sans-serif!important;font-variant-numeric:tabular-nums
+}
+.account #orbBalance .orb-coin{
+ display:inline-grid!important;place-items:center;flex:0 0 20px;
+ width:20px;height:20px;border:1px solid #f4d47e;border-radius:50%;
+ background:radial-gradient(circle at 30% 23%,#fff4c7 0%,#f0cf73 25%,#c79232 58%,#805318 100%);
+ color:#50340e;box-shadow:inset 0 0 0 1px rgba(255,248,211,.55),inset 0 0 0 3px rgba(103,66,17,.28),0 1px 5px #0006;
+ font:900 12px/1 Georgia,Cambria,serif;text-shadow:0 1px rgba(255,255,255,.35)
+}
+.account #orbBalance span:not(.orb-coin){
+ display:inline!important;max-width:none!important;overflow:visible!important;
+ padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;color:inherit!important;
+ font:inherit!important;white-space:nowrap!important
+}
+.account .logout-link{
+ display:inline-flex;align-items:center;justify-content:center;
+ min-height:32px;padding:0 5px;border:0;background:transparent;
+ color:#d9a096;font-size:11px;font-weight:700
+}
+.account .logout-link:hover{color:#fff;border:0;background:transparent;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:620px){
+ .topbar .account{gap:8px}
+ .account .account-greeting{font-size:11px!important}
+ .account #orbBalance{gap:6px;padding:5px 8px!important;font-size:10px!important}
+ .account #orbBalance .orb-coin{width:18px;height:18px;flex-basis:18px;font-size:11px}
+}
+@media(max-width:460px){
+ .account .account-greeting{display:inline-flex!important;max-width:none!important}
+ .account #orbBalance{display:inline-flex!important}
+ .account #orbBalance .orb-coin{display:inline-grid!important}
+ .account #orbBalance span:not(.orb-coin){display:inline!important}
+ .topbar .account{gap:7px}
+}
